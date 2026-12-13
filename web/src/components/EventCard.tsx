@@ -112,8 +112,13 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
         </span>
 
         <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.88rem] text-ink-soft sm:text-[0.92rem]">
-          {time && <span className="font-bold text-ink tabular-nums">ore {time}</span>}
-          {hideDate && !time && <span className="font-semibold">Tutto il giorno</span>}
+          {time ? (
+            <span className="inline-flex items-center border border-ink/25 bg-paper-hi px-2 py-0.5 font-display text-[0.95rem] font-black text-vermiglio tabular-nums">
+              {time}
+            </span>
+          ) : (
+            hideDate && <span className="font-semibold">Tutto il giorno</span>
+          )}
           {weather}
           {!hideDate && isMultiDay(event) && (
             <span className="flex items-center gap-1 whitespace-nowrap">

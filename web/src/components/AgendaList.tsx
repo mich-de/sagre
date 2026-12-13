@@ -3,7 +3,7 @@ import { CalendarX } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import type { EventExtras } from '../lib/posters'
 import { EventCard } from './EventCard'
-import { groupByMonth, monthAnchorId } from '../lib/dates'
+import { addDays, eventStart, isoDay, startOfDay } from '../lib/dates'
 
 interface AgendaListProps {
   events: CalendarEvent[]
@@ -19,7 +19,24 @@ interface AgendaListProps {
  *  miniatura della locandina, i timbri di stato e le sagre lunghe raccontate
  *  per intero, cose che la vista `listMonth` non sa disegnare. */
 export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }: AgendaListProps) {
-  const months = useMemo(() => (flat ? [] : groupByMonth(events)), [events, flat])
+  /* Raggruppato per GIORNO, non per mese: chi sfoglia vuole sapere cosa
+     c'è oggi e domani, non in che mese siamo. */
+  const days = useMemo(() => {
+    if (flat) return []
+    const today = startOfDay(new Date())
+    const tomorrow = addDays(today, 1)
+    const groups: Array<{ key: string; label: string; events: CalendarEvent[] }> = []
+    for (const event of events) {
+      const d = startOfDay(eventStart(event))
+      const key = isoDay(d)
+      const rel = d.getTime() === today.getTime() ? 'Oggi · ' : d.getTime() === tomorrow.getTime() ? 'Domani · ' : ''
+      const label = rel + d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
+      const last = groups[groups.length - 1]
+      if (last?.key === key) last.events.push(event)
+      else groups.push({ key, label, events: [event] })
+    }
+    return groups
+  }, [events, flat])
 
   if (events.length === 0) {
     return (
@@ -45,29 +62,24 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }:
   }
 
   return (
-    <div className="space-y-7">
-      {months.map((month) => (
-        <section key={month.key}>
-          {/* Testata di mese come il taglio alto di una pagina di giornale. */}
-          {/* Si incolla sotto la testata e sotto l'indice dei mesi, qualunque
-              altezza abbiano: `--rail-h` vale 0 quando l'indice non c'è. */}
+    <div className="space-y-6">
+      {days.map((day) => (
+        <section key={day.key}>
           <div
-            id={monthAnchorId(month.key)}
-            style={{ scrollMarginTop: 'calc(var(--header-h) + var(--rail-h, 0px) + 0.75rem)' }}
-            className="sticky top-[calc(var(--header-h)+var(--rail-h,0px))] z-10 -mx-1 flex items-baseline justify-between gap-3 border-b-2 border-ink bg-paper px-2 py-2"
+            style={{ scrollMarginTop: 'calc(var(--header-h) + 0.75rem)' }}
+            className="sticky top-[var(--header-h)] z-10 -mx-1 flex items-baseline justify-between gap-3 border-b-2 border-ink bg-paper px-2 py-2"
           >
-            <h3 className="font-display text-[1.45rem] leading-none font-black capitalize text-ink sm:text-4xl">
-              {month.label}
+            <h3 className="font-display text-[1.15rem] leading-tight font-black capitalize text-ink sm:text-2xl">
+              {day.label}
             </h3>
             <span className="eyebrow shrink-0">
-              {month.events.length} {month.events.length === 1 ? 'appuntamento' : 'appuntamenti'}
+              {day.events.length} {day.events.length === 1 ? 'appuntamento' : 'appuntamenti'}
             </span>
           </div>
-
           <ul className="mt-1">
-            {month.events.map((event) => (
+            {day.events.map((event) => (
               <li key={event.id}>
-                <EventCard event={event} extras={extrasOf(event.id)} onSelect={onSelectEvent} />
+                <EventCard event={event} extras={extrasOf(event.id)} onSelect={onSelectEvent} hideDate />
               </li>
             ))}
           </ul>

@@ -4,7 +4,6 @@ import {
   RefreshCw,
   AlertTriangle,
   ArrowRight,
-  CalendarX,
   Printer,
   CalendarArrowDown,
   CalendarCheck,
@@ -17,13 +16,12 @@ import { useEventExtras } from '../hooks/useEventExtras'
 import { useHomeFilters } from '../hooks/useHomeFilters'
 import { CalendarView } from '../components/CalendarView'
 import { AgendaList } from '../components/AgendaList'
-import { EventCard } from '../components/EventCard'
-import { DayWeatherTag } from '../components/DayWeatherTag'
+import { ChronoSections } from '../components/ChronoSections'
+import { chronoCounts } from '../lib/chrono'
 import { SegnalaFesta } from '../components/SegnalaFesta'
 import { SITE_PAYOFF, SITE_SPIRIT, SITE_TITLE, SITE_WHERE } from '../lib/site'
 import { EventModal } from '../components/EventModal'
 import { FilterBar } from '../components/FilterBar'
-import { MonthRail } from '../components/MonthRail'
 import { NoResults } from '../components/NoResults'
 import { BackToTop } from '../components/BackToTop'
 import { PrintMasthead } from '../components/PrintMasthead'
@@ -31,9 +29,8 @@ import { downloadIcs, icsFileName, subscriptionUrl, webcalUrl } from '../lib/ics
 import { categorize } from '../lib/categorize'
 import { inTimeRange, sortEvents } from '../lib/filters'
 import { collectPlaces, inPlace } from '../lib/places'
-import { addDays, groupByMonth, isoDay, occursOn } from '../lib/dates'
+import { occursOn } from '../lib/dates'
 import type { CalendarEvent } from '../lib/googleCalendar'
-import type { EventExtras } from '../lib/posters'
 
 /* Leaflet e il suo foglio di stile pesano più di tutto il resto del cartellone:
    chi resta su griglia ed elenco non se li scarica affatto. */
@@ -74,12 +71,6 @@ export function Home() {
     return view === 'grid' ? kept : sortEvents(kept, sort)
   }, [events, extrasOf, categories, query, place, range, from, to, sort, view])
 
-  /* Indice dei mesi: solo dove i mesi fanno ancora da capitolo, cioè
-     nell'elenco in ordine cronologico, e solo se ce n'è più d'uno. */
-  const months = useMemo(
-    () => (view === 'list' && sort === 'prossimi' ? groupByMonth(filtered) : []),
-    [filtered, view, sort]
-  )
 
   /* La scheda aperta arriva dall'indirizzo, non da uno stato a parte: così un
      link condiviso apre già la sagra giusta. */
@@ -102,31 +93,21 @@ export function Home() {
     () => sortEvents(events.filter((e) => occursOn(e, new Date())), 'prossimi'),
     [events]
   )
-  const tomorrow = useMemo(
-    () => sortEvents(events.filter((e) => occursOn(e, addDays(new Date(), 1))), 'prossimi'),
-    [events]
-  )
 
-  /* Le due date dei pannelli di un giorno solo, in aaaa-mm-gg. Le vogliono in
-     due: il meteo, per pescare la previsione di quel giorno e non la prima che
-     trova, e il «vedi tutti», per costruirsi l'intervallo. */
-  const todayIso = isoDay(new Date())
-  const tomorrowIso = isoDay(addDays(new Date(), 1))
 
-  /* «Altri N appuntamenti»: filtra sul giorno E porta giù all'elenco.
-     Solo filtrare, sul telefono, sembrava non fare niente: il pannello Oggi
-     resta dov'è e il cartellone filtrato è sotto lo schermo. Si azzerano
-     anche ricerca/categorie/paese, o il giorno potrebbe risultare vuoto
-     per un filtro dimenticato. */
-  const showDay = useCallback(
-    (iso: string) => {
-      set({ range: 'intervallo', from: iso, to: iso, view: 'list', query: '', categories: [], place: '' })
-      window.setTimeout(() => {
-        document.getElementById('cartellone')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }, 80)
-    },
-    [set]
-  )
+  /* Vista predefinita: sezioni Oggi/Domani/Weekend/Prossimi, senza
+     duplicazioni. Appena l'utente filtra/cerca, si passa all'elenco
+     raggruppato per giorno. */
+  const isDefaultList =
+    view === 'list' && range === 'futuri' && sort === 'prossimi' && !query && categories.length === 0 && !place
+  const counts = useMemo(() => chronoCounts(filtered), [filtered])
+  const goSection = useCallback((id: string) => {
+    set({ view: 'list', range: 'futuri', sort: 'prossimi', query: '', categories: [], place: '' })
+    window.setTimeout(() => {
+      ;(document.getElementById(id) ?? document.getElementById('oggi'))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 80)
+  }, [set])
+
 
   /* Abbonamento al calendario condiviso: `null` se il calendario non è
      configurato, e in quel caso i pulsanti non compaiono affatto. */
@@ -258,49 +239,29 @@ export function Home() {
         </div>
       </section>
 
-      {/* --------------------------------------------------------- oggi -- */}
-      {/* Un pannello solo. Prima erano tre (Oggi, Domani, Fine settimana) più
-          la festa in testa, e la stessa sagra compariva tre volte prima
-          dell'elenco: il cartellone vero comincia subito sotto, i filtri
-          coprono domani e il fine settimana. Se oggi è vuoto si mostra
-          domani, chiamato col suo nome. */}
-      {!loading && (today.length > 0 || tomorrow.length > 0) && (
-        <section style={{ animationDelay: '60ms' }} className="no-print mb-9 animate-ink-rise">
-          {today.length > 0 ? (
-            <DayPanel
-              title="Oggi"
-              when={dayLabel(new Date())}
-              events={today}
-              extrasOf={extrasOf}
-              onSelect={setSelected}
-              weatherDay={todayIso}
-              accent
-              wide
-              onMore={() => showDay(todayIso)}
-              moreLabel="Vedi tutto oggi"
-            />
-          ) : (
-            <DayPanel
-              title="Domani"
-              when={dayLabel(addDays(new Date(), 1))}
-              events={tomorrow}
-              extrasOf={extrasOf}
-              onSelect={setSelected}
-              weatherDay={tomorrowIso}
-              accent
-              wide
-              onMore={() => showDay(tomorrowIso)}
-              moreLabel="Vedi tutto domani"
-            />
-          )}
-        </section>
-      )}
-
       {error && (
         <div className="mb-6 flex items-start gap-2.5 rounded-2xl border border-vermiglio/30 bg-vermiglio/10 p-4 text-sm text-ink">
           <AlertTriangle size={18} className="mt-0.5 shrink-0 text-vermiglio" />
           <span>{error}</span>
         </div>
+      )}
+
+      {/* Navigazione rapida per giorno: la prima cosa che chi arriva vuole
+          sapere è cosa c'è oggi, domani e nel weekend. */}
+      {!loading && (
+        <nav aria-label="Vai a" className="no-print -mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1">
+          {([
+            ['oggi', 'Oggi', counts.oggi],
+            ['domani', 'Domani', counts.domani],
+            ['weekend', 'Weekend', counts.weekend],
+            ['prossimi', 'Settimana', counts.settimana],
+          ] as const).map(([id, label, n]) => (
+            <button key={id} onClick={() => goSection(id)}
+              className="tap tile-chip shrink-0 border-2 border-ink/60 bg-paper-hi px-4 py-2 text-[0.95rem] font-extrabold text-ink hover:border-vermiglio hover:text-vermiglio">
+              {label} <span className="text-vermiglio">· {n}</span>
+            </button>
+          ))}
+        </nav>
       )}
 
       {/* ------------------------------------------------------ cartellone -- */}
@@ -367,7 +328,9 @@ export function Home() {
         ) : (
           <div className="ink-box px-3 pb-3 sm:px-6 sm:pb-5">
             <div className="bunting -mx-3 mb-2 sm:-mx-6" aria-hidden />
-            {months.length > 1 && <MonthRail months={months} />}
+            {isDefaultList ? (
+              <ChronoSections events={filtered} extrasOf={extrasOf} onSelectEvent={setSelected} />
+            ) : (
             <AgendaList
               events={filtered}
               extrasOf={extrasOf}
@@ -376,6 +339,7 @@ export function Home() {
                  capitolo: l'elenco resta uno solo, nell'ordine chiesto. */
               flat={sort !== 'prossimi'}
             />
+            )}
           </div>
         )}
       </section>
@@ -485,139 +449,4 @@ export function Home() {
       )}
     </main>
   )
-}
-
-/* ------------------------------------------------------- oggi e domani -- */
-
-/** Quante righe entrano in un pannello prima di rimandare all'elenco.
- *
- *  Serve per la forma della pagina, non per la pigrizia: i tre pannelli stanno
- *  su una griglia, e la riga si allunga sul più alto dei tre. Un fine settimana
- *  di ferragosto ne ha quindici e Oggi ne ha una: senza tetto, la colonna di
- *  Oggi diventa un riquadro vuoto alto mezzo schermo. Tre righe e il resto in
- *  fondo, detto a voce — «altri quattro» è un'informazione, un elenco tagliato
- *  in silenzio è una bugia. */
-const PANEL_MAX = 3
-
-function DayPanel({
-  title,
-  when,
-  events,
-  extrasOf,
-  onSelect,
-  weatherDay,
-  accent,
-  wide,
-  onMore,
-  moreLabel,
-}: {
-  title: string
-  /** La data in chiaro arriva da fuori: ricavarla dal titolo ("Oggi" → adesso)
-   *  regge finché i pannelli sono due, e si rompe al terzo. */
-  when: string
-  events: CalendarEvent[]
-  extrasOf: (eventId: string) => EventExtras
-  onSelect: (event: CalendarEvent) => void
-  /** Il giorno di cui mostrare il tempo su ogni riga, aaaa-mm-gg. Lo passano
-   *  solo i pannelli di un giorno solo: nel fine settimana ce ne sono tre, e un
-   *  numero al posto di tre direbbe una cosa per un'altra. Va dato da fuori
-   *  perché la sagra può essere cominciata ieri: le previsioni partono da oggi,
-   *  e la prima che hanno in mano non è quella del pannello. */
-  weatherDay?: string
-  accent?: boolean
-  /** Pannello a tutta larghezza (Oggi): le righe vanno su due colonne dove
-   *  c'è spazio, invece di una colonna stretta con titoli parola per parola. */
-  wide?: boolean
-  /** Porta al cartellone filtrato sullo stesso giorno del pannello. */
-  onMore?: () => void
-  /** Come si chiama quel posto dove si va, quando non c'è niente di nascosto da
-   *  annunciare. */
-  moreLabel?: string
-}) {
-  const shown = events.slice(0, PANEL_MAX)
-  const hidden = events.length - shown.length
-  return (
-    /* `min-w-0`: senza, la cella della griglia non scende sotto la larghezza
-       del titolo più lungo — che essendo su una riga sola non va a capo — e la
-       pagina prende mezzo schermo di scorrimento laterale sul telefono. */
-    /* `flex flex-col`: la griglia tira i tre riquadri alla stessa altezza, e
-       così il piede — «altri quattro», «vedi il fine settimana» — si appoggia
-       in basso invece di restare attaccato all'ultima riga. I tre piedi
-       allineati sono la differenza tra tre riquadri e un cartellone. */
-    <div className={`flex min-w-0 flex-col border-t-[3px] pt-3 ${accent ? 'border-vermiglio' : 'border-ink/70'}`}>
-      <div className="flex items-start justify-between gap-2 pb-3">
-        {/* Titolo e data su due righe, non affiancati: «Fine settimana» e
-            «ven 28 – dom 30» nella stessa riga di una colonna stretta si
-            pestano i piedi, e a rimetterci è sempre la data. */}
-        <div className="min-w-0">
-          {/* Il conteggio sta attaccato al titolo, non in un timbro lontano:
-              «Oggi · 7» si legge in un colpo solo. */}
-          <h2 className="font-display text-[1.7rem] leading-none font-black text-ink">
-            {title}
-            {events.length > 0 && (
-              <span className={accent ? 'text-vermiglio' : 'text-ink-soft'}>
-                {' · '}
-                {events.length}
-                <span className="sr-only">
-                  {events.length === 1 ? ' appuntamento' : ' appuntamenti'}
-                </span>
-              </span>
-            )}
-          </h2>
-          <p className="hand mt-1 text-[1.3rem] leading-tight text-ottanio">{when}</p>
-        </div>
-      </div>
-
-      {events.length === 0 ? (
-        <p className="flex items-center gap-2 py-3.5 text-xs text-ink-faint">
-          <CalendarX size={14} className="shrink-0" />
-          Niente in programma.
-        </p>
-      ) : (
-        <ul className={wide ? 'mt-1 grid gap-x-8 sm:grid-cols-2' : 'mt-1'}>
-          {shown.map((event) => (
-            <li key={event.id}>
-              <EventCard
-                event={event}
-                extras={extrasOf(event.id)}
-                onSelect={onSelect}
-                hideDate
-                weather={weatherDay && <DayWeatherTag event={event} day={weatherDay} />}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {onMore && events.length > 0 && (
-        /* `mt-auto` sul contenitore e non sul bottone: sul bottone starebbe
-           accanto a un `mt-2.5`, e due margini uguali in Tailwind non si
-           decidono per ordine di scrittura — vince quello che sta più in basso
-           nel foglio di stile, che non è una cosa da indovinare. */
-        <div className="mt-auto pt-2.5">
-          <button
-            onClick={onMore}
-            className={`tap group flex w-full items-center justify-center gap-1.5 border-t border-dashed border-ink/30 py-2.5 text-[0.85rem] font-extrabold transition hover:text-vermiglio ${
-              /* Quel che è nascosto si annuncia più forte di un semplice
-                 "vedi tutto": è l'unico caso in cui il pannello sta tenendo
-                 qualcosa per sé, e chi legge deve accorgersene. */
-              hidden > 0 ? 'text-ink' : 'text-ink-soft'
-            }`}
-          >
-            {hidden > 0
-              ? hidden === 1
-                ? 'Un altro appuntamento'
-                : `Altri ${hidden} appuntamenti`
-              : moreLabel}
-            <ArrowRight size={12} className="transition-transform group-hover:translate-x-1" />
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
-
-/** "24 agosto" per i pannelli di un giorno solo. */
-function dayLabel(d: Date): string {
-  return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
 }
