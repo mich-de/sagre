@@ -113,6 +113,21 @@ export function Home() {
   const todayIso = isoDay(new Date())
   const tomorrowIso = isoDay(addDays(new Date(), 1))
 
+  /* «Altri N appuntamenti»: filtra sul giorno E porta giù all'elenco.
+     Solo filtrare, sul telefono, sembrava non fare niente: il pannello Oggi
+     resta dov'è e il cartellone filtrato è sotto lo schermo. Si azzerano
+     anche ricerca/categorie/paese, o il giorno potrebbe risultare vuoto
+     per un filtro dimenticato. */
+  const showDay = useCallback(
+    (iso: string) => {
+      set({ range: 'intervallo', from: iso, to: iso, view: 'list', query: '', categories: [], place: '' })
+      window.setTimeout(() => {
+        document.getElementById('cartellone')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 80)
+    },
+    [set]
+  )
+
   /* Abbonamento al calendario condiviso: `null` se il calendario non è
      configurato, e in quel caso i pulsanti non compaiono affatto. */
   const feed = subscriptionUrl()
@@ -261,7 +276,7 @@ export function Home() {
               weatherDay={todayIso}
               accent
               wide
-              onMore={() => set({ range: 'intervallo', from: todayIso, to: todayIso, view: 'list' })}
+              onMore={() => showDay(todayIso)}
               moreLabel="Vedi tutto oggi"
             />
           ) : (
@@ -274,9 +289,7 @@ export function Home() {
               weatherDay={tomorrowIso}
               accent
               wide
-              onMore={() =>
-                set({ range: 'intervallo', from: tomorrowIso, to: tomorrowIso, view: 'list' })
-              }
+              onMore={() => showDay(tomorrowIso)}
               moreLabel="Vedi tutto domani"
             />
           )}
@@ -291,7 +304,7 @@ export function Home() {
       )}
 
       {/* ------------------------------------------------------ cartellone -- */}
-      <section style={{ animationDelay: '160ms' }} className="animate-ink-rise">
+      <section id="cartellone" style={{ animationDelay: '160ms' }} className="animate-ink-rise scroll-mt-24">
         {!loading && (
           <div className="no-print mb-4">
             <FilterBar
