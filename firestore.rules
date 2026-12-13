@@ -68,6 +68,21 @@ service cloud.firestore {
       }
     }
 
+    // Contatori visite anonimi: chiunque può incrementare di 1,
+    // solo l'admin legge le statistiche.
+    match /analytics_daily/{day} {
+      allow read: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['views', 'visits', 'sources', 'pages'])
+        && request.resource.data.views is int && request.resource.data.views <= 1
+        && request.resource.data.visits is int && request.resource.data.visits <= 1;
+      allow update: if request.resource.data.keys().hasOnly(['views', 'visits', 'sources', 'pages'])
+        && request.resource.data.views is int
+        && request.resource.data.views <= resource.data.views + 1
+        && request.resource.data.visits is int
+        && request.resource.data.visits <= resource.data.visits + 1;
+      allow delete: if isAdmin();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

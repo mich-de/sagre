@@ -7,12 +7,14 @@ import { Paesi } from './pages/Paesi'
 import { Locandine } from './pages/Locandine'
 import { Meteo } from './pages/Meteo'
 import { Admin } from './pages/Admin'
+import { trackPageView } from './lib/analytics'
 
 function App() {
   return (
     <HashRouter>
       <div className="min-h-screen">
         <ScrollToTop />
+        <TrackViews />
         <Header />
         <Routes>
           <Route path="/" element={<Home />} />
@@ -36,5 +38,11 @@ function ScrollToTop() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
+  return null
+}
+
+function TrackViews() {
+  const { pathname } = useLocation()
+  useEffect(() => { trackPageView(pathname) }, [pathname])
   return null
 }

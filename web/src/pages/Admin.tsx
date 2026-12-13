@@ -41,6 +41,7 @@ import { ProgrammaEditor } from '../components/admin/ProgrammaEditor'
 import { RepeatNextYear } from '../components/admin/RepeatNextYear'
 import { TodoPanel } from '../components/admin/TodoPanel'
 import { BulkAdd } from '../components/admin/BulkAdd'
+import { StatsPanel } from '../components/admin/StatsPanel'
 import { EventForm } from '../components/admin/EventForm'
 import {
   getEventMedia,
@@ -75,7 +76,7 @@ import { createEvent, type EventDraft } from '../lib/calendarWrite'
 import type { CalendarEvent } from '../lib/googleCalendar'
 
 export function Admin() {
-  const { user, loading, login, logout } = useAuth()
+  const { user, loading, login, logout, resetPassword } = useAuth()
 
   if (loading) {
     return (
@@ -87,18 +88,19 @@ export function Admin() {
 
   return (
     <main className="page-x mx-auto max-w-5xl pt-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
-      {user ? <PosterManager userEmail={user.email ?? ''} onLogout={logout} /> : <LoginForm onLogin={login} />}
+      {user ? <PosterManager userEmail={user.email ?? ''} onLogout={logout} /> : <LoginForm onLogin={login} onReset={resetPassword} />}
     </main>
   )
 }
 
 /* --------------------------------------------------------------- login -- */
 
-function LoginForm({ onLogin }: { onLogin: (email: string, password: string) => Promise<void> }) {
+function LoginForm({ onLogin, onReset }: { onLogin: (email: string, password: string) => Promise<void>; onReset: (email: string) => Promise<void> }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -111,6 +113,13 @@ function LoginForm({ onLogin }: { onLogin: (email: string, password: string) => 
     } finally {
       setSubmitting(false)
     }
+  }
+
+  async function handleReset() {
+    setError(null); setNotice(null)
+    if (!email) { setError('Scrivi prima la tua email, poi tocca "Password dimenticata".'); return }
+    try { await onReset(email) } catch { /* messaggio generico: non rivelare se l'account esiste */ }
+    setNotice('Se questa email è registrata, ti arriva un link per scegliere una nuova password. Controlla anche lo spam.')
   }
 
   return (
@@ -146,6 +155,11 @@ function LoginForm({ onLogin }: { onLogin: (email: string, password: string) => 
           />
         </Field>
 
+        {notice && (
+          <div className="flex items-center gap-2 border border-ink/15 bg-paper p-2.5 text-xs font-medium text-ink">
+            <CheckCircle2 size={14} className="shrink-0" />{notice}
+          </div>
+        )}
         {error && (
           <div className="flex items-center gap-2 border border-vermiglio/40 bg-vermiglio/10 p-2.5 text-xs font-medium text-ink">
             <AlertTriangle size={14} className="shrink-0 text-vermiglio" />
@@ -162,6 +176,13 @@ function LoginForm({ onLogin }: { onLogin: (email: string, password: string) => 
           {submitting ? 'Accesso…' : 'Entra'}
         </button>
       </form>
+      <button type="button" onClick={handleReset} className="mt-4 text-xs font-bold text-vermiglio underline underline-offset-2">
+        Password dimenticata? Ricevi il link per reimpostarla
+      </button>
+      <p className="mt-3 text-[0.68rem] leading-relaxed text-ink-soft">
+        L'accesso admin è con email e password Firebase dell'organizzatore.
+        Non mandare mai la password in chat: si reimposta solo dal link via email.
+      </p>
     </div>
   )
 }
@@ -407,6 +428,8 @@ function PosterManager({ userEmail, onLogout }: { userEmail: string; onLogout: (
         <Metric label="In evidenza" value={extrasLoading ? '—' : stats.featured} />
         <Metric label="Annullati" value={extrasLoading ? '—' : stats.cancelled} alert={stats.cancelled > 0} />
       </dl>
+
+      <StatsPanel />
 
       <TodoPanel
         events={events}
