@@ -25,7 +25,7 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }:
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-center">
         <CalendarX size={26} className="text-ink-faint" />
-        <p className="max-w-xs text-sm text-ink-soft">
+        <p className="hand max-w-xs text-[1.3rem] text-ink-soft">
           {emptyText ?? 'Nessun appuntamento in cartellone con questi filtri.'}
         </p>
       </div>
@@ -34,7 +34,7 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }:
 
   if (flat) {
     return (
-      <ul className="space-y-2.5">
+      <ul>
         {events.map((event) => (
           <li key={event.id}>
             <EventCard event={event} extras={extrasOf(event.id)} onSelect={onSelectEvent} />
@@ -54,9 +54,9 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }:
           <div
             id={monthAnchorId(month.key)}
             style={{ scrollMarginTop: 'calc(var(--header-h) + var(--rail-h, 0px) + 0.75rem)' }}
-            className="sticky top-[calc(var(--header-h)+var(--rail-h,0px)+0.25rem)] z-10 -mx-1 flex items-baseline justify-between gap-3 rounded-xl bg-paper/85 px-2 py-2 backdrop-blur-md"
+            className="sticky top-[calc(var(--header-h)+var(--rail-h,0px)+0.25rem)] z-10 -mx-1 flex items-baseline justify-between gap-3 border-b-2 border-ink bg-paper/95 px-2 py-2"
           >
-            <h3 className="font-display text-xl leading-none font-extrabold capitalize text-ink sm:text-2xl">
+            <h3 className="font-display text-[1.7rem] leading-none font-black capitalize text-ink sm:text-4xl">
               {month.label}
             </h3>
             <span className="eyebrow shrink-0">
@@ -64,7 +64,7 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }:
             </span>
           </div>
 
-          <ul className="mt-3 space-y-2.5">
+          <ul className="mt-1">
             {month.events.map((event) => (
               <li key={event.id}>
                 <EventCard event={event} extras={extrasOf(event.id)} onSelect={onSelectEvent} />

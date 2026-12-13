@@ -35,7 +35,7 @@ export function WeatherStrip({ event }: { event: CalendarEvent }) {
         <p className="eyebrow">Che tempo farà</p>
         <div className="mt-2 flex gap-2">
           {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="h-[4.5rem] w-20 animate-pulse rounded-2xl bg-paper-2" />
+            <div key={i} className="h-[4.5rem] w-20 animate-pulse rounded-[5px] bg-paper-2" />
           ))}
         </div>
       </div>
@@ -57,7 +57,7 @@ export function WeatherStrip({ event }: { event: CalendarEvent }) {
       </div>
 
       {wet.length > 0 && (
-        <p className="mt-2 flex items-start gap-2 rounded-2xl bg-vermiglio/10 px-3 py-2.5 text-[0.82rem] leading-relaxed text-ink">
+        <p className="mt-2 flex items-start gap-2 rounded-[5px] bg-vermiglio/10 px-3 py-2.5 text-[0.82rem] leading-relaxed text-ink">
           <Umbrella size={14} className="mt-px shrink-0 text-vermiglio" />
           <span>
             {wet.length === days.length
@@ -81,7 +81,7 @@ function DayBox({ day }: { day: DayWeather }) {
 
   return (
     <div
-      className={`flex w-20 shrink-0 flex-col items-center gap-1 rounded-2xl border px-1.5 py-2.5 ${
+      className={`flex w-20 shrink-0 flex-col items-center gap-1 rounded-[5px] border px-1.5 py-2.5 ${
         wet ? 'border-vermiglio/40 bg-vermiglio/5' : 'border-ink/10 bg-paper'
       }`}
       title={sky.label}

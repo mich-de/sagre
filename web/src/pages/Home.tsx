@@ -180,56 +180,57 @@ export function Home() {
       {/* Sul foglio la testata la fa `PrintMasthead`: questa è tutta roba da
           dito e da schermo, e il titolo cubitale due volte sarebbe uno spreco
           di mezza pagina. */}
-      <section className="no-print relative animate-ink-rise pt-8 pb-6 sm:pt-12">
-        <div className="halftone pointer-events-none absolute -top-10 -right-10 h-64 w-64 sm:h-80 sm:w-80" aria-hidden />
+      <section className="no-print relative animate-ink-rise pt-7 pb-5 sm:pt-10">
 
-        <p className="eyebrow">Calendario popolare · Edizione locale</p>
+        <div className="relative grid gap-5 sm:grid-cols-[1fr_15rem] sm:items-end">
+          <div>
+            <p className="eyebrow">Sagre · feste patronali · mercatini · concerti in piazza</p>
+            <h1 className="mt-2 font-display text-[3.1rem] leading-[0.95] font-black tracking-tight text-ink sm:text-[5.2rem]">
+              Eventi <span className="italic text-vermiglio">&amp;</span>
+              <br />
+              <span className="italic">Sagre</span>
+              <span className="mt-3 block font-display text-[1.35rem] leading-tight font-semibold tracking-normal text-ink-soft italic sm:text-3xl">
+                in {SITE_WHERE}
+              </span>
+            </h1>
+          </div>
 
-        <h1 className="mt-3 font-display text-[2.9rem] leading-[1.02] font-extrabold tracking-[-0.03em] text-ink sm:text-[4.6rem]">
-          Eventi <span className="text-vermiglio">&amp;</span> Sagre
-          {/* Il dove sta dentro il titolo, non accanto: staccato in un `<p>`,
-              chi legge lo schermo con la voce sente un titolo che non dice dove
-              siamo. Qui va rimesso a mano tutto quello che l'`h1` stringe —
-              corpo, interlinea, spaziatura — perché sono misure da lettera
-              cubitale e su una riga di corsivo si vedrebbero tutte. */}
-          <span className="mt-2 block font-display text-xl leading-tight font-semibold tracking-normal text-ink-soft sm:text-3xl">
-            in {SITE_WHERE}
-          </span>
-        </h1>
-
-        
-
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-md text-[0.95rem] leading-relaxed text-ink-soft">
-            Feste di piazza, mercatini e appuntamenti di paese. Il cartellone si aggiorna da solo,
-            direttamente dal calendario condiviso.
-          </p>
-          <button
-            onClick={() => {
-              reload()
-              reloadExtras()
-            }}
-            disabled={loading}
-            className="stamp-btn tap tap-grow flex shrink-0 items-center gap-2 bg-ink px-4 py-2.5 text-[0.85rem] font-bold text-white"
-          >
-            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-            Aggiorna
-          </button>
+          {/* Nota a margine, come scritta a penna sul manifesto appeso. */}
+          <div className="relative max-w-sm sm:pb-2 sm:text-right">
+            <p className="hand text-[1.45rem] leading-tight text-ottanio">
+              appeso in piazza,
+              <br />
+              ma si aggiorna da solo
+            </p>
+            <p className="mt-2 text-[0.92rem] leading-relaxed text-ink-soft">
+              Dove si mangia, dove si balla, dove c’è la festa del paese — con le locandine vere,
+              come le affiggono gli organizzatori.
+            </p>
+            <button
+              onClick={() => {
+                reload()
+                reloadExtras()
+              }}
+              disabled={loading}
+              className="stamp-btn tap tap-grow mt-3 inline-flex items-center gap-2 bg-ink px-4 py-2.5 text-[0.85rem] font-bold text-paper-hi"
+            >
+              <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+              Aggiorna il cartellone
+            </button>
+          </div>
         </div>
 
-        {/* Dati di tiratura, come il colophon di un manifesto. */}
-        <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat label="Appuntamenti" value={loading ? '—' : String(events.length)} />
-          <Stat label="Oggi" value={loading ? '—' : String(today.length)} />
-          <Stat label="Prossimo" value={headline ? <DateRange event={headline} /> : '—'} />
-          <Stat label="Fonte" value="Google Calendar" />
+        {/* Colophon in una riga, come in fondo a un manifesto: niente
+            stat-card, solo i numeri detti in chiaro. */}
+        <dl className="rule-double relative mt-6 flex flex-wrap items-baseline gap-x-5 gap-y-1 pt-3 text-[0.85rem] text-ink-soft">
+          <Stat label="appuntamenti in cartellone" value={loading ? '—' : String(events.length)} />
+          <Stat label="oggi" value={loading ? '—' : String(today.length)} />
+          <Stat label="il prossimo" value={headline ? <DateRange event={headline} /> : '—'} />
+          <span className="ml-auto hidden text-[0.72rem] font-semibold tracking-[0.1em] uppercase text-ink-faint sm:block">
+            Fonte: calendario condiviso
+          </span>
         </dl>
       </section>
-
-      {/* --------------------------------------------- il tempo di adesso -- */}
-      {/* Sopra "oggi e domani" perché è la stessa domanda, fatta un attimo
-          prima: uno guarda che tempo fa, e poi guarda cosa c'è stasera. */}
-      <NowBoard />
 
       {/* ------------------------------------------------- oggi e domani -- */}
       {!loading && (
@@ -237,7 +238,7 @@ export function Home() {
            sono le prime due cose che diventano false. */
         <section
           style={{ animationDelay: '60ms' }}
-          className="no-print mb-8 grid animate-ink-rise gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          className="no-print mb-10 grid animate-ink-rise gap-x-7 gap-y-8 sm:grid-cols-2 lg:grid-cols-3"
         >
           {/* Il "vedi tutti" di Oggi e Domani non ha bisogno di una finestra
               nuova nei filtri: `intervallo` con la stessa data ai due capi è
@@ -283,52 +284,70 @@ export function Home() {
         </section>
       )}
 
+      {/* Il tempo di adesso viene DOPO gli eventi di oggi: dodici paesi in
+          fila spingevano le feste sotto la prima schermata, e chi apre il
+          cartellone vuole prima sapere cosa c'è, poi se serve l'ombrello. */}
+      <NowBoard />
+
       {/* ------------------------------------------------- festa in testa -- */}
       {headline && !loading && (
         <button
           onClick={() => setSelected(headline)}
           style={{ animationDelay: '90ms' }}
-          /* Anche "in arrivo" invecchia, e la festa in testa è comunque la
-             prima riga del cartellone qui sotto. */
-          className="ink-box group no-print mb-8 flex w-full animate-ink-rise items-stretch overflow-hidden text-left transition duration-200 hover:-translate-y-0.5"
+          className="group no-print mb-10 flex w-full animate-ink-rise items-start gap-4 border-y-2 border-ink py-5 text-left sm:gap-7"
         >
-          <span
-            className="w-2 shrink-0"
-            style={{
-              backgroundColor: categorize(headline.title, headline.description, extrasOf(headline.id).category)
-                .color,
-            }}
-          />
-          <span className="flex min-w-0 flex-1 flex-col gap-1 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-            <span className="min-w-0">
-              <span className="flex items-center gap-2">
-                <span className="eyebrow">
-                  {headlineFeatured ? 'Segnalata dall’organizzatore' : headlineOngoing ? 'In corso ora' : 'In arrivo'}
-                </span>
-                {headlineFeatured && <Star size={11} className="text-vermiglio" fill="currentColor" />}
-                {headlineOngoing && <span className="h-1.5 w-1.5 rounded-full bg-vermiglio" aria-hidden />}
+          {/* La locandina della festa in testa, affissa un po' storta come
+              sul muro del bar. Senza locandina, manifesto solo testo. */}
+          {extrasOf(headline.id).thumb ?? headline.photoUrl ? (
+            <span className="poster-pin w-28 shrink-0 -rotate-2 transition-transform duration-200 group-hover:rotate-0 sm:w-44">
+              <img
+                referrerPolicy="no-referrer"
+                src={(extrasOf(headline.id).thumb ?? headline.photoUrl) as string}
+                alt=""
+                className="aspect-[3/4] w-full bg-white object-contain"
+              />
+            </span>
+          ) : (
+            <span
+              className="flex aspect-[3/4] w-28 shrink-0 -rotate-2 flex-col items-center justify-center gap-1 border border-ink/25 px-2 text-center sm:w-44"
+              style={{
+                backgroundColor: `${categorize(headline.title, headline.description, extrasOf(headline.id).category).color}14`,
+              }}
+              aria-hidden
+            >
+              <span className="font-display text-5xl leading-none font-black text-ink">
+                {eventStart(headline).getDate()}
               </span>
-              <span className="mt-1 block truncate font-display text-xl font-extrabold text-ink sm:text-2xl">
-                {headline.title}
-              </span>
-              <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
-                {headline.location && (
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <MapPin size={12} className="shrink-0" />
-                    <span className="truncate">{headline.location}</span>
-                  </span>
-                )}
-                {isMultiDay(headline) && (
-                  <span className="font-semibold whitespace-nowrap">{formatDuration(headline)} di festa</span>
-                )}
+              <span className="text-[0.62rem] font-extrabold tracking-[0.14em] uppercase text-ink-soft">
+                {eventStart(headline).toLocaleDateString('it-IT', { month: 'long' })}
               </span>
             </span>
-            <span className="flex shrink-0 items-center gap-3">
-              <DateRange
-                event={headline}
-                className="font-display text-lg font-extrabold whitespace-nowrap text-vermiglio"
-              />
-              <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
+          )}
+
+          <span className="min-w-0 flex-1 pt-1">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="eyebrow">
+                {headlineFeatured ? 'Segnalata dall’organizzatore' : headlineOngoing ? 'In corso ora' : 'La prossima festa'}
+              </span>
+              {headlineFeatured && <Star size={11} className="text-vermiglio" fill="currentColor" />}
+              {headlineOngoing && <span className="stamp-label text-vermiglio">adesso</span>}
+            </span>
+            <span className="mt-1.5 block font-display text-[1.7rem] leading-[1.05] font-black text-ink group-hover:underline group-hover:decoration-limone group-hover:decoration-4 group-hover:underline-offset-4 sm:text-4xl">
+              {headline.title}
+            </span>
+            <span className="hand mt-2 block text-[1.35rem] leading-tight text-ottanio">
+              {eventStart(headline).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}
+              {isMultiDay(headline) ? ` · ${formatDuration(headline)} di festa` : ''}
+            </span>
+            {headline.location && (
+              <span className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-ink-soft">
+                <MapPin size={13} className="shrink-0 text-vermiglio" />
+                <span className="break-words">{headline.location}</span>
+              </span>
+            )}
+            <span className="mt-3 inline-flex items-center gap-1.5 text-[0.85rem] font-extrabold text-vermiglio">
+              Guarda la locandina
+              <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
             </span>
           </span>
         </button>
@@ -371,7 +390,7 @@ export function Home() {
             </div>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="ink-box p-3 sm:p-5">
+          <div className="ink-box p-3 sm:p-6">
             <NoResults filters={filters} onChange={set} onClear={clear} />
           </div>
         ) : view === 'grid' ? (
@@ -398,13 +417,13 @@ export function Home() {
             </Suspense>
             {/* Una mappa stampata è un rettangolo di mattonelle che nessuno
                 appende: sul foglio esce il cartellone, come nell'elenco. */}
-            <div className="ink-box hidden p-3 print:block sm:p-5">
+            <div className="ink-box hidden p-3 print:block sm:p-6">
               <AgendaList events={filtered} extrasOf={extrasOf} onSelectEvent={setSelected} flat />
             </div>
           </>
         ) : (
-          <div className="ink-box p-3 sm:p-5">
-            <div className="bunting -mx-3 -mt-3 mb-4 rounded-t-[20px] sm:-mx-5 sm:-mt-5" aria-hidden />
+          <div className="ink-box px-3 pb-3 sm:px-6 sm:pb-5">
+            <div className="bunting -mx-3 mb-2 sm:-mx-6" aria-hidden />
             {months.length > 1 && <MonthRail months={months} />}
             <AgendaList
               events={filtered}
@@ -437,14 +456,14 @@ export function Home() {
                 <button
                   onClick={() => set({ categories: toggleCategory(categories, c.key) })}
                   aria-pressed={on}
-                  className={`tap-grow flex items-center gap-2 rounded-full border px-3 py-1.5 text-[0.82rem] font-semibold transition ${
+                  className={`tap-grow flex items-center gap-2 border px-3 py-1.5 text-[0.82rem] font-bold transition ${
                     on
-                      ? 'border-ink/10 bg-ink text-paper-hi'
-                      : 'border-transparent text-ink-soft hover:border-ink/10 hover:text-ink'
+                      ? 'border-ink bg-ink text-paper-hi'
+                      : 'border-ink/25 bg-paper-hi text-ink-soft hover:border-ink hover:text-ink'
                   }`}
                 >
                   <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    className="h-2.5 w-2.5 shrink-0 rotate-45"
                     style={{ backgroundColor: c.color }}
                     aria-hidden
                   />
@@ -527,10 +546,11 @@ export function Home() {
         </section>
       )}
 
-      <footer className="mt-12 border-t border-ink/10 pt-5 pb-2">
+      <footer className="mt-12 border-t-[3px] border-double border-ink/40 pt-5 pb-2">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-          <p className="eyebrow">
-            Stampato in proprio · Le locandine sono caricate dall'organizzatore
+          <p className="max-w-md text-[0.85rem] leading-relaxed text-ink-soft">
+            <span className="hand text-[1.25rem] text-ottanio">stampato in proprio,</span>{' '}
+            appeso qui e aggiornato da solo. Le locandine sono quelle degli organizzatori.
           </p>
           {/* Chi è appena arrivato non sa cos'è questo foglio, e chi organizza
               una festa non sa come farla mettere. La risposta a entrambi sta
@@ -630,22 +650,22 @@ function DayPanel({
        così il piede — «altri quattro», «vedi il fine settimana» — si appoggia
        in basso invece di restare attaccato all'ultima riga. I tre piedi
        allineati sono la differenza tra tre riquadri e un cartellone. */
-    <div className={`ink-box-sm flex min-w-0 flex-col p-4 ${accent ? 'ring-1 ring-vermiglio/40' : ''}`}>
+    <div className={`flex min-w-0 flex-col border-t-[3px] pt-3 ${accent ? 'border-vermiglio' : 'border-ink/70'}`}>
       <div className="flex items-start justify-between gap-2 pb-3">
         {/* Titolo e data su due righe, non affiancati: «Fine settimana» e
             «ven 28 – dom 30» nella stessa riga di una colonna stretta si
             pestano i piedi, e a rimetterci è sempre la data. */}
         <div className="min-w-0">
-          <h2 className="font-display text-lg leading-none font-extrabold text-ink">{title}</h2>
-          <p className="eyebrow mt-1 truncate">{when}</p>
+          <h2 className="font-display text-[1.55rem] leading-none font-black text-ink">{title}</h2>
+          <p className="hand mt-0.5 text-[1.15rem] leading-tight text-ottanio">{when}</p>
         </div>
 
         {/* Il numero timbrato: quante ce ne sono è la prima cosa che si vuole
             sapere, e contare le righe a occhio non è un modo di saperlo. */}
         {events.length > 0 && (
           <span
-            className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-2 font-display text-base leading-none font-extrabold ${
-              accent ? 'bg-vermiglio text-white' : 'bg-paper-2 text-ink'
+            className={`flex h-9 min-w-9 shrink-0 rotate-2 items-center justify-center border-2 px-2 font-display text-lg leading-none font-black ${
+              accent ? 'border-vermiglio text-vermiglio' : 'border-ink/40 text-ink'
             }`}
           >
             <span aria-hidden>{events.length}</span>
@@ -662,7 +682,7 @@ function DayPanel({
           Niente in programma.
         </p>
       ) : (
-        <ul className="mt-2.5 space-y-2">
+        <ul className="mt-1">
           {shown.map((event) => (
             <li key={event.id}>
               <EventCard
@@ -685,7 +705,7 @@ function DayPanel({
         <div className="mt-auto pt-2.5">
           <button
             onClick={onMore}
-            className={`tap group flex w-full items-center justify-center gap-1.5 rounded-full bg-paper py-2.5 text-[0.82rem] font-bold transition hover:bg-paper-2 hover:text-vermiglio ${
+            className={`tap group flex w-full items-center justify-center gap-1.5 border-t border-dashed border-ink/30 py-2.5 text-[0.85rem] font-extrabold transition hover:text-vermiglio ${
               /* Quel che è nascosto si annuncia più forte di un semplice
                  "vedi tutto": è l'unico caso in cui il pannello sta tenendo
                  qualcosa per sé, e chi legge deve accorgersene. */
@@ -720,9 +740,9 @@ function weekendLabel(from: Date, to: Date): string {
 
 function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-ink/10 bg-paper-hi px-4 py-3 shadow-[0_8px_24px_-16px_rgba(15,40,38,0.35)]">
-      <dt className="eyebrow">{label}</dt>
-      <dd className="mt-1 font-display text-xl font-extrabold text-ink">{value}</dd>
-    </div>
+    <span className="flex items-baseline gap-1.5">
+      <dd className="font-display text-[1.35rem] leading-none font-black text-vermiglio">{value}</dd>
+      <dt className="font-medium">{label}</dt>
+    </span>
   )
 }

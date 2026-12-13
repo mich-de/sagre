@@ -7,13 +7,13 @@ export interface EventCategory {
 /* Colori da tavolozza di stampa: tutti abbastanza scuri da reggere il
    testo chiaro sopra. L'ultima è la categoria di riserva. */
 export const CATEGORIES: EventCategory[] = [
-  { key: 'sagra', label: 'Sagra', color: '#E4572E' },
-  { key: 'musica', label: 'Musica', color: '#7C3AED' },
-  { key: 'mercato', label: 'Mercato', color: '#D97706' },
-  { key: 'natale', label: 'Natale', color: '#0E7C86' },
-  { key: 'sport', label: 'Sport', color: '#16A34A' },
-  { key: 'spettacolo', label: 'Spettacolo', color: '#DB2777' },
-  { key: 'evento', label: 'Evento', color: '#2563EB' },
+  { key: 'sagra', label: 'Sagra', color: '#B83A1E' },
+  { key: 'musica', label: 'Musica', color: '#6D2E46' },
+  { key: 'mercato', label: 'Mercato', color: '#A96A08' },
+  { key: 'natale', label: 'Natale', color: '#1D5C6E' },
+  { key: 'sport', label: 'Sport', color: '#55702C' },
+  { key: 'spettacolo', label: 'Spettacolo', color: '#9C3D54' },
+  { key: 'evento', label: 'Evento', color: '#2E5A88' },
 ]
 
 const BY_KEY = new Map(CATEGORIES.map((c) => [c.key, c]))

@@ -31,14 +31,13 @@ export function About() {
     <main className="page-x mx-auto max-w-3xl pb-[max(4rem,env(safe-area-inset-bottom))]">
       {/* ------------------------------------------------------ manifesto -- */}
       <section className="relative animate-ink-rise pt-8 pb-6 sm:pt-12">
-        <div className="halftone pointer-events-none absolute -top-10 -right-10 h-64 w-64 sm:h-80 sm:w-80" aria-hidden />
 
         <p className="eyebrow">Le istruzioni · Edizione locale</p>
 
-        <h1 className="mt-3 font-display text-[2.6rem] leading-[1.05] font-extrabold tracking-[-0.03em] text-ink sm:text-[3.8rem]">
+        <h1 className="mt-3 font-display text-[2.6rem] leading-[1.05] font-black tracking-tight text-ink sm:text-[3.8rem]">
           Cos’è questo
           <br />
-          <span className="text-vermiglio">cartellone</span>
+          <span className="italic text-vermiglio">cartellone</span>
         </h1>
 
         
@@ -74,10 +73,10 @@ export function About() {
           {CATEGORIES.map((c) => (
             <li
               key={c.key}
-              className="flex items-center gap-2 rounded-full border border-ink/10 bg-paper-hi px-3 py-1.5 text-[0.82rem] font-semibold text-ink-soft"
+              className="flex items-center gap-2 border border-ink/25 bg-paper-hi px-3 py-1.5 text-[0.82rem] font-bold text-ink-soft"
             >
               <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                className="h-2.5 w-2.5 shrink-0 rotate-45"
                 style={{ backgroundColor: c.color }}
                 aria-hidden
               />
@@ -203,7 +202,7 @@ export function About() {
             Sito, pagina dell’evento, numero per prenotare. Finiscono in fondo alla scheda.
           </Need>
         </ul>
-        <p className="flex items-start gap-2 rounded-2xl bg-senape/15 p-4 text-[0.85rem] leading-relaxed font-semibold text-ink">
+        <p className="flex items-start gap-2 rounded-[5px] bg-senape/15 p-4 text-[0.85rem] leading-relaxed font-semibold text-ink">
           <Megaphone size={15} className="mt-0.5 shrink-0" />
           Una festa che si ripete ogni anno va detta una volta sola: dall’ufficio manifesti si
           rifà con un tocco, date spostate e locandina compresa.

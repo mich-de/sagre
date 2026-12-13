@@ -52,7 +52,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
   }, [])
 
   return (
-    <div className="ink-box-sm p-3 sm:p-4">
+    <div className="border-y-2 border-ink bg-paper-hi/70 px-3 py-3.5 sm:px-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 basis-56">
           <Search size={16} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" />
@@ -66,7 +66,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
             placeholder="Cerca una festa o un paese…"
             /* 16px pieni: sotto quella misura Safari su iPhone ingrandisce la
                pagina appena si tocca il campo e non la rimpicciolisce più. */
-            className="w-full rounded-full border border-ink/10 bg-paper py-2.5 pr-9 pl-9 text-base text-ink outline-none transition placeholder:text-ink-faint focus:border-ottanio/50 focus:bg-paper-hi focus:ring-4 focus:ring-ottanio/15 sm:py-2 sm:text-sm"
+            className="w-full rounded-[4px] border border-ink/30 bg-paper-hi py-2.5 pr-9 pl-9 text-base text-ink outline-none transition placeholder:text-ink-faint focus:border-ottanio focus:ring-2 focus:ring-limone/60 sm:py-2 sm:text-sm"
           />
           {/* La scorciatoia si vede solo dove c'è una tastiera. */}
           {!query && (
@@ -76,7 +76,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 rounded-full border border-ink/10 bg-paper p-1">
+        <div className="flex shrink-0 items-center border border-ink/35 bg-paper-hi">
           <ViewButton active={view === 'grid'} onClick={() => onChange({ view: 'grid' })} label="Griglia">
             <LayoutGrid size={13} />
           </ViewButton>
@@ -98,7 +98,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
             <select
               value={place}
               onChange={(e) => onChange({ place: e.target.value })}
-              className="w-full appearance-none rounded-full border border-ink/10 bg-paper py-2.5 pr-3 pl-9 text-base font-semibold text-ink outline-none transition focus:border-ottanio/50 focus:bg-paper-hi focus:ring-4 focus:ring-ottanio/15 sm:py-2 sm:text-[0.8rem]"
+              className="w-full appearance-none rounded-[4px] border border-ink/30 bg-paper-hi py-2.5 pr-3 pl-9 text-base font-semibold text-ink outline-none transition focus:border-ottanio focus:ring-2 focus:ring-limone/60 sm:py-2 sm:text-[0.8rem]"
             >
               <option value="">Tutti i paesi</option>
               {places.map((p) => (
@@ -119,7 +119,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
             <select
               value={sort}
               onChange={(e) => onChange({ sort: e.target.value as SortKey })}
-              className="w-full appearance-none rounded-full border border-ink/10 bg-paper py-2.5 pr-3 pl-9 text-base font-semibold text-ink outline-none transition focus:border-ottanio/50 focus:bg-paper-hi focus:ring-4 focus:ring-ottanio/15 sm:py-2 sm:text-[0.8rem]"
+              className="w-full appearance-none rounded-[4px] border border-ink/30 bg-paper-hi py-2.5 pr-3 pl-9 text-base font-semibold text-ink outline-none transition focus:border-ottanio focus:ring-2 focus:ring-limone/60 sm:py-2 sm:text-[0.8rem]"
             >
               {SORTS.map((s) => (
                 <option key={s.key} value={s.key}>
@@ -138,10 +138,10 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
               <button
                 key={r.key}
                 onClick={() => onChange({ range: r.key })}
-                className={`tap-grow flex items-center rounded-full border px-3.5 py-1.5 text-[0.8rem] font-bold transition ${
+                className={`tap-grow flex items-center border px-3.5 py-1.5 text-[0.82rem] font-bold transition ${
                   range === r.key
-                    ? 'border-ink bg-ink text-white shadow-[0_8px_18px_-10px_rgba(15,40,38,0.7)]'
-                    : 'border-ink/15 bg-paper-hi text-ink-soft hover:border-ink/30 hover:text-ink'
+                    ? 'border-vermiglio bg-vermiglio text-white'
+                    : 'border-ink/30 bg-paper-hi text-ink-soft hover:border-ink hover:text-ink'
                 }`}
               >
                 {r.label}
@@ -156,7 +156,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
               {(from || to) && (
                 <button
                   onClick={() => onChange({ from: '', to: '' })}
-                  className="tap tap-grow flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[0.8rem] font-bold text-vermiglio hover:bg-vermiglio/10"
+                  className="tap tap-grow flex items-center gap-1 px-2.5 py-1.5 text-[0.82rem] font-extrabold text-vermiglio underline decoration-limone decoration-2 underline-offset-4 hover:bg-vermiglio/10"
                 >
                   <X size={11} />
                   Date
@@ -175,11 +175,11 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
               key={c.key}
               onClick={() => onChange({ categories: toggleCategory(categories, c.key) })}
               aria-pressed={on}
-              className={`tap-grow flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.8rem] font-bold transition ${on ? 'border-transparent text-white shadow-[0_8px_18px_-10px_rgba(15,40,38,0.7)]' : 'border-ink/15 bg-paper-hi text-ink-soft hover:border-ink/30 hover:text-ink'}`}
+              className={`tap-grow flex items-center gap-1.5 border px-3 py-1.5 text-[0.82rem] font-bold transition ${on ? 'border-transparent text-white' : 'border-ink/30 bg-paper-hi text-ink-soft hover:border-ink hover:text-ink'}`}
               style={on ? { backgroundColor: c.color } : undefined}
             >
               <span
-                className="h-2 w-2 rounded-full"
+                className="h-2 w-2 rotate-45"
                 style={{ backgroundColor: on ? 'transparent' : c.color }}
                 aria-hidden
               />
@@ -191,7 +191,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
         {filtering && (
           <button
             onClick={onClear}
-            className="tap tap-grow ml-auto flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[0.8rem] font-bold text-vermiglio hover:bg-vermiglio/10"
+            className="tap tap-grow ml-auto flex items-center gap-1 px-2.5 py-1.5 text-[0.82rem] font-extrabold text-vermiglio underline decoration-limone decoration-2 underline-offset-4 hover:bg-vermiglio/10"
           >
             <X size={11} />
             Azzera
@@ -199,7 +199,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
         )}
       </div>
 
-      <p className="mt-3 text-[0.78rem] text-ink-faint">
+      <p className="hand mt-2.5 text-[1.1rem] text-ink-soft">
         {shown === total ? `${total} appuntamenti in cartellone` : `${shown} di ${total} appuntamenti`}
         {place && ` · ${place}`}
       </p>
@@ -226,7 +226,7 @@ function DateField({
         value={value}
         min={min || undefined}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-2xl border border-ink/10 bg-paper px-3 py-2.5 text-base text-ink outline-none transition focus:border-ottanio/50 focus:bg-paper-hi focus:ring-4 focus:ring-ottanio/15 sm:py-2 sm:text-[0.8rem]"
+        className="w-full rounded-[4px] border border-ink/30 bg-paper-hi px-3 py-2.5 text-base text-ink outline-none transition focus:border-ottanio focus:ring-2 focus:ring-limone/60 sm:py-2 sm:text-[0.8rem]"
       />
     </label>
   )
@@ -250,8 +250,8 @@ function ViewButton({
       title={label}
       /* Il bordo destro lo salta chiunque non sia l'ultimo: con tre pulsanti
          attaccati `first:` lascerebbe una riga doppia in mezzo. */
-      className={`tap tap-grow flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[0.8rem] font-bold transition ${
-        active ? 'bg-ink text-white shadow-[0_8px_18px_-10px_rgba(15,40,38,0.7)]' : 'text-ink-soft hover:text-ink'
+      className={`tap tap-grow flex items-center gap-1.5 border-r border-ink/20 px-3.5 py-2 text-[0.82rem] font-bold transition last:border-r-0 ${
+        active ? 'bg-ink text-paper-hi' : 'text-ink-soft hover:bg-paper-2 hover:text-ink'
       }`}
     >
       {children}

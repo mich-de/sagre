@@ -198,7 +198,7 @@ export function PlacesMap({ events, extrasOf, onSelectEvent, onPickPlace, place 
 
       {/* `relative` e altezza in `vh` con un tetto: la mappa deve stare in uno
           schermo di telefono senza diventare un francobollo sul portatile. */}
-      <div className="relative overflow-hidden rounded-2xl border border-ink/10">
+      <div className="relative overflow-hidden rounded-[5px] border border-ink/10">
         <div ref={holder} className="h-[58vh] max-h-[34rem] min-h-[18rem] w-full bg-paper-2" />
         {waiting && (
           <p className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full border border-ink/10 bg-paper-hi/95 px-3.5 py-1.5 text-[0.78rem] font-bold text-ink-soft shadow-[0_8px_20px_-12px_rgba(15,40,38,0.5)]">

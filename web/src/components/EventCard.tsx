@@ -36,102 +36,110 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
   return (
     <button
       onClick={() => onSelect(event)}
-      className={`group flex w-full items-stretch overflow-hidden rounded-2xl border border-ink/10 bg-paper-hi text-left shadow-[0_10px_28px_-16px_rgba(15,40,38,0.35)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-16px_rgba(15,40,38,0.4)] ${
-        over && !ongoing ? 'opacity-60' : ''
+      className={`group flex w-full items-stretch gap-3 border-b border-ink/15 bg-transparent px-1 py-3 text-left transition-colors hover:bg-paper-hi sm:gap-4 sm:px-2 ${
+        over && !ongoing ? 'opacity-55' : ''
       }`}
     >
-      <span className="w-1 shrink-0" style={{ backgroundColor: category.color }} aria-hidden />
-
+      {/* Data da manifesto: numero grande in serif, giorno sotto. */}
       {!hideDate && (
-        <span className="flex w-14 shrink-0 flex-col items-center justify-center py-2">
-          <span className="font-display text-2xl leading-none font-extrabold text-ink">{start.getDate()}</span>
-          <span className="mt-0.5 text-[0.55rem] font-bold tracking-[0.04em] uppercase text-ink-faint">
+        <span className="flex w-12 shrink-0 flex-col items-center pt-0.5 sm:w-14">
+          <span className="font-display text-[1.9rem] leading-none font-black text-ink">{start.getDate()}</span>
+          <span className="mt-1 text-[0.62rem] font-extrabold tracking-[0.14em] uppercase text-vermiglio">
             {MONTH(start)}
+          </span>
+          <span className="hand mt-0.5 text-[0.95rem] leading-none text-ink-soft">
+            {start.toLocaleDateString('it-IT', { weekday: 'short' }).replace('.', '')}
           </span>
         </span>
       )}
 
-      {thumb && (
-        <span className="my-2 ml-1 w-16 shrink-0 overflow-hidden rounded-xl sm:w-20">
-          <img referrerPolicy="no-referrer" src={thumb} alt="" className="aspect-[4/5] h-full w-full object-cover sm:aspect-auto" />
+      {/* La locandina affissa: verticale, intera il più possibile, con la
+          sua cornicetta bianca. Senza locandina, un manifesto solo testo
+          in miniatura: iniziale grande e colore della categoria. */}
+      {thumb ? (
+        <span className="poster-pin w-[4.4rem] shrink-0 self-start transition-transform duration-200 group-hover:-rotate-1 sm:w-24">
+          <img
+            referrerPolicy="no-referrer"
+            src={thumb}
+            alt=""
+            className="aspect-[3/4] w-full bg-white object-contain"
+          />
         </span>
-      )}
-
-      <span className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-3 py-2.5">
-        <span className="flex flex-wrap items-center gap-1.5">
-          {ongoing && !cancelled && (
-            <span className="flex items-center gap-1 rounded-full bg-vermiglio px-2 py-0.5 text-[0.62rem] font-bold tracking-[0.04em] uppercase text-white">
-              <span className="h-1 w-1 rounded-full bg-paper-hi" aria-hidden />
-              In corso
-            </span>
-          )}
-          {cancelled && (
-            <span className="rounded-full bg-ink px-2 py-0.5 text-[0.62rem] font-bold tracking-[0.04em] uppercase text-white">
-              Annullato
-            </span>
-          )}
-          {extras.status === 'rinviato' && (
-            <span className="rounded-full bg-paper-3 px-2 py-0.5 text-[0.62rem] font-bold tracking-[0.04em] uppercase text-ink">
-              Rinviato
-            </span>
-          )}
-          {extras.featured && (
-            <span className="flex items-center gap-1 rounded-full bg-paper-2 px-2 py-0.5 text-[0.62rem] font-bold tracking-[0.04em] uppercase text-ink">
-              <Star size={9} />
-              In evidenza
-            </span>
-          )}
-          <span
-            className="rounded-full px-2 py-0.5 text-[0.62rem] font-bold tracking-[0.04em] uppercase"
-            style={{ color: category.color, backgroundColor: `${category.color}1a` }}
-          >
+      ) : (
+        <span
+          className="flex aspect-[3/4] w-[4.4rem] shrink-0 flex-col items-center justify-center gap-1 self-start border border-ink/20 px-1 text-center sm:w-24"
+          style={{ backgroundColor: `${category.color}14` }}
+          aria-hidden
+        >
+          <span className="font-display text-3xl leading-none font-black" style={{ color: category.color }}>
+            {start.getDate()}
+          </span>
+          <span className="text-[0.55rem] leading-tight font-extrabold tracking-[0.12em] uppercase text-ink-soft">
             {category.label}
           </span>
         </span>
+      )}
+
+      <span className="flex min-w-0 flex-1 flex-col justify-center gap-1 py-0.5">
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span
+            className="text-[0.64rem] font-extrabold tracking-[0.14em] uppercase"
+            style={{ color: category.color }}
+          >
+            {category.label}
+          </span>
+          {ongoing && !cancelled && <span className="stamp-label text-vermiglio">In corso</span>}
+          {cancelled && <span className="stamp-label text-ink">Annullato</span>}
+          {extras.status === 'rinviato' && <span className="stamp-label text-ink-soft">Rinviato</span>}
+          {extras.featured && (
+            <span className="flex items-center gap-1 text-[0.64rem] font-extrabold tracking-[0.14em] uppercase text-senape">
+              <Star size={10} fill="currentColor" />
+              Segnalata
+            </span>
+          )}
+        </span>
 
         <span
-          className={`line-clamp-2 font-display text-base leading-snug font-extrabold text-ink sm:text-lg ${
+          className={`font-display text-[1.15rem] leading-[1.12] font-bold text-ink group-hover:underline group-hover:decoration-limone group-hover:decoration-[3px] group-hover:underline-offset-4 sm:text-[1.35rem] ${
             cancelled ? 'line-through decoration-vermiglio decoration-2' : ''
           }`}
         >
           {event.title}
         </span>
 
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.78rem] text-ink-soft">
-          {time && <span className="font-semibold tabular-nums">{time}</span>}
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.83rem] text-ink-soft">
+          {time && <span className="font-bold text-ink tabular-nums">ore {time}</span>}
           {hideDate && !time && <span className="font-semibold">Tutto il giorno</span>}
-          {/* Davanti al luogo: il luogo è l'unica voce che si accorcia con i tre
-              puntini, e quel che le sta dietro rischia di non vedersi mai. */}
           {weather}
           {!hideDate && isMultiDay(event) && (
             <span className="flex items-center gap-1 whitespace-nowrap">
-              <CalendarRange size={11} />
+              <CalendarRange size={12} />
               {formatDuration(event)}
             </span>
           )}
           {event.location && (
-            <span className="flex min-w-0 items-center gap-1">
-              <MapPin size={11} className="shrink-0" />
-              <span className="truncate">{event.location}</span>
+            <span className="flex min-w-0 items-start gap-1">
+              <MapPin size={12} className="mt-1 shrink-0 text-vermiglio" />
+              <span className="font-medium break-words">{event.location}</span>
             </span>
           )}
           {thumb && (
-            <span className="flex items-center gap-1 text-ink-faint sm:hidden">
+            <span className="hand flex items-center gap-1 text-[0.95rem] text-ottanio sm:hidden">
               <ImageIcon size={11} />
-              Locandina
+              locandina
             </span>
           )}
         </span>
       </span>
 
-      <span className="flex shrink-0 items-center gap-2 pr-3">
+      <span className="flex shrink-0 flex-col items-end justify-center gap-1">
         {isMultiDay(event) && !hideDate && (
           <DateRange
             event={event}
-            className="hidden font-display text-sm font-extrabold whitespace-nowrap text-ink-faint lg:block"
+            className="hidden font-display text-base font-bold whitespace-nowrap text-ink-soft lg:block"
           />
         )}
-        <ChevronRight size={16} className="text-ink-faint transition-transform group-hover:translate-x-0.5" />
+        <ChevronRight size={17} className="text-ink-faint transition-transform group-hover:translate-x-0.5" />
       </span>
     </button>
   )

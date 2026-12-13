@@ -29,12 +29,12 @@ export function NowBoard() {
     return (
       <section className="no-print mb-8">
         <Masthead />
-        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 border border-ink/25 bg-paper-hi sm:grid-cols-3 lg:grid-cols-4">
           {/* Otto e non quattro: le schede vere sono una dozzina, e uno
               scheletro molto più corto di quel che arriva fa saltare la pagina
               sotto le mani nel momento in cui i numeri compaiono. */}
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-[7.5rem] animate-pulse rounded-2xl bg-paper-2" />
+            <div key={i} className="h-[7.5rem] animate-pulse border-b border-r border-ink/15 bg-paper-2" />
           ))}
         </div>
       </section>
@@ -51,7 +51,7 @@ export function NowBoard() {
     <section style={{ animationDelay: '30ms' }} className="no-print mb-8 animate-ink-rise">
       <Masthead measured={measured} onReload={reload} />
 
-      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 border border-ink/25 bg-paper-hi sm:grid-cols-3 lg:grid-cols-4">
         {spots.map((spot) => (
           <SpotCard key={spot.place} spot={spot} />
         ))}
@@ -74,8 +74,8 @@ function Masthead({ measured, onReload }: { measured?: string; onReload?: () => 
     <div className="flex items-end justify-between gap-3 pb-1">
       <div className="min-w-0">
         <p className="eyebrow">In questo momento</p>
-        <h2 className="font-display text-xl leading-none font-extrabold text-ink sm:text-2xl">
-          Che tempo fa <span className="text-vermiglio">adesso</span>
+        <h2 className="font-display text-[1.55rem] leading-none font-black text-ink sm:text-3xl">
+          Che tempo fa <span className="italic text-vermiglio">adesso</span>
         </h2>
       </div>
 
@@ -86,7 +86,7 @@ function Masthead({ measured, onReload }: { measured?: string; onReload?: () => 
             onClick={onReload}
             aria-label="Richiedi il tempo di adesso"
             title="Richiedi il tempo di adesso"
-            className="tap group rounded-full border border-ink/10 bg-paper-hi p-2 text-ink shadow-[0_6px_18px_-10px_rgba(15,40,38,0.4)] transition hover:bg-paper-2"
+            className="tap group border border-ink/35 bg-paper-hi p-2 text-ink transition hover:bg-paper-2"
           >
             <RefreshCw size={12} className="transition-transform group-hover:rotate-180" />
           </button>
@@ -104,15 +104,15 @@ function SpotCard({ spot }: { spot: NowWeather }) {
 
   return (
     <div
-      className={`ink-box-sm flex min-w-0 flex-col gap-1.5 p-3.5 ${
-        raining || gusty ? 'ring-1 ring-vermiglio/50' : ''
+      className={`flex min-w-0 flex-col gap-1.5 border-b border-r border-ink/15 p-3.5 ${
+        raining || gusty ? 'bg-vermiglio/[0.06] shadow-[inset_3px_0_0_var(--color-vermiglio)]' : ''
       }`}
     >
       {/* Il nome va a capo invece di finire nei tre puntini: qui trovare il
           proprio paese è tutto il punto della sezione, e «Castellammare di
           S…» lo si trova male. */}
       <div className="min-w-0">
-        <p className="font-display text-[0.95rem] leading-tight font-extrabold text-ink">{spot.place}</p>
+        <p className="font-display text-[1.05rem] leading-tight font-bold text-ink">{spot.place}</p>
         {/* I paesi che stanno nella stessa maglia del modello. Prima venivano
             scartati e non comparivano affatto; scritti qui, la misura è una
             sola e si sa per chi vale. */}
@@ -131,7 +131,7 @@ function SpotCard({ spot }: { spot: NowWeather }) {
       </div>
 
       <p className="flex items-baseline gap-1.5">
-        <span className="font-display text-3xl leading-none font-extrabold text-ink tabular-nums">
+        <span className="font-display text-4xl leading-none font-black text-ink tabular-nums">
           {spot.temp}°
         </span>
         {/* La percepita si dice solo quando si discosta: ad agosto in costiera

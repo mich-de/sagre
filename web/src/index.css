@@ -1,37 +1,40 @@
 @import "tailwindcss";
 
 /* =========================================================================
-   PENISOLA MODERNA
-   Fondo chiaro e arioso, testo scuro morbido, un accento corallo agrumi
-   (i limoni di Sorrento) e il teal del mare come secondo colore. Card
-   arrotondate, ombre morbide, niente carta ingiallita né timbri.
+   IL CARTELLONE DEL PAESE, STAMPATO BENE
+   Non un'app generica: un foglio appeso in piazza, composto con cura.
+   Crema calda pulita, inchiostro bruno, rosso pomodoro, giallo limone,
+   blu maiolica. Titoli in Fraunces (serif caldo, da manifesto italiano),
+   testo in Figtree, e una mano (Caveat) solo per le note a margine.
    I nomi dei token restano quelli storici (paper/ink/vermiglio) così ogni
-   componente — Admin compreso — eredita la nuova veste senza riscritture.
+   componente — Admin compreso — eredita la veste senza riscritture.
    ========================================================================= */
 
 @theme {
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --font-body: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-hand: "Caveat", "Segoe Print", cursive;
 
-  /* Superfici */
-  --color-paper: #f3f6f5;
-  --color-paper-hi: #ffffff;
-  --color-paper-2: #e9f0ee;
-  --color-paper-3: #d9e5e1;
+  /* Carta calda, pulita: crema, non ingiallita */
+  --color-paper: #faf3e7;
+  --color-paper-hi: #fffdf7;
+  --color-paper-2: #f3e7d2;
+  --color-paper-3: #e6d3ae;
 
-  /* Testo */
-  --color-ink: #16211e;
-  --color-ink-soft: #4b5a55;
-  --color-ink-faint: #7d8d87;
+  /* Inchiostro bruno profondo */
+  --color-ink: #26190f;
+  --color-ink-soft: #5d4832;
+  --color-ink-faint: #7d6750;
 
-  /* Accenti: corallo dominante, teal mare di supporto */
-  --color-vermiglio: #d64f26;
-  --color-vino: #7c3aed;
-  --color-oliva: #16a34a;
-  --color-ottanio: #0e7c86;
-  --color-senape: #d97706;
-  --color-prugna: #db2777;
-  --color-terracotta: #2563eb;
+  /* Accenti del posto: pomodoro, limone, foglia, maiolica */
+  --color-vermiglio: #b83a1e;
+  --color-vino: #6d2e46;
+  --color-oliva: #55702c;
+  --color-ottanio: #1d5c6e;
+  --color-senape: #c98a12;
+  --color-prugna: #9c3d54;
+  --color-terracotta: #2e5a88;
+  --color-limone: #e9b81c;
 }
 
 /* ---------------------------------------------------------------- base -- */
@@ -39,15 +42,20 @@
 html {
   scroll-behavior: smooth;
   background-color: var(--color-paper);
-  /* Altezza reale della testata, misurata dal componente: le intestazioni di
-     mese ci si appoggiano invece di indovinare un numero da desktop. */
   --header-h: 4.5rem;
 }
 
 body {
   margin: 0;
   font-family: var(--font-body);
+  /* Grana di carta appena percettibile: due retini sfalsati, quasi niente.
+     È la differenza tra un fondo #fff da template e un foglio vero. */
   background-color: var(--color-paper);
+  background-image:
+    radial-gradient(rgba(93, 72, 50, 0.045) 1px, transparent 1.4px),
+    radial-gradient(rgba(184, 58, 30, 0.03) 1px, transparent 1.4px);
+  background-size: 22px 22px, 34px 34px;
+  background-position: 0 0, 11px 17px;
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -58,13 +66,20 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 ::selection {
-  background: var(--color-vermiglio);
-  color: #fff;
+  background: var(--color-limone);
+  color: var(--color-ink);
+}
+
+/* Nota a mano, da usare col contagocce: date, appunti a margine. */
+.hand {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
 /* ------------------------------------------------------------- il dito -- */
@@ -76,10 +91,9 @@ select,
 summary,
 [role="button"] {
   touch-action: manipulation;
-  -webkit-tap-highlight-color: rgba(214, 79, 38, 0.15);
+  -webkit-tap-highlight-color: rgba(184, 58, 30, 0.16);
 }
 
-/* Bersagli touch di almeno 44px dove il disegno è più piccolo. */
 @media (pointer: coarse) {
   .tap {
     position: relative;
@@ -98,26 +112,22 @@ summary,
   }
 }
 
-/* Campi form coerenti ovunque (Admin compreso): angoli morbidi di base,
-   le classi dei singoli componenti possono sempre stringere o allargare. */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
 select,
 textarea {
-  border-radius: 12px;
+  border-radius: 4px;
 }
 
 button:not(:disabled) {
   cursor: pointer;
 }
 
-/* Fuoco da tastiera sempre visibile. */
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--color-ottanio);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 3px;
 }
 
-/* Margini di sicurezza per tacche e barra home. */
 .safe-b {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
@@ -126,7 +136,6 @@ button:not(:disabled) {
   padding-right: env(safe-area-inset-right);
 }
 
-/* Cornice della pagina: sostituisce `px-4 sm:px-6`, non ci si somma. */
 .page-x {
   padding-left: max(1rem, env(safe-area-inset-left));
   padding-right: max(1rem, env(safe-area-inset-right));
@@ -140,79 +149,113 @@ button:not(:disabled) {
 
 /* -------------------------------------------------------- componenti -- */
 
-/* Occhiello: etichetta piccola e discreta sopra i titoli. */
+/* Occhiello da manifesto: maiuscoletto spaziato, pomodoro. */
 .eyebrow {
   font-family: var(--font-body);
   font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 800;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-ottanio);
+  color: var(--color-vermiglio);
 }
 
-/* Card moderna: angoli morbidi, bordo appena accennato, ombra leggera. */
+/* Foglio sul muro: angoli quasi vivi, bordo d'inchiostro sottile, ombra
+   calda e corta — carta, non vetro. */
 .ink-box {
-  border: 1px solid rgba(22, 33, 30, 0.08);
-  border-radius: 20px;
+  border: 1px solid rgba(38, 25, 15, 0.22);
+  border-radius: 6px;
   background-color: var(--color-paper-hi);
-  box-shadow: 0 12px 32px -16px rgba(15, 40, 38, 0.22);
+  box-shadow:
+    0 1px 0 rgba(38, 25, 15, 0.06),
+    0 18px 34px -24px rgba(84, 52, 20, 0.55);
 }
 
 .ink-box-sm {
-  border: 1px solid rgba(22, 33, 30, 0.08);
-  border-radius: 16px;
+  border: 1px solid rgba(38, 25, 15, 0.18);
+  border-radius: 5px;
   background-color: var(--color-paper-hi);
-  box-shadow: 0 6px 20px -12px rgba(15, 40, 38, 0.2);
+  box-shadow: 0 10px 22px -18px rgba(84, 52, 20, 0.55);
 }
 
-/* Pulsante a pillola: sollevamento delicato al passaggio, pressione morbida. */
+/* Pulsante da tipografia: rettangolo, bordo netto, si schiaccia come un
+   timbro invece di galleggiare. */
 .stamp-btn {
-  border: 1px solid rgba(22, 33, 30, 0.1);
-  border-radius: 999px;
-  box-shadow: 0 4px 14px -8px rgba(15, 40, 38, 0.35);
+  border: 1px solid rgba(38, 25, 15, 0.35);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 rgba(38, 25, 15, 0.18);
   transition:
-    transform 160ms ease,
-    box-shadow 160ms ease,
-    background-color 160ms ease,
-    color 160ms ease;
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease,
+    color 120ms ease;
 }
 .stamp-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 20px -10px rgba(15, 40, 38, 0.4);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 rgba(38, 25, 15, 0.22);
 }
 .stamp-btn:active:not(:disabled) {
-  transform: translateY(0) scale(0.98);
-  box-shadow: 0 2px 8px -6px rgba(15, 40, 38, 0.35);
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 rgba(38, 25, 15, 0.2);
 }
 .stamp-btn:disabled {
   opacity: 0.5;
   box-shadow: none;
 }
 
-/* Divisore sottile (ex regola doppia da giornale). */
+/* Regola doppia da giornale di paese. */
 .rule-double {
-  border-top: 1px solid rgba(22, 33, 30, 0.12);
+  border-top: 3px double rgba(38, 25, 15, 0.45);
   height: 0;
 }
 
-/* Alone decorativo morbido (ex retino halftone): una macchia di colore
-   sfumata dietro l'hero, senza texture. */
+/* Sole/retino caldo dietro i titoli, senza sfumature da presentazione. */
 .halftone {
-  background: radial-gradient(
-    closest-side,
-    rgba(14, 124, 134, 0.16),
-    rgba(214, 79, 38, 0.1) 55%,
-    transparent 72%
-  );
-  border-radius: 999px;
-  filter: blur(6px);
+  background: radial-gradient(rgba(201, 138, 18, 0.32) 1.6px, transparent 2.2px);
+  background-size: 11px 11px;
+  -webkit-mask-image: radial-gradient(closest-side, black 30%, transparent 72%);
+  mask-image: radial-gradient(closest-side, black 30%, transparent 72%);
 }
 
-/* Ex bandierine: ora un filetto con gradiente mare→corallo. */
-.bunting {
-  height: 4px;
-  background: linear-gradient(90deg, var(--color-ottanio), var(--color-vermiglio));
-  opacity: 0.85;
+/* Striscia di maioliche: rombi blu, limone e pomodoro su crema.
+   Sta in testa alla pagina e in cima al cartellone, come il bordo
+   dipinto di un piatto — il segno del posto, non decorazione a caso. */
+.bunting,
+.tile-strip {
+  height: 10px;
+  background-color: var(--color-paper-hi);
+  background-image:
+    linear-gradient(45deg, transparent 42%, var(--color-ottanio) 42%, var(--color-ottanio) 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, var(--color-limone) 42%, var(--color-limone) 58%, transparent 58%),
+    radial-gradient(circle at center, var(--color-vermiglio) 1.6px, transparent 2.2px);
+  background-size: 20px 10px, 20px 10px, 20px 10px;
+  background-position: 0 0, 10px 0, 5px 0;
+  border-bottom: 1px solid rgba(38, 25, 15, 0.25);
+}
+
+/* Locandina affissa: cornice bianca sottile e ombra da foglio vero.
+   La leggera rotazione la mette il componente, non questa classe. */
+.poster-pin {
+  background: #fff;
+  padding: 6px;
+  border: 1px solid rgba(38, 25, 15, 0.18);
+  box-shadow:
+    0 2px 4px rgba(84, 52, 20, 0.18),
+    0 22px 34px -20px rgba(84, 52, 20, 0.6);
+}
+
+/* Timbro di stato: rettangolo, maiuscolo, appena storto. */
+.stamp-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  padding: 0.08rem 0.45rem;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: rotate(-1.2deg);
 }
 
 /* ------------------------------------------------------------ motion -- */
@@ -283,11 +326,11 @@ button:not(:disabled) {
    oggi cerchiato in corallo. */
 
 .fc {
-  --fc-border-color: rgba(22, 33, 30, 0.09);
+  --fc-border-color: rgba(38, 25, 15, 0.09);
   --fc-page-bg-color: transparent;
   --fc-neutral-bg-color: var(--color-paper-2);
   --fc-list-event-hover-bg-color: var(--color-paper-2);
-  --fc-today-bg-color: rgba(214, 79, 38, 0.06);
+  --fc-today-bg-color: rgba(184, 58, 30, 0.06);
   font-family: var(--font-body);
   color: var(--color-ink);
 }
@@ -295,7 +338,7 @@ button:not(:disabled) {
 .fc .fc-toolbar.fc-header-toolbar {
   margin-bottom: 1rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid rgba(22, 33, 30, 0.1);
+  border-bottom: 1px solid rgba(38, 25, 15, 0.1);
   flex-wrap: wrap;
   gap: 0.6rem;
 }
@@ -318,7 +361,7 @@ button:not(:disabled) {
 }
 
 .fc-theme-standard th {
-  border-color: rgba(22, 33, 30, 0.1);
+  border-color: rgba(38, 25, 15, 0.1);
   border-width: 0 0 1px 0;
 }
 
@@ -333,7 +376,7 @@ button:not(:disabled) {
 
 .fc-theme-standard td,
 .fc-theme-standard .fc-scrollgrid {
-  border-color: rgba(22, 33, 30, 0.08);
+  border-color: rgba(38, 25, 15, 0.08);
 }
 
 .fc-theme-standard .fc-scrollgrid {
@@ -367,8 +410,8 @@ button:not(:disabled) {
 .fc-event {
   cursor: pointer;
   border: none !important;
-  border-radius: 8px !important;
-  box-shadow: 0 2px 6px -2px rgba(15, 40, 38, 0.35);
+  border-radius: 3px !important;
+  box-shadow: 0 2px 6px -2px rgba(84, 52, 20, 0.35);
   transition:
     transform 140ms ease,
     box-shadow 140ms ease;
@@ -382,7 +425,7 @@ button:not(:disabled) {
 
 .fc-event:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 14px -6px rgba(15, 40, 38, 0.45);
+  box-shadow: 0 6px 14px -6px rgba(84, 52, 20, 0.45);
 }
 
 /* Le sagre lunghe proseguono nella settimana: niente angoli tondi sui lati
@@ -410,7 +453,7 @@ button:not(:disabled) {
   text-decoration: line-through;
   background-image: repeating-linear-gradient(
     45deg,
-    rgba(22, 33, 30, 0.25) 0 3px,
+    rgba(38, 25, 15, 0.25) 0 3px,
     transparent 3px 7px
   );
 }
@@ -463,26 +506,26 @@ button:not(:disabled) {
 
 .fc .fc-day-today .fc-day-count {
   color: var(--color-vermiglio);
-  background: rgba(214, 79, 38, 0.12);
+  background: rgba(184, 58, 30, 0.12);
 }
 
 .fc .fc-day-today {
-  box-shadow: inset 0 0 0 1.5px rgba(214, 79, 38, 0.45);
+  box-shadow: inset 0 0 0 1.5px rgba(184, 58, 30, 0.45);
   border-radius: 10px;
 }
 
 /* Riquadro "+n altri": card morbida. */
 .fc .fc-popover {
-  border: 1px solid rgba(22, 33, 30, 0.1);
-  border-radius: 16px;
+  border: 1px solid rgba(38, 25, 15, 0.1);
+  border-radius: 6px;
   overflow: hidden;
   background: var(--color-paper-hi);
-  box-shadow: 0 18px 40px -18px rgba(15, 40, 38, 0.4);
+  box-shadow: 0 18px 40px -18px rgba(84, 52, 20, 0.4);
 }
 
 .fc .fc-popover-header {
   background: var(--color-paper-2);
-  border-bottom: 1px solid rgba(22, 33, 30, 0.08);
+  border-bottom: 1px solid rgba(38, 25, 15, 0.08);
   font-family: var(--font-display);
   font-weight: 800;
   text-transform: capitalize;
@@ -502,11 +545,11 @@ button:not(:disabled) {
   font-size: 0.75rem;
   font-weight: 700;
   padding: 0.45rem 0.85rem;
-  border-radius: 999px;
+  border-radius: 4px;
   background-color: var(--color-paper-hi);
-  border: 1px solid rgba(22, 33, 30, 0.14);
+  border: 1px solid rgba(38, 25, 15, 0.14);
   color: var(--color-ink);
-  box-shadow: 0 3px 10px -6px rgba(15, 40, 38, 0.35);
+  box-shadow: 0 3px 10px -6px rgba(84, 52, 20, 0.35);
   opacity: 1;
   transition:
     transform 140ms ease,
@@ -516,7 +559,7 @@ button:not(:disabled) {
 
 .fc .fc-button-primary:not(:disabled):hover {
   background-color: var(--color-paper-2);
-  border-color: rgba(22, 33, 30, 0.14);
+  border-color: rgba(38, 25, 15, 0.14);
   transform: translateY(-1px);
 }
 
@@ -530,7 +573,7 @@ button:not(:disabled) {
 
 .fc .fc-button-primary:disabled {
   color: var(--color-ink-faint);
-  border-color: rgba(22, 33, 30, 0.1);
+  border-color: rgba(38, 25, 15, 0.1);
   box-shadow: none;
 }
 
@@ -552,7 +595,7 @@ button:not(:disabled) {
 .leaflet-container {
   background: var(--color-paper-2);
   font-family: var(--font-body);
-  border-radius: 16px;
+  border-radius: 4px;
 }
 
 /* I pallini dei paesi. */
@@ -574,10 +617,10 @@ button:not(:disabled) {
 }
 
 .leaflet-tooltip.sagra-tip {
-  border: 1px solid rgba(22, 33, 30, 0.1);
-  border-radius: 999px;
+  border: 1px solid rgba(38, 25, 15, 0.1);
+  border-radius: 3px;
   background: var(--color-paper-hi);
-  box-shadow: 0 8px 20px -10px rgba(15, 40, 38, 0.45);
+  box-shadow: 0 8px 20px -10px rgba(84, 52, 20, 0.45);
   color: var(--color-ink);
   font-size: 0.7rem;
   font-weight: 700;
@@ -588,10 +631,10 @@ button:not(:disabled) {
 }
 
 .leaflet-bar {
-  border: 1px solid rgba(22, 33, 30, 0.12) !important;
-  border-radius: 12px !important;
+  border: 1px solid rgba(38, 25, 15, 0.12) !important;
+  border-radius: 4px !important;
   overflow: hidden;
-  box-shadow: 0 8px 20px -12px rgba(15, 40, 38, 0.45);
+  box-shadow: 0 8px 20px -12px rgba(84, 52, 20, 0.45);
 }
 .leaflet-bar a {
   border: none;

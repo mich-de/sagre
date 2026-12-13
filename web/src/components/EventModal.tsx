@@ -246,7 +246,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
              `vh` misura uno schermo che non c'è e il fondo resta tagliato.
              `overscroll-contain` tiene lo scorrimento dentro la scheda invece
              di trascinarsi dietro la pagina. */
-          className="ink-box relative max-h-[92dvh] w-full max-w-lg animate-sheet-up overflow-y-auto overscroll-contain rounded-b-none rounded-t-[24px] outline-none sm:max-h-[92vh] sm:animate-stamp-in sm:rounded-[24px]"
+          className="ink-box relative max-h-[94dvh] w-full max-w-xl animate-sheet-up overflow-y-auto overscroll-contain rounded-b-none outline-none sm:max-h-[94vh] sm:animate-stamp-in"
           onClick={(e) => e.stopPropagation()}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
@@ -266,7 +266,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
           </button>
 
           {/* ------------------------------------------------- locandine -- */}
-          <div className="relative flex h-60 items-center justify-center overflow-hidden bg-paper-2 sm:h-72">
+          <div className="relative flex h-[54dvh] max-h-[34rem] min-h-72 items-center justify-center overflow-hidden bg-[#2b1d12] sm:h-[62vh]">
             {mediaLoading ? (
               <div className="h-full w-full animate-pulse bg-paper-3" />
             ) : current ? (
@@ -276,21 +276,14 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                 className="group relative h-full w-full cursor-zoom-in"
                 aria-label="Ingrandisci la locandina"
               >
-                {/* La locandina va vista intera: sfocata a riempire lo sfondo,
-                    nitida e completa in primo piano. */}
-                <img referrerPolicy="no-referrer"
-                  src={current}
-                  alt=""
-                  aria-hidden
-                  className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl brightness-90"
-                />
+                {/* La locandina intera, come sul muro: niente sfocature, niente tagli. */}
                 <img referrerPolicy="no-referrer"
                   src={current}
                   alt={`Locandina di ${event.title}`}
-                  className="relative h-full w-full object-contain"
+                  className="relative h-full w-full object-contain p-2 sm:p-3"
                 />
                 <span className="absolute inset-0 flex items-end justify-end p-3 transition-colors group-hover:bg-ink/20">
-                  <span className="flex items-center gap-1.5 rounded-full bg-paper-hi/95 px-3 py-1.5 text-[0.72rem] font-bold text-ink shadow-[0_8px_20px_-10px_rgba(15,40,38,0.5)]">
+                  <span className="hand flex items-center gap-1.5 border border-ink/30 bg-paper-hi px-3 py-1 text-[1.05rem] text-ink shadow-[2px_2px_0_rgba(0,0,0,0.35)]">
                     <Expand size={12} />
                     {images.length > 1 ? `${index + 1} di ${images.length}` : 'Ingrandisci'}
                   </span>
@@ -298,12 +291,12 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
               </button>
             ) : (
               /* Senza locandina: data cubitale, come un manifesto solo testo. */
-              <div className="halftone absolute inset-0 scale-150" aria-hidden />
+              <div className="halftone absolute inset-0 scale-150 opacity-40" aria-hidden />
             )}
 
             {!current && !mediaLoading && (
               <div className="relative text-center">
-                <div className="flex items-baseline justify-center gap-2 font-display text-6xl leading-none font-extrabold text-ink sm:text-7xl">
+                <div className="flex items-baseline justify-center gap-2 font-display text-7xl leading-none font-black text-paper-hi sm:text-8xl">
                   {start.getDate()}
                   {multiDay && (
                     <>
@@ -312,7 +305,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                     </>
                   )}
                 </div>
-                <div className="mt-2 text-[0.8rem] font-bold capitalize text-ink-soft">
+                <div className="hand mt-2 text-[1.6rem] capitalize text-limone">
                   {start.getMonth() === end.getMonth()
                     ? start.toLocaleDateString('it-IT', { month: 'long' })
                     : `${start.toLocaleDateString('it-IT', { month: 'short' })} – ${end.toLocaleDateString('it-IT', { month: 'short' })}`}
@@ -322,7 +315,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
 
             {/* Timbro di categoria, applicato storto. */}
             <span
-              className="absolute left-3 top-3 rounded-full px-3 py-1 text-[0.72rem] font-bold tracking-[0.04em] uppercase text-white shadow-[0_8px_20px_-10px_rgba(15,40,38,0.55)]"
+              className="absolute left-3 top-3 -rotate-2 border-2 border-paper-hi px-2.5 py-0.5 text-[0.68rem] font-extrabold tracking-[0.14em] uppercase text-white shadow-[2px_2px_0_rgba(0,0,0,0.35)]"
               style={{ backgroundColor: category.color }}
             >
               {category.label}
@@ -339,9 +332,9 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                   onClick={() => setIndex(i)}
                   aria-label={`Foto ${i + 1}`}
                   aria-current={i === index}
-                  className={`h-12 w-12 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                  className={`h-14 w-11 shrink-0 overflow-hidden border-2 transition ${
                     i === index
-                      ? 'border-vermiglio shadow-[0_6px_18px_-10px_rgba(15,40,38,0.35)]'
+                      ? 'border-vermiglio'
                       : 'border-ink/40 opacity-70 hover:opacity-100'
                   }`}
                 >
@@ -355,34 +348,32 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
           <div className="space-y-4 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 sm:pb-6">
             <div>
               <h2
-                className={`font-display text-[1.65rem] leading-tight font-extrabold text-ink sm:text-3xl ${
+                className={`font-display text-[2rem] leading-[1.05] font-black text-ink sm:text-4xl ${
                   cancelled ? 'line-through decoration-vermiglio decoration-2' : ''
                 }`}
               >
                 {event.title}
               </h2>
-              <p className="mt-2 text-sm font-medium text-ink-soft">{formatDateRange(event)}</p>
+              <p className="hand mt-1.5 text-[1.45rem] leading-tight text-ottanio">{formatDateRange(event)}</p>
 
               {(multiDay || ongoing || status !== 'confermato') && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {status !== 'confermato' && (
                     <span
-                      className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.68rem] font-bold tracking-[0.04em] uppercase ${
-                        cancelled ? 'bg-ink text-paper-hi' : 'bg-paper-3 text-ink'
-                      }`}
+                      className={`stamp-label ${cancelled ? 'bg-ink text-paper-hi' : 'text-ink-soft'}`}
                     >
                       <Ban size={11} />
                       {cancelled ? 'Annullato' : 'Rinviato'}
                     </span>
                   )}
                   {ongoing && (
-                    <span className="flex items-center gap-1.5 rounded-full bg-vermiglio px-2.5 py-1 text-[0.68rem] font-bold tracking-[0.04em] uppercase text-white">
+                    <span className="stamp-label bg-vermiglio text-white">
                       <span className="h-1.5 w-1.5 rounded-full bg-paper-hi" aria-hidden />
                       In corso
                     </span>
                   )}
                   {multiDay && (
-                    <span className="flex items-center gap-1.5 rounded-full bg-paper-2 px-2.5 py-1 text-[0.68rem] font-bold tracking-[0.04em] uppercase text-ink">
+                    <span className="stamp-label text-ink-soft">
                       <CalendarRange size={11} />
                       {formatDuration(event)}
                     </span>
@@ -436,7 +427,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                     return (
                       <li
                         key={row.date}
-                        className={`flex gap-3 py-2 ${oggi ? '-mx-2 rounded-xl bg-vermiglio/10 px-2' : ''}`}
+                        className={`flex gap-3 py-2 ${oggi ? '-mx-2 border-l-4 border-vermiglio bg-vermiglio/10 px-2' : ''}`}
                       >
                         <span
                           className={`w-[5.5rem] shrink-0 text-[0.62rem] leading-relaxed font-bold tracking-wide uppercase ${
@@ -463,7 +454,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
             {/* Nota dell'organizzatore: quel che Google Calendar non sa dire —
                 menù, prezzi, dove si parcheggia, che si fa se piove. */}
             {media?.note && (
-              <div className="rounded-2xl bg-paper py-3 pr-4 pl-4">
+              <div className="border-l-4 border-limone bg-paper py-3 pr-4 pl-4">
                 <p className="eyebrow flex items-center gap-1.5">
                   <Megaphone size={11} />
                   Dall'organizzatore
@@ -484,7 +475,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                         href={link.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center gap-1.5 rounded-full border border-ink/10 bg-paper px-3 py-1.5 text-[0.8rem] font-bold text-ink transition hover:bg-ink hover:text-white"
+                        className="flex items-center gap-1.5 border border-ink/30 bg-paper px-3 py-1.5 text-[0.82rem] font-bold text-ink transition hover:bg-ink hover:text-paper-hi"
                       >
                         <Icon size={13} />
                         {link.label}
@@ -544,7 +535,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
             {/* Sfogliare il cartellone senza uscire dalla scheda. Non sulle
                 frecce della tastiera: lì ci scorrono già le locandine. */}
             {position && position.total > 1 && (
-              <div className="mt-1 flex items-stretch overflow-hidden rounded-full border border-ink/10 bg-paper">
+              <div className="mt-1 flex items-stretch overflow-hidden border border-ink/30 bg-paper">
                 <button
                   type="button"
                   onClick={() => onPrev?.()}
@@ -575,7 +566,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
       {/* --------------------------------------------------------- lightbox -- */}
       {zoomed && current && (
         <div
-          className="safe-b fixed inset-0 z-[60] flex touch-none items-center justify-center overscroll-contain bg-ink/95 p-4 sm:p-10"
+          className="fixed inset-0 z-[60] flex touch-none items-center justify-center overscroll-contain bg-ink/95 px-4 pt-[max(3.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-10"
           onClick={() => setZoomed(false)}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
@@ -613,12 +604,12 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
             </>
           )}
 
-          <figure className="flex max-h-full max-w-full flex-col items-center gap-3">
+          <figure className="flex max-h-full min-h-0 max-w-full flex-col items-center gap-3">
             <img referrerPolicy="no-referrer"
               src={current}
               alt={`Locandina di ${event.title}`}
               onClick={(e) => e.stopPropagation()}
-              className="max-h-[72dvh] max-w-full cursor-zoom-out rounded-2xl object-contain shadow-2xl sm:max-h-[78vh]"
+              className="min-h-0 max-h-[calc(100dvh-11rem)] w-auto max-w-full cursor-zoom-out border-4 border-paper-hi object-contain shadow-2xl sm:max-h-[calc(100vh-11rem)]"
             />
             <figcaption className="text-center text-[0.8rem] font-semibold text-paper-hi/80">
               {event.title}

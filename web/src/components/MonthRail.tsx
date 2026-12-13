@@ -82,13 +82,13 @@ export function MonthRail({ months }: MonthRailProps) {
   return (
     <div
       ref={railRef}
-      className="no-print sticky top-[calc(var(--header-h)+0.25rem)] z-20 -mx-3 mb-4 rounded-2xl border border-ink/10 bg-paper-hi/90 shadow-[0_10px_28px_-18px_rgba(15,40,38,0.45)] backdrop-blur-md sm:-mx-5"
+      className="no-print sticky top-[calc(var(--header-h)+0.25rem)] z-20 -mx-3 mb-3 border-b border-ink/25 bg-paper/95 sm:-mx-6"
     >
       <div
         ref={scrollerRef}
         role="tablist"
         aria-label="Vai al mese"
-        className="no-scrollbar flex gap-1.5 overflow-x-auto overscroll-x-contain px-3 py-2 sm:px-5"
+        className="no-scrollbar flex gap-1 overflow-x-auto overscroll-x-contain px-3 py-1.5 sm:px-6"
       >
         <span className="eyebrow hidden shrink-0 self-center pr-1 sm:block">Mesi</span>
         {months.map((month) => {
@@ -100,10 +100,10 @@ export function MonthRail({ months }: MonthRailProps) {
               role="tab"
               aria-selected={on}
               onClick={() => goTo(month.key)}
-              className={`tap-grow flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[0.82rem] font-bold capitalize transition ${on ? 'border-ink bg-ink text-white' : 'border-ink/15 bg-paper-hi text-ink-soft hover:border-ink/30 hover:text-ink'}`}
+              className={`tap-grow flex shrink-0 items-center gap-1.5 border-b-[3px] px-3 py-1.5 font-display text-[1rem] font-bold capitalize transition ${on ? 'border-vermiglio text-ink' : 'border-transparent text-ink-soft hover:border-limone hover:text-ink'}`}
             >
               {shortMonthLabel(month.key)}
-              <span className={on ? 'text-white/70' : 'text-ink-faint'}>{month.events.length}</span>
+              <span className={on ? 'text-vermiglio' : 'text-ink-faint'}>{month.events.length}</span>
             </button>
           )
         })}
