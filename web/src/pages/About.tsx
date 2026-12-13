@@ -226,7 +226,7 @@ export function About() {
         </p>
         <p>
           <a
-            href="https://github.com/mich-de/sagre/releases/download/v1.0/eventi-sagre-v1.0.apk"
+            href="https://github.com/mich-de/sagre/releases/download/v1.1/eventi-sagre-v1.1.apk"
             className="stamp-btn tap tap-grow inline-flex items-center gap-2 border-vermiglio bg-vermiglio px-5 py-3 text-[0.9rem] font-bold text-white"
           >
             📲 Scarica l’app APK

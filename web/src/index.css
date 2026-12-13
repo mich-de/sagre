@@ -825,3 +825,13 @@ button:not(:disabled) {
     color: #000;
   }
 }
+
+/* Mobile: le righe fuori schermo non costano rendering finché non servono. */
+.event-row { content-visibility: auto; contain-intrinsic-size: auto 7.5rem; }
+@media (max-width: 640px) {
+  .event-row { contain-intrinsic-size: auto 6.5rem; }
+  input, select, textarea { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

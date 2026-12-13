@@ -1,12 +1,12 @@
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { Header } from './components/Header'
 import { Home } from './pages/Home'
-import { About } from './pages/About'
-import { Paesi } from './pages/Paesi'
-import { Locandine } from './pages/Locandine'
-import { Meteo } from './pages/Meteo'
-import { Admin } from './pages/Admin'
+const About = lazy(() => import('./pages/About').then(m => ({ default: m.About })))
+const Paesi = lazy(() => import('./pages/Paesi').then(m => ({ default: m.Paesi })))
+const Locandine = lazy(() => import('./pages/Locandine').then(m => ({ default: m.Locandine })))
+const Meteo = lazy(() => import('./pages/Meteo').then(m => ({ default: m.Meteo })))
+const Admin = lazy(() => import('./pages/Admin').then(m => ({ default: m.Admin })))
 import { trackPageView } from './lib/analytics'
 import { InstallApp } from './components/InstallApp'
 
@@ -17,6 +17,7 @@ function App() {
         <ScrollToTop />
         <TrackViews />
         <Header />
+        <Suspense fallback={<p className="px-4 py-16 text-center font-display text-xl font-bold">Un attimo…</p>}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/paesi" element={<Paesi />} />
@@ -25,6 +26,7 @@ function App() {
           <Route path="/cosa-e" element={<About />} />
           <Route path="/admin" element={<Admin />} />
         </Routes>
+        </Suspense>
         <InstallApp />
       </div>
     </HashRouter>

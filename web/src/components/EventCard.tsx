@@ -40,7 +40,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
   return (
     <button
       onClick={() => onSelect(event)}
-      className={`group flex w-full items-stretch gap-2.5 border-b border-ink/15 bg-transparent px-0.5 py-3 sm:gap-4 sm:px-2 text-left transition-colors hover:bg-paper-hi sm:gap-4 sm:px-2 ${
+      className={`event-row group flex w-full items-stretch gap-2.5 border-b border-ink/15 bg-transparent px-0.5 py-3 sm:gap-4 sm:px-2 text-left transition-colors hover:bg-paper-hi sm:gap-4 sm:px-2 ${
         over && !ongoing ? 'opacity-55' : ''
       }`}
     >
@@ -64,6 +64,8 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
         <span className="poster-pin w-14 shrink-0 self-start sm:w-24">
           <img
             referrerPolicy="no-referrer"
+            loading="lazy"
+            decoding="async"
             src={thumb}
             alt=""
             className="max-h-24 w-full bg-paper-2 object-contain sm:max-h-40"

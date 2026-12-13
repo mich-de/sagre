@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="me.mdeangelis.eventisagre">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="me.mdeangelis.eventisagre" android:versionCode="2" android:versionName="1.1">
     <uses-permission android:name="android.permission.INTERNET" />
     <application android:label="Eventi &amp; Sagre" android:icon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
