@@ -15,17 +15,15 @@ interface NoResultsProps {
  * ------------------------------------------------------------------------- */
 
 export function NoResults({ filters, onChange, onClear }: NoResultsProps) {
-  const { query, categories, range, place, view } = filters
+  const { query, categories, range, place } = filters
 
   const ways: Array<{ label: string; hint: string; apply: () => void }> = []
 
-  /* La finestra temporale è la trappola più comune: di gennaio, con "prossimi"
-     acceso, mezzo cartellone dell'anno prima sparisce senza dirlo. */
-  if (view === 'list' && range !== 'tutti') {
+  if (range !== 'futuri') {
     ways.push({
-      label: 'Guarda tutto il cartellone',
-      hint: 'anche le feste già passate',
-      apply: () => onChange({ range: 'tutti' }),
+      label: 'Guarda tutti gli appuntamenti in arrivo',
+      hint: 'in corso e futuri',
+      apply: () => onChange({ range: 'futuri', from: '', to: '' }),
     })
   }
   if (place) {

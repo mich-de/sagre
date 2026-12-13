@@ -31,6 +31,8 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
   const ref = useRef<FullCalendar | null>(null)
   const [current, setCurrent] = useState(() => new Date())
   const phone = useIsPhone()
+  const thisMonth = useMemo(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) }, [])
+  const atThisMonth = current.getFullYear() === thisMonth.getFullYear() && current.getMonth() === thisMonth.getMonth()
   const swipe = useRef<{ x: number; y: number } | null>(null)
 
   const fcEvents = useMemo(
@@ -167,7 +169,7 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 px-3 py-3 sm:px-5">
         <div className="flex items-center gap-1.5">
-          <NavBtn onClick={() => go('prev')} label="Mese precedente">
+          <NavBtn onClick={() => go('prev')} label="Mese precedente" disabled={atThisMonth}>
             <ChevronLeft size={15} />
           </NavBtn>
           <NavBtn onClick={() => go('next')} label="Mese successivo">
@@ -191,10 +193,11 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
           <span className="sr-only">Vai al mese</span>
           <input
             type="month"
+            min={monthKey(thisMonth)}
             value={monthKey(current)}
             onChange={(e) => {
               const [y, m] = e.target.value.split('-').map(Number)
-              if (y && m) ref.current?.getApi().gotoDate(new Date(y, m - 1, 1))
+              if (y && m && new Date(y, m - 1, 1) >= thisMonth) ref.current?.getApi().gotoDate(new Date(y, m - 1, 1))
             }}
             className="tap-grow rounded-full border border-ink/10 bg-paper px-3 py-2 text-base font-semibold text-ink outline-none transition focus:border-ottanio/50 focus:bg-paper-hi focus:ring-4 focus:ring-ottanio/15 sm:py-1.5 sm:text-[0.8rem]"
           />
@@ -241,6 +244,7 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
           eventDidMount={handleEventMount}
           dayCellContent={renderDayCell}
           datesSet={handleDatesSet}
+          validRange={{ start: thisMonth }}
           /* Sul telefono la cella è alta un pollice scarso: oltre due blocchi
              si accavallano e il resto passa dal foglietto "+n altri". */
           dayMaxEvents={phone ? 2 : 4}
@@ -252,12 +256,13 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
   )
 }
 
-function NavBtn({ onClick, label, children }: { onClick: () => void; label: string; children: React.ReactNode }) {
+function NavBtn({ onClick, label, disabled, children }: { onClick: () => void; label: string; disabled?: boolean; children: React.ReactNode }) {
   return (
     <button
       onClick={onClick}
+      disabled={disabled}
       aria-label={label}
-      className="stamp-btn tap bg-paper-hi p-2.5 text-ink sm:p-1.5"
+      className="stamp-btn tap bg-paper-hi p-2.5 text-ink disabled:cursor-not-allowed disabled:opacity-35 sm:p-1.5"
     >
       {children}
     </button>

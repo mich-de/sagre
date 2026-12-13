@@ -30,6 +30,7 @@ interface FilterBarProps {
 export function FilterBar({ filters, onChange, onClear, places, filtering, shown, total }: FilterBarProps) {
   const { query, categories, range, from, to, place, sort, view } = filters
   const list = view === 'list'
+  const todayIso = new Date().toLocaleDateString('en-CA')
   /* La finestra temporale vale dove non c'è già un mese sotto gli occhi: nella
      griglia il mese che si sta guardando *è* la finestra, sulla mappa no. */
   const timed = view !== 'grid'
@@ -189,8 +190,8 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
 
           {range === 'intervallo' && (
             <div className="mt-2 flex flex-wrap items-end gap-2">
-              <DateField label="Dal giorno" value={from} onChange={(v) => onChange({ from: v })} />
-              <DateField label="Al giorno" value={to} onChange={(v) => onChange({ to: v })} min={from} />
+              <DateField label="Dal giorno" value={from} min={todayIso} onChange={(v) => onChange({ from: v })} />
+              <DateField label="Al giorno" value={to} onChange={(v) => onChange({ to: v })} min={from || todayIso} />
               {(from || to) && (
                 <button
                   onClick={() => onChange({ from: '', to: '' })}

@@ -16,14 +16,13 @@ import {
  * ------------------------------------------------------------------------- */
 
 export type CalendarViewMode = 'grid' | 'list' | 'map'
-export type TimeRange = 'futuri' | 'weekend' | 'settimana' | 'tutti' | 'intervallo'
+export type TimeRange = 'futuri' | 'weekend' | 'settimana' | 'intervallo'
 export type SortKey = 'prossimi' | 'recenti' | 'alfabetico'
 
 export const RANGES: Array<{ key: TimeRange; label: string }> = [
   { key: 'futuri', label: 'In arrivo' },
   { key: 'weekend', label: 'Questo fine settimana' },
   { key: 'settimana', label: 'Prossimi 7 giorni' },
-  { key: 'tutti', label: 'Tutto lo storico' },
   { key: 'intervallo', label: 'Da… a…' },
 ]
 
@@ -43,13 +42,14 @@ export function inTimeRange(
   to: string,
   now: Date = new Date()
 ): boolean {
+  /* Vista pubblica: solo in corso e futuri, in ogni filtro. Lo storico
+     resta nel calendario sorgente, non sul cartellone. */
+  if (isOver(event, now)) return false
   if (range === 'intervallo') {
     if (from && startOfDay(eventEndInclusive(event)) < parseEventDate(from)) return false
     if (to && startOfDay(eventStart(event)) > parseEventDate(to)) return false
     return true
   }
-  if (range === 'tutti') return true
-  if (isOver(event, now)) return false
   if (range === 'settimana' && eventStart(event) >= addDays(startOfDay(now), 8)) return false
   if (range === 'weekend') {
     /* Come l'intervallo su misura, per sovrapposizione: una sagra che comincia

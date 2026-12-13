@@ -30,7 +30,7 @@ import { downloadIcs, icsFileName, subscriptionUrl, webcalUrl } from '../lib/ics
 import { categorize } from '../lib/categorize'
 import { inTimeRange, sortEvents } from '../lib/filters'
 import { collectPlaces, inPlace } from '../lib/places'
-import { occursOn } from '../lib/dates'
+import { isOver, occursOn } from '../lib/dates'
 import type { CalendarEvent } from '../lib/googleCalendar'
 
 /* Leaflet e il suo foglio di stile pesano più di tutto il resto del cartellone:
@@ -47,11 +47,14 @@ export function Home() {
   const { query, categories, range, from, to, place, sort, view } = filters
   const setSelected = useCallback((event: CalendarEvent) => openEvent(event.id), [openEvent])
 
-  const places = useMemo(() => collectPlaces(events), [events])
+  /* Cartellone pubblico: solo eventi in corso o futuri. I passati restano
+     nello storico del calendario, fuori da vista, filtri e conteggi. */
+  const currentEvents = useMemo(() => events.filter((e) => !isOver(e)), [events])
+  const places = useMemo(() => collectPlaces(currentEvents), [currentEvents])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const kept = events.filter((event) => {
+    const kept = currentEvents.filter((event) => {
       const extras = extrasOf(event.id)
       if (
         categories.length > 0 &&
@@ -70,7 +73,7 @@ export function Home() {
       return true
     })
     return view === 'grid' ? kept : sortEvents(kept, sort)
-  }, [events, extrasOf, categories, query, place, range, from, to, sort, view])
+  }, [currentEvents, extrasOf, categories, query, place, range, from, to, sort, view])
 
 
   /* La scheda aperta arriva dall'indirizzo, non da uno stato a parte: così un
@@ -130,7 +133,7 @@ export function Home() {
     <main className="page-x mx-auto max-w-5xl pb-[max(4rem,env(safe-area-inset-bottom))]">
       {/* Testata che compare solo sulla carta: dice che foglio è, di quando è
           e dove sta l'originale che si aggiorna da solo. */}
-      <PrintMasthead filters={filters} shown={filtered.length} total={events.length} />
+      <PrintMasthead filters={filters} shown={filtered.length} total={currentEvents.length} />
 
       {/* ------------------------------------------------------ manifesto -- */}
       {/* Sul foglio la testata la fa `PrintMasthead`: questa è tutta roba da
@@ -178,7 +181,7 @@ export function Home() {
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t-2 border-ink/70 pt-3 text-[0.9rem] text-ink-soft">
           <span>
             <strong className="font-display text-[1.15rem] font-black text-vermiglio">
-              {loading ? '—' : events.length}
+              {loading ? '—' : currentEvents.length}
             </strong>{' '}
             appuntamenti in cartellone
             {!loading && today.length > 0 && (
@@ -190,8 +193,8 @@ export function Home() {
           </span>
           {/* Sezioni chieste da Michele: tombolate scostumate e presepi
               viventi hanno una categoria loro; questi sono solo gli accessi
-              rapidi, il filtro vero sta nel cassetto Filtri. Mostrano anche
-              le passate (storico). */}
+              rapidi, il filtro vero sta nel cassetto Filtri. Solo in corso
+              e futuri, come tutto il cartellone. */}
           {!loading &&
             (
               [
@@ -200,7 +203,7 @@ export function Home() {
                 ['concerti', 'Concerti', '#3E3A8C'],
               ] as const
             ).map(([key, label, color]) => {
-              const n = events.filter(
+              const n = currentEvents.filter(
                 (e) => categorize(e.title, e.description, extrasOf(e.id).category).key === key
               ).length
               if (n === 0) return null
@@ -211,7 +214,7 @@ export function Home() {
                   onClick={() =>
                     on
                       ? set({ categories: categories.filter((c) => c !== key) })
-                      : set({ categories: [key], range: 'tutti', view: 'list' })
+                      : set({ categories: [key], range: 'futuri', view: 'list' })
                   }
                   aria-pressed={on}
                   className={`tap tile-chip inline-flex items-center gap-1.5 border-2 px-3 py-1 font-bold ${
@@ -281,7 +284,7 @@ export function Home() {
               places={places}
               filtering={filtering}
               shown={filtered.length}
-              total={events.length}
+              total={currentEvents.length}
             />
           </div>
         )}

@@ -19,7 +19,7 @@ interface PosterItem {
 }
 
 /** Il muro delle locandine: solo quelle vere, intere, come affisse.
- *  Prima le feste in arrivo, poi l'archivio di quelle già passate.
+ *  Solo feste in corso o in arrivo: le passate non stanno sul muro.
  *  Toccare una locandina apre la scheda della festa sul cartellone
  *  (parametro `e`, lo stesso della home). */
 export function Locandine() {
@@ -39,7 +39,7 @@ export function Locandine() {
     setParams(next, { replace: true })
   }
 
-  const { upcoming, archive } = useMemo(() => {
+  const { upcoming } = useMemo(() => {
     const now = new Date()
     const withPoster = events
       .map((event) => ({
@@ -79,26 +79,21 @@ export function Locandine() {
         withPoster.filter((x) => eventEndExclusive(x.event) > now),
         true
       ),
-      archive: dedupe(
-        withPoster.filter((x) => eventEndExclusive(x.event) <= now),
-        false
-      ),
     }
   }, [events, extrasOf])
 
   /* Chip solo per le categorie davvero appese al muro, con conteggio
-     sulle locandine (deduplicate) di entrambe le sezioni. L'ordine è
+     sulle locandine (deduplicate) in arrivo. L'ordine è
      quello di CATEGORIES: Tombolata scostumata per prima. */
   const counts = useMemo(() => {
     const map = new Map<string, number>()
-    for (const item of [...upcoming, ...archive])
+    for (const item of upcoming)
       map.set(item.category, (map.get(item.category) ?? 0) + 1)
     return map
-  }, [upcoming, archive])
+  }, [upcoming])
   const present = CATEGORIES.filter((c) => counts.has(c.key))
-  const total = upcoming.length + archive.length
+  const total = upcoming.length
   const shownUpcoming = active ? upcoming.filter((i) => i.category === active) : upcoming
-  const shownArchive = active ? archive.filter((i) => i.category === active) : archive
   const activeLabel = active ? categoryByKey(active)?.label : null
 
   return (
@@ -153,20 +148,10 @@ export function Locandine() {
             items={shownUpcoming}
             emptyText={
               activeLabel
-                ? `Nessuna locandina “${activeLabel}” in arrivo: guarda tra quelle già affisse.`
+                ? `Nessuna locandina “${activeLabel}” in corso o in arrivo.`
                 : undefined
             }
           />
-          {(shownArchive.length > 0 || active) && (
-            <Wall
-              title="Già affisse"
-              items={shownArchive}
-              muted
-              emptyText={
-                activeLabel ? `Nessuna locandina “${activeLabel}” già affissa.` : undefined
-              }
-            />
-          )}
         </>
       )}
     </main>
