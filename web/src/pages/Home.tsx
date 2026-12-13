@@ -170,33 +170,40 @@ export function Home() {
               </>
             )}
           </span>
-          {/* Sezione chiesta da Michele: le tombolate scostumate hanno una
-              categoria loro; questo è solo l'accesso rapido, il filtro vero
-              sta nel cassetto Filtri. Mostra anche le passate (storico). */}
+          {/* Sezioni chieste da Michele: tombolate scostumate e presepi
+              viventi hanno una categoria loro; questi sono solo gli accessi
+              rapidi, il filtro vero sta nel cassetto Filtri. Mostrano anche
+              le passate (storico). */}
           {!loading &&
-            (() => {
+            (
+              [
+                ['tombolata', 'Tombolate scostumate', '#7A1F5C'],
+                ['presepe-vivente', 'Presepi viventi', '#6B4423'],
+              ] as const
+            ).map(([key, label, color]) => {
               const n = events.filter(
-                (e) => categorize(e.title, e.description, extrasOf(e.id).category).key === 'tombolata'
+                (e) => categorize(e.title, e.description, extrasOf(e.id).category).key === key
               ).length
               if (n === 0) return null
-              const on = categories.includes('tombolata')
+              const on = categories.includes(key)
               return (
                 <button
+                  key={key}
                   onClick={() =>
                     on
-                      ? set({ categories: categories.filter((c) => c !== 'tombolata') })
-                      : set({ categories: ['tombolata'], range: 'tutti', view: 'list' })
+                      ? set({ categories: categories.filter((c) => c !== key) })
+                      : set({ categories: [key], range: 'tutti', view: 'list' })
                   }
                   aria-pressed={on}
                   className={`tap inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 font-bold ${
                     on ? 'border-transparent text-white' : 'border-ink/60 text-ink hover:text-vermiglio'
                   }`}
-                  style={on ? { backgroundColor: '#7A1F5C' } : undefined}
+                  style={on ? { backgroundColor: color } : undefined}
                 >
-                  Tombolate scostumate · {n}
+                  {label} · {n}
                 </button>
               )
-            })()}
+            })}
           <Link
             to="/meteo"
             className="group inline-flex items-center gap-1.5 font-bold text-ink underline decoration-limone decoration-[3px] underline-offset-4 hover:text-vermiglio"
