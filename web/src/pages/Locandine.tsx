@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useEventExtras } from '../hooks/useEventExtras'
+import { CATEGORIES, categorize, categoryByKey } from '../lib/categorize'
 import { placeOf } from '../lib/places'
 import { eventEndExclusive, eventStart } from '../lib/dates'
 import type { CalendarEvent } from '../lib/googleCalendar'
@@ -9,6 +10,8 @@ import type { CalendarEvent } from '../lib/googleCalendar'
 interface PosterItem {
   event: CalendarEvent
   poster: string
+  /** Chiave categoria (vedi lib/categorize), per il filtro sul muro. */
+  category: string
   /** Tutte le date della serie che usano questa locandina. */
   dates: CalendarEvent[]
 }
@@ -20,12 +23,32 @@ interface PosterItem {
 export function Locandine() {
   const { events, loading, error } = useCalendarEvents()
   const { extrasOf } = useEventExtras()
+  /* Filtro per categoria nell'indirizzo (?categoria=tombolata), così si
+     può linkare dritto la sezione, es. le tombolate scostumate. */
+  const [params, setParams] = useSearchParams()
+  const rawCategory = params.get('categoria')
+  const active =
+    categoryByKey(rawCategory)?.key ??
+    (rawCategory === 'tombolata-scostumata' ? 'tombolata' : null)
+  const setCategory = (key: string | null) => {
+    const next = new URLSearchParams(params)
+    if (key) next.set('categoria', key)
+    else next.delete('categoria')
+    setParams(next, { replace: true })
+  }
 
   const { upcoming, archive } = useMemo(() => {
     const now = new Date()
     const withPoster = events
-      .map((event) => ({ event, poster: extrasOf(event.id).thumb ?? event.photoUrl }))
-      .filter((x): x is { event: CalendarEvent; poster: string } => Boolean(x.poster))
+      .map((event) => ({
+        event,
+        poster: extrasOf(event.id).thumb ?? event.photoUrl,
+        category: categorize(event.title, event.description, extrasOf(event.id).category).key,
+      }))
+      .filter(
+        (x): x is { event: CalendarEvent; poster: string; category: string } =>
+          Boolean(x.poster)
+      )
     /* Una locandina per serie: le feste ricorrenti riusano lo stesso
        manifesto, e appenderlo tre volte sul muro è un doppione, non
        informazione. Si raggruppa per immagine (senza i parametri di
@@ -57,6 +80,21 @@ export function Locandine() {
     }
   }, [events, extrasOf])
 
+  /* Chip solo per le categorie davvero appese al muro, con conteggio
+     sulle locandine (deduplicate) di entrambe le sezioni. L'ordine è
+     quello di CATEGORIES: Tombolata scostumata per prima. */
+  const counts = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const item of [...upcoming, ...archive])
+      map.set(item.category, (map.get(item.category) ?? 0) + 1)
+    return map
+  }, [upcoming, archive])
+  const present = CATEGORIES.filter((c) => counts.has(c.key))
+  const total = upcoming.length + archive.length
+  const shownUpcoming = active ? upcoming.filter((i) => i.category === active) : upcoming
+  const shownArchive = active ? archive.filter((i) => i.category === active) : archive
+  const activeLabel = active ? categoryByKey(active)?.label : null
+
   return (
     <main className="page-x mx-auto max-w-5xl pb-[max(4rem,env(safe-area-inset-bottom))]">
       <section className="animate-ink-rise pt-8 pb-6 sm:pt-12">
@@ -80,11 +118,88 @@ export function Locandine() {
         <p className="border border-vermiglio/30 bg-vermiglio/10 p-4 text-sm text-ink">{error}</p>
       ) : (
         <>
-          <Wall title="In arrivo" items={upcoming} />
-          {archive.length > 0 && <Wall title="Già affisse" items={archive} muted />}
+          {present.length > 1 && (
+            <div
+              className="mb-7 flex flex-wrap items-center gap-1.5"
+              role="group"
+              aria-label="Filtra le locandine per categoria"
+            >
+              <CategoryChip
+                label="Tutte"
+                count={total}
+                on={!active}
+                onClick={() => setCategory(null)}
+              />
+              {present.map((c) => (
+                <CategoryChip
+                  key={c.key}
+                  label={c.label}
+                  count={counts.get(c.key) ?? 0}
+                  color={c.color}
+                  on={active === c.key}
+                  onClick={() => setCategory(active === c.key ? null : c.key)}
+                />
+              ))}
+            </div>
+          )}
+          <Wall
+            title="In arrivo"
+            items={shownUpcoming}
+            emptyText={
+              activeLabel
+                ? `Nessuna locandina “${activeLabel}” in arrivo: guarda tra quelle già affisse.`
+                : undefined
+            }
+          />
+          {(shownArchive.length > 0 || active) && (
+            <Wall
+              title="Già affisse"
+              items={shownArchive}
+              muted
+              emptyText={
+                activeLabel ? `Nessuna locandina “${activeLabel}” già affissa.` : undefined
+              }
+            />
+          )}
         </>
       )}
     </main>
+  )
+}
+
+function CategoryChip({
+  label,
+  count,
+  color,
+  on,
+  onClick,
+}: {
+  label: string
+  count: number
+  color?: string
+  on: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      onClick={onClick}
+      aria-pressed={on}
+      className={`tap-grow flex items-center gap-1.5 border px-3 py-1.5 text-[0.82rem] font-bold transition ${
+        on
+          ? 'border-transparent text-white'
+          : 'border-ink/30 bg-paper-hi text-ink-soft hover:border-ink hover:text-ink'
+      }`}
+      style={on ? { backgroundColor: color ?? '#26190f' } : undefined}
+    >
+      {color && (
+        <span
+          className="h-2 w-2 rotate-45"
+          style={{ backgroundColor: on ? 'transparent' : color }}
+          aria-hidden
+        />
+      )}
+      {label} · {count}
+    </button>
   )
 }
 
@@ -92,14 +207,16 @@ function Wall({
   title,
   items,
   muted,
+  emptyText,
 }: {
   title: string
   items: PosterItem[]
   muted?: boolean
+  emptyText?: string
 }) {
-  if (items.length === 0) return null
+  if (items.length === 0 && !emptyText) return null
   return (
-    <section className="mt-4 first:mt-0">
+    <section className="mt-8 first:mt-0">
       <div className="mb-5 flex items-baseline justify-between gap-3 border-b-2 border-ink pb-2">
         <h2 className="font-display text-2xl leading-none font-black text-ink sm:text-3xl">
           {title}
@@ -108,6 +225,9 @@ function Wall({
           {items.length} {items.length === 1 ? 'locandina' : 'locandine'}
         </span>
       </div>
+      {items.length === 0 && (
+        <p className="hand text-[1.15rem] text-ink-soft">{emptyText}</p>
+      )}
       {/* Griglia in ordine di lettura: la cronologia si segue da sinistra a
           destra, riga per riga. Le colonne masonry la spezzavano. */}
       <div className="grid grid-cols-2 items-start gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-5">
