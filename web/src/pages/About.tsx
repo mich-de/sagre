@@ -217,6 +217,41 @@ export function About() {
         )}
       </Block>
 
+      {/* ------------------------------------------------------ app -- */}
+      <Block eyebrow="L’app" title="Scarica l’app Android">
+        <p>
+          Il cartellone c’è anche come <strong className="font-semibold text-ink">app Android
+          gratuita e open source</strong>, senza pubblicità e senza account. Non sta sul Play
+          Store: si scarica da GitHub, dove sta anche tutto il codice del sito.
+        </p>
+        <p>
+          <a
+            href="https://github.com/mich-de/sagre/releases/download/v1.0/eventi-sagre-v1.0.apk"
+            className="stamp-btn tap tap-grow inline-flex items-center gap-2 border-vermiglio bg-vermiglio px-5 py-3 text-[0.9rem] font-bold text-white"
+          >
+            📲 Scarica l’app APK
+          </a>
+        </p>
+        <ol className="mt-1 list-decimal space-y-2 pl-5">
+          <li>Tocca il pulsante qui sopra e scarica il file <code className="font-mono text-[0.8em]">eventi-sagre-v1.0.apk</code>.</li>
+          <li>Apri il file scaricato e tocca <strong className="font-semibold text-ink">Installa</strong>.</li>
+          <li>
+            Android potrebbe chiedere di consentire l’installazione da questa origine
+            («origini sconosciute»): è normale per le app fuori dal Play Store, concedi il
+            permesso solo per il browser che stai usando.
+          </li>
+          <li>
+            Se compare un avviso di sicurezza, è l’avviso standard per le app installate fuori
+            dallo store: l’app è gratuita, open source e il codice è pubblico su GitHub.
+          </li>
+        </ol>
+        <p>
+          <strong className="font-semibold text-ink">Alternativa senza scaricare niente:</strong>{' '}
+          apri il sito in Chrome sul telefono e tocca «Installa app» (o menu ⋮ → «Aggiungi a
+          schermata Home»): ottieni la stessa icona sul telefono, e si aggiorna da sola.
+        </p>
+      </Block>
+
       {/* ------------------------------------------- la tua sagra qui -- */}
       <Block eyebrow="Per chi organizza" title="Far mettere la propria festa">
         <p>

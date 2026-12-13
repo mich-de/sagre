@@ -432,6 +432,17 @@ export function Home() {
             <ArrowRight size={12} className="transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
+        <p className="no-print mt-3 text-[0.85rem] font-bold">
+          <a
+            href="https://github.com/mich-de/sagre/releases/download/v1.0/eventi-sagre-v1.0.apk"
+            className="text-ink-soft transition-colors hover:text-vermiglio"
+          >
+            📲 Scarica l’app Android gratuita
+          </a>{' '}
+          <Link to="/cosa-e" className="text-ink-faint transition-colors hover:text-vermiglio">
+            · come si installa
+          </Link>
+        </p>
         <CreatorCredit className="mt-4" />
       </footer>
 
