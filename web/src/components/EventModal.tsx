@@ -409,7 +409,21 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
 
             {event.description && (
               <p className="text-sm leading-relaxed whitespace-pre-line text-ink-soft">
-                {event.description}
+                {event.description.split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
+                  /^https?:\/\//.test(part) ? (
+                    <a
+                      key={i}
+                      href={part}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold text-vermiglio underline decoration-vermiglio/40 underline-offset-2 hover:decoration-vermiglio"
+                    >
+                      {part.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
+                    </a>
+                  ) : (
+                    part
+                  ),
+                )}
               </p>
             )}
 
