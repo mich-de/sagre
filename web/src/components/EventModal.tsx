@@ -27,7 +27,13 @@ import {
 } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { googleCalendarAddUrl } from '../lib/googleCalendar'
-import { getEventMedia, EMPTY_EXTRAS, type EventMedia } from '../lib/posters'
+import {
+  calendarPosterWins,
+  getEventMedia,
+  resolvePoster,
+  EMPTY_EXTRAS,
+  type EventMedia,
+} from '../lib/posters'
 import { linkKind } from '../lib/links'
 import { extractContacts, type ContactKind, type EventContact } from '../lib/social'
 import { categorize } from '../lib/categorize'
@@ -93,12 +99,26 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
   /* La copertina è la prima foto della galleria; `cover` da solo resta il caso
      del vecchio schema, prima che l'organizzatore riapra l'evento. */
   const images = useMemo(() => {
-    if (media && media.photos.length > 0) return media.photos.map((p) => p.dataUrl)
-    if (media?.cover) return [media.cover]
+    const firestore = media
+      ? media.photos.length > 0
+        ? media.photos.map((p) => p.dataUrl)
+        : media.cover
+          ? [media.cover]
+          : []
+      : []
+    /* Locandina calendario aggiornata (versionata o più recente della
+       scheda Firestore): sta davanti, così una vecchia locandina
+       dell'ufficio manifesti non la copre. Le altre foto restano dopo. */
+    if (media && calendarPosterWins(event, media)) {
+      const first = resolvePoster(event, media)
+      return first ? [first, ...firestore] : firestore
+    }
+    if (firestore.length > 0) return firestore
     /* Nessuna locandina all'ufficio manifesti: vale la foto del calendario,
        e si vede anche mentre Firestore sta ancora rispondendo. */
-    return event.photoUrl ? [event.photoUrl] : []
-  }, [media, event.photoUrl])
+    const fallback = resolvePoster(event, media ?? EMPTY_EXTRAS)
+    return fallback ? [fallback] : []
+  }, [media, event])
 
   /* Profili e contatti: quelli ricavati dalla descrizione (riga Fonte, URL,
      telefoni) più quelli caricati dall'ufficio manifesti, senza doppioni.

@@ -7,9 +7,10 @@ export interface CalendarEvent {
   end: string
   allDay: boolean
   htmlLink: string
-  /** Foto di riserva presa dal calendario: l'allegato immagine dell'evento,
-   *  o la riga "Foto: <url>" in descrizione. La locandina dell'ufficio
-   *  manifesti (Firestore) vince sempre su questa. */
+  /** Foto presa dal calendario: l'allegato immagine dell'evento, o la
+   *  riga "Foto: <url>" in descrizione. Di norma vince la locandina
+   *  dell'ufficio manifesti (Firestore), ma una locandina calendario
+   *  aggiornata/versionata vince su quella vecchia: vedi resolvePoster. */
   photoUrl: string | null
   /** Quando l'evento è stato scritto sul calendario, non quando si svolge:
    *  serve all'ordinamento "ultimi aggiunti". */

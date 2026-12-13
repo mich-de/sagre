@@ -1,6 +1,6 @@
 import { MapPin, Star, CalendarRange, ChevronRight, Camera } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
-import type { EventExtras } from '../lib/posters'
+import { resolvePoster, type EventExtras } from '../lib/posters'
 import { categorize } from '../lib/categorize'
 import { instagramHandle } from '../lib/social'
 import { DateRange } from './DateRange'
@@ -32,7 +32,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
   const cancelled = extras.status === 'annullato'
   const time = startTime(event)
   /* Locandina dell'ufficio manifesti, o in mancanza la foto del calendario. */
-  const thumb = extras.thumb ?? event.photoUrl
+  const thumb = resolvePoster(event, extras)
   /* Il profilo Instagram dell'evento, in piccolo sotto il luogo: dice da
      dove viene la locandina senza aprire la scheda. */
   const handle = instagramHandle(event.description)

@@ -6,7 +6,7 @@ import type { DatesSetArg, EventClickArg, EventContentArg, EventMountArg } from 
 import itLocale from '@fullcalendar/core/locales/it'
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
-import type { EventExtras } from '../lib/posters'
+import { resolvePoster, type EventExtras } from '../lib/posters'
 import { useIsPhone } from '../hooks/useMediaQuery'
 import { categorize } from '../lib/categorize'
 import {
@@ -48,7 +48,7 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
           borderColor: category.color,
           textColor: '#FBF6EA',
           classNames: extras.status === 'annullato' ? ['is-cancelled'] : [],
-          extendedProps: { thumb: extras.thumb ?? e.photoUrl, featured: extras.featured, status: extras.status },
+          extendedProps: { thumb: resolvePoster(e, extras), featured: extras.featured, status: extras.status },
         }
       }),
     [events, extrasOf]

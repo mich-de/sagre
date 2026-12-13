@@ -4,6 +4,7 @@ import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useEventExtras } from '../hooks/useEventExtras'
 import { CATEGORIES, categorize, categoryByKey } from '../lib/categorize'
 import { placeOf } from '../lib/places'
+import { resolvePoster } from '../lib/posters'
 import { eventEndExclusive, eventStart } from '../lib/dates'
 import type { CalendarEvent } from '../lib/googleCalendar'
 
@@ -42,7 +43,7 @@ export function Locandine() {
     const withPoster = events
       .map((event) => ({
         event,
-        poster: extrasOf(event.id).thumb ?? event.photoUrl,
+        poster: resolvePoster(event, extrasOf(event.id)),
         category: categorize(event.title, event.description, extrasOf(event.id).category).key,
       }))
       .filter(

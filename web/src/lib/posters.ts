@@ -104,6 +104,46 @@ export const EMPTY_EXTRAS: EventExtras = {
  *  le schede del vecchio schema tengono l'immagine nel documento padre. */
 export const hasPoster = (ex: EventExtras) => Boolean(ex.thumb) || ex.hasLegacyCover
 
+/** Locandina da mostrare in pubblico.
+ *
+ *  Normalmente vince l'ufficio manifesti (Firestore). Ma quando sul
+ *  calendario viene allegata una locandina GitHub *versionata*
+ *  (`posters/…svg?v=…`) è un aggiornamento esplicito della locandina:
+ *  deve vincere su una vecchia miniatura Firestore, altrimenti chi
+ *  aggiorna l'allegato continua a vedere il manifesto precedente.
+ *  Lo stesso vale se l'evento calendario è stato toccato dopo la scheda
+ *  Firestore. Per le locandine GitHub aggiungiamo anche la data di
+ *  aggiornamento dell'evento all'URL: il nome file resta uguale quando
+ *  la locandina viene sostituita, e senza questo il telefono può tenere
+ *  in cache la versione vecchia. */
+export function resolvePoster(
+  event: { photoUrl: string | null; updated: string },
+  extras: Pick<EventExtras, 'thumb' | 'updatedAt'>,
+): string | null {
+  const calendar = event.photoUrl
+  if (!calendar) return extras.thumb
+  const versioned = /\/posters\/[^?#]+\.svg\?[^#]*\bv=/.test(calendar)
+  const eventUpdated = Date.parse(event.updated)
+  const extrasUpdated = extras.updatedAt?.getTime() ?? 0
+  const calendarIsNewer =
+    versioned || (Number.isFinite(eventUpdated) && eventUpdated > extrasUpdated)
+  if (!calendarIsNewer) return extras.thumb ?? calendar
+  if (/\/posters\/[^?#]+\.svg(?:\?|#|$)/.test(calendar) && Number.isFinite(eventUpdated)) {
+    const sep = calendar.includes('?') ? '&' : '?'
+    return `${calendar}${sep}u=${eventUpdated}`
+  }
+  return calendar
+}
+
+/** Vero quando la locandina calendario deve stare davanti anche nella
+ *  galleria della scheda, prima delle foto Firestore. */
+export function calendarPosterWins(
+  event: { photoUrl: string | null; updated: string },
+  extras: Pick<EventExtras, 'thumb' | 'updatedAt'>,
+): boolean {
+  return Boolean(event.photoUrl) && resolvePoster(event, extras) !== extras.thumb
+}
+
 const posterRef = (eventId: string) => doc(db, 'posters', eventId)
 const photosRef = (eventId: string) => collection(db, 'posters', eventId, 'photos')
 
