@@ -1,4 +1,4 @@
-import { MapPin, Star, Image as ImageIcon, CalendarRange, ChevronRight } from 'lucide-react'
+import { MapPin, Star, CalendarRange, ChevronRight } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import type { EventExtras } from '../lib/posters'
 import { categorize } from '../lib/categorize'
@@ -47,7 +47,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
           <span className="mt-1 text-[0.62rem] font-extrabold tracking-[0.14em] uppercase text-vermiglio">
             {MONTH(start)}
           </span>
-          <span className="hand mt-0.5 text-[0.95rem] leading-none text-ink-soft">
+          <span className="hand mt-0.5 text-[1.05rem] leading-none text-ink-soft">
             {start.toLocaleDateString('it-IT', { weekday: 'short' }).replace('.', '')}
           </span>
         </span>
@@ -57,12 +57,12 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
           sua cornicetta bianca. Senza locandina, un manifesto solo testo
           in miniatura: iniziale grande e colore della categoria. */}
       {thumb ? (
-        <span className="poster-pin w-[4.4rem] shrink-0 self-start transition-transform duration-200 group-hover:-rotate-1 sm:w-24">
+        <span className="poster-pin w-[4.6rem] shrink-0 self-start sm:w-24">
           <img
             referrerPolicy="no-referrer"
             src={thumb}
             alt=""
-            className="aspect-[3/4] w-full bg-white object-contain"
+            className="max-h-32 w-full bg-paper-2 object-contain sm:max-h-40"
           />
         </span>
       ) : (
@@ -83,7 +83,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
       <span className="flex min-w-0 flex-1 flex-col justify-center gap-1 py-0.5">
         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span
-            className="text-[0.64rem] font-extrabold tracking-[0.14em] uppercase"
+            className="text-[0.72rem] font-extrabold tracking-[0.12em] uppercase"
             style={{ color: category.color }}
           >
             {category.label}
@@ -92,7 +92,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
           {cancelled && <span className="stamp-label text-ink">Annullato</span>}
           {extras.status === 'rinviato' && <span className="stamp-label text-ink-soft">Rinviato</span>}
           {extras.featured && (
-            <span className="flex items-center gap-1 text-[0.64rem] font-extrabold tracking-[0.14em] uppercase text-senape">
+            <span className="flex items-center gap-1 text-[0.72rem] font-extrabold tracking-[0.12em] uppercase text-senape">
               <Star size={10} fill="currentColor" />
               Segnalata
             </span>
@@ -107,7 +107,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
           {event.title}
         </span>
 
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.83rem] text-ink-soft">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.92rem] text-ink-soft">
           {time && <span className="font-bold text-ink tabular-nums">ore {time}</span>}
           {hideDate && !time && <span className="font-semibold">Tutto il giorno</span>}
           {weather}
@@ -123,12 +123,6 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
               <span className="font-medium break-words">{event.location}</span>
             </span>
           )}
-          {thumb && (
-            <span className="hand flex items-center gap-1 text-[0.95rem] text-ottanio sm:hidden">
-              <ImageIcon size={11} />
-              locandina
-            </span>
-          )}
         </span>
       </span>
 
@@ -139,7 +133,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
             className="hidden font-display text-base font-bold whitespace-nowrap text-ink-soft lg:block"
           />
         )}
-        <ChevronRight size={17} className="text-ink-faint transition-transform group-hover:translate-x-0.5" />
+        <ChevronRight size={17} className="hidden text-ink-faint transition-transform group-hover:translate-x-0.5 sm:block" />
       </span>
     </button>
   )

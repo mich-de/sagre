@@ -1,0 +1,101 @@
+import { useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, MapPin } from 'lucide-react'
+import { useCalendarEvents } from '../hooks/useCalendarEvents'
+import { groupByPlace } from '../lib/places'
+import { eventEndExclusive, eventStart } from '../lib/dates'
+
+/** I paesi del cartellone, uno per riga: quante feste arrivano e qual è la
+ *  prossima. Toccare un paese apre il cartellone già filtrato su quel paese
+ *  (parametro `luogo`, lo stesso dei filtri della home). */
+export function Paesi() {
+  const { events, loading, error } = useCalendarEvents()
+
+  const paesi = useMemo(() => {
+    const now = new Date()
+    return groupByPlace(events)
+      .map((group) => {
+        const upcoming = group.events
+          .filter((e) => eventEndExclusive(e) > now)
+          .sort((a, b) => eventStart(a).getTime() - eventStart(b).getTime())
+        return { ...group, upcoming, next: upcoming[0] ?? null }
+      })
+      .sort(
+        (a, b) =>
+          b.upcoming.length - a.upcoming.length || a.name.localeCompare(b.name, 'it')
+      )
+  }, [events])
+
+  return (
+    <main className="page-x mx-auto max-w-5xl pb-[max(4rem,env(safe-area-inset-bottom))]">
+      <section className="animate-ink-rise pt-8 pb-6 sm:pt-12">
+        <p className="eyebrow">Paese per paese</p>
+        <h1 className="mt-2 font-display text-[2.6rem] leading-[1.02] font-black tracking-tight text-ink sm:text-[3.8rem]">
+          Dove si fa <span className="italic text-vermiglio">festa</span>
+        </h1>
+        <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-soft">
+          Ogni paese col suo conto: quante feste stanno arrivando e qual è la prossima.
+          Tocca un nome e il cartellone si apre già filtrato su quel paese.
+        </p>
+      </section>
+
+      {loading ? (
+        <div className="space-y-3" aria-hidden>
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="h-20 animate-pulse bg-paper-2" />
+          ))}
+        </div>
+      ) : error ? (
+        <p className="border border-vermiglio/30 bg-vermiglio/10 p-4 text-sm text-ink">{error}</p>
+      ) : (
+        <ul className="border-t-2 border-ink">
+          {paesi.map((paese) => (
+            <li key={paese.key} className="border-b border-ink/15">
+              <Link
+                to={`/?luogo=${encodeURIComponent(paese.name)}&vista=list`}
+                className="group flex items-center gap-4 py-4 sm:gap-6"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline gap-2">
+                    <MapPin size={15} className="shrink-0 translate-y-0.5 text-vermiglio" />
+                    <span className="font-display text-[1.45rem] leading-tight font-black text-ink group-hover:underline group-hover:decoration-limone group-hover:decoration-[3px] group-hover:underline-offset-4 sm:text-3xl">
+                      {paese.name}
+                    </span>
+                  </span>
+                  {paese.next ? (
+                    <span className="mt-1 block text-[0.9rem] leading-relaxed text-ink-soft">
+                      Prossima:{' '}
+                      <strong className="font-bold text-ink">{paese.next.title}</strong>
+                      {' · '}
+                      {eventStart(paese.next).toLocaleDateString('it-IT', {
+                        weekday: 'long',
+                        day: 'numeric',
+                        month: 'long',
+                      })}
+                    </span>
+                  ) : (
+                    <span className="mt-1 block text-[0.9rem] text-ink-faint">
+                      Niente in arrivo per ora.
+                    </span>
+                  )}
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block font-display text-3xl leading-none font-black text-vermiglio tabular-nums">
+                    {paese.upcoming.length}
+                  </span>
+                  <span className="mt-1 block text-[0.65rem] font-extrabold tracking-[0.12em] uppercase text-ink-faint">
+                    {paese.upcoming.length === 1 ? 'festa in arrivo' : 'feste in arrivo'}
+                  </span>
+                </span>
+                <ArrowRight
+                  size={17}
+                  className="shrink-0 text-ink-faint transition-transform group-hover:translate-x-1"
+                />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
+  )
+}

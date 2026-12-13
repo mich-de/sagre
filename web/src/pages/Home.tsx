@@ -21,6 +21,7 @@ import { AgendaList } from '../components/AgendaList'
 import { EventCard } from '../components/EventCard'
 import { DayWeatherTag } from '../components/DayWeatherTag'
 import { NowBoard } from '../components/NowBoard'
+import { SegnalaFesta } from '../components/SegnalaFesta'
 import { SITE_TITLE, SITE_WHERE } from '../lib/site'
 import { EventModal } from '../components/EventModal'
 import { DateRange } from '../components/DateRange'
@@ -30,8 +31,8 @@ import { NoResults } from '../components/NoResults'
 import { BackToTop } from '../components/BackToTop'
 import { PrintMasthead } from '../components/PrintMasthead'
 import { downloadIcs, icsFileName, subscriptionUrl, webcalUrl } from '../lib/ics'
-import { categorize, CATEGORIES } from '../lib/categorize'
-import { inTimeRange, sortEvents, toggleCategory } from '../lib/filters'
+import { categorize } from '../lib/categorize'
+import { inTimeRange, sortEvents } from '../lib/filters'
 import { collectPlaces, inPlace } from '../lib/places'
 import {
   addDays,
@@ -131,12 +132,16 @@ export function Home() {
      domanda più frequente, e non deve costare tre tocchi di filtri. */
   const weekend = useMemo(() => {
     const window = weekendWindow()
+    /* Niente doppioni: quel che è già nel pannello di oggi non si ripete nel
+       fine settimana, altrimenti la stessa festa compare due volte nella
+       prima schermata e sembra un errore. */
+    const todayIds = new Set(today.map((e) => e.id))
     const list = sortEvents(
-      events.filter((e) => inTimeRange(e, 'weekend', '', '')),
+      events.filter((e) => inTimeRange(e, 'weekend', '', '') && !todayIds.has(e.id)),
       'prossimi'
     )
     return { ...window, events: list }
-  }, [events])
+  }, [events, today])
 
   /* In cima va la festa segnalata dall'organizzatore; se non ce n'è, la
      prima in arrivo. Una sagra già iniziata ma non finita resta in testa. */
@@ -185,7 +190,7 @@ export function Home() {
         <div className="relative grid gap-5 sm:grid-cols-[1fr_15rem] sm:items-end">
           <div>
             <p className="eyebrow">Sagre · feste patronali · mercatini · concerti in piazza</p>
-            <h1 className="mt-2 font-display text-[3.1rem] leading-[0.95] font-black tracking-tight text-ink sm:text-[5.2rem]">
+            <h1 className="mt-2 font-display text-[2.7rem] leading-[0.98] font-black tracking-tight text-ink sm:text-[5.2rem]">
               Eventi <span className="italic text-vermiglio">&amp;</span>
               <br />
               <span className="italic">Sagre</span>
@@ -197,7 +202,7 @@ export function Home() {
 
           {/* Nota a margine, come scritta a penna sul manifesto appeso. */}
           <div className="relative max-w-sm sm:pb-2 sm:text-right">
-            <p className="hand text-[1.45rem] leading-tight text-ottanio">
+            <p className="hand text-[1.6rem] leading-tight text-ottanio">
               appeso in piazza,
               <br />
               ma si aggiorna da solo
@@ -222,7 +227,7 @@ export function Home() {
 
         {/* Colophon in una riga, come in fondo a un manifesto: niente
             stat-card, solo i numeri detti in chiaro. */}
-        <dl className="rule-double relative mt-6 flex flex-wrap items-baseline gap-x-5 gap-y-1 pt-3 text-[0.85rem] text-ink-soft">
+        <dl className="relative mt-6 flex flex-wrap items-baseline gap-x-6 gap-y-2 border-t-2 border-ink/70 pt-3.5 text-[0.9rem] text-ink-soft">
           <Stat label="appuntamenti in cartellone" value={loading ? '—' : String(events.length)} />
           <Stat label="oggi" value={loading ? '—' : String(today.length)} />
           <Stat label="il prossimo" value={headline ? <DateRange event={headline} /> : '—'} />
@@ -232,13 +237,17 @@ export function Home() {
         </dl>
       </section>
 
+      {/* Meteo in una riga sola, subito sotto la testata: integrato nel
+          flusso, senza spingere le feste in basso. */}
+      <NowBoard />
+
       {/* ------------------------------------------------- oggi e domani -- */}
       {!loading && (
         /* Un foglio appeso al bar ci resta due settimane: "oggi" e "domani"
            sono le prime due cose che diventano false. */
         <section
           style={{ animationDelay: '60ms' }}
-          className="no-print mb-10 grid animate-ink-rise gap-x-7 gap-y-8 sm:grid-cols-2 lg:grid-cols-3"
+          className="no-print mb-10 animate-ink-rise"
         >
           {/* Il "vedi tutti" di Oggi e Domani non ha bisogno di una finestra
               nuova nei filtri: `intervallo` con la stessa data ai due capi è
@@ -252,9 +261,11 @@ export function Home() {
             onSelect={setSelected}
             weatherDay={todayIso}
             accent
+            wide
             onMore={() => set({ range: 'intervallo', from: todayIso, to: todayIso, view: 'list' })}
             moreLabel="Vedi tutto oggi"
           />
+          <div className="mt-9 grid gap-x-8 gap-y-9 md:grid-cols-2">
           <DayPanel
             title="Domani"
             when={dayLabel(addDays(new Date(), 1))}
@@ -281,13 +292,9 @@ export function Home() {
             onMore={() => set({ range: 'weekend', view: 'list' })}
             moreLabel="Vedi il fine settimana"
           />
+          </div>
         </section>
       )}
-
-      {/* Il tempo di adesso viene DOPO gli eventi di oggi: dodici paesi in
-          fila spingevano le feste sotto la prima schermata, e chi apre il
-          cartellone vuole prima sapere cosa c'è, poi se serve l'ombrello. */}
-      <NowBoard />
 
       {/* ------------------------------------------------- festa in testa -- */}
       {headline && !loading && (
@@ -299,17 +306,17 @@ export function Home() {
           {/* La locandina della festa in testa, affissa un po' storta come
               sul muro del bar. Senza locandina, manifesto solo testo. */}
           {extrasOf(headline.id).thumb ?? headline.photoUrl ? (
-            <span className="poster-pin w-28 shrink-0 -rotate-2 transition-transform duration-200 group-hover:rotate-0 sm:w-44">
+            <span className="poster-pin w-28 shrink-0 sm:w-44">
               <img
                 referrerPolicy="no-referrer"
                 src={(extrasOf(headline.id).thumb ?? headline.photoUrl) as string}
                 alt=""
-                className="aspect-[3/4] w-full bg-white object-contain"
+                className="max-h-56 w-full bg-paper-2 object-contain sm:max-h-72"
               />
             </span>
           ) : (
             <span
-              className="flex aspect-[3/4] w-28 shrink-0 -rotate-2 flex-col items-center justify-center gap-1 border border-ink/25 px-2 text-center sm:w-44"
+              className="flex aspect-[3/4] w-28 shrink-0 flex-col items-center justify-center gap-1 border border-ink/25 px-2 text-center sm:w-44"
               style={{
                 backgroundColor: `${categorize(headline.title, headline.description, extrasOf(headline.id).category).color}14`,
               }}
@@ -330,12 +337,11 @@ export function Home() {
                 {headlineFeatured ? 'Segnalata dall’organizzatore' : headlineOngoing ? 'In corso ora' : 'La prossima festa'}
               </span>
               {headlineFeatured && <Star size={11} className="text-vermiglio" fill="currentColor" />}
-              {headlineOngoing && <span className="stamp-label text-vermiglio">adesso</span>}
             </span>
             <span className="mt-1.5 block font-display text-[1.7rem] leading-[1.05] font-black text-ink group-hover:underline group-hover:decoration-limone group-hover:decoration-4 group-hover:underline-offset-4 sm:text-4xl">
               {headline.title}
             </span>
-            <span className="hand mt-2 block text-[1.35rem] leading-tight text-ottanio">
+            <span className="hand mt-2 block text-[1.5rem] leading-tight text-ottanio">
               {eventStart(headline).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}
               {isMultiDay(headline) ? ` · ${formatDuration(headline)} di festa` : ''}
             </span>
@@ -437,44 +443,6 @@ export function Home() {
         )}
       </section>
 
-      {/* --------------------------------------------------------- legenda -- */}
-      {/* La legenda dice cosa vuol dire ogni colore, ed è anche il posto dove
-          viene naturale toccarlo: chi ha appena capito che il verde sono le
-          feste patronali vuole vedere le feste patronali. */}
-      <section style={{ animationDelay: '240ms' }} className="mt-8 animate-ink-rise">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <p className="eyebrow">Legenda dei colori</p>
-          <p className="no-print text-[0.62rem] text-ink-faint">
-            {categories.length > 0 ? 'Tocca di nuovo per togliere il filtro.' : 'Toccane uno per filtrare.'}
-          </p>
-        </div>
-        <ul className="mt-3 flex flex-wrap gap-x-2 gap-y-2">
-          {CATEGORIES.map((c) => {
-            const on = categories.includes(c.key)
-            return (
-              <li key={c.key}>
-                <button
-                  onClick={() => set({ categories: toggleCategory(categories, c.key) })}
-                  aria-pressed={on}
-                  className={`tap-grow flex items-center gap-2 border px-3 py-1.5 text-[0.82rem] font-bold transition ${
-                    on
-                      ? 'border-ink bg-ink text-paper-hi'
-                      : 'border-ink/25 bg-paper-hi text-ink-soft hover:border-ink hover:text-ink'
-                  }`}
-                >
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rotate-45"
-                    style={{ backgroundColor: c.color }}
-                    aria-hidden
-                  />
-                  {c.label}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-
       {/* ------------------------------------------------ portare via -- */}
       {/* Il cartellone non finisce nel telefono di chi l'ha guardato: o si
           appende al muro, o si infila nell'agenda. Le due cose che il sito
@@ -546,7 +514,9 @@ export function Home() {
         </section>
       )}
 
-      <footer className="mt-12 border-t-[3px] border-double border-ink/40 pt-5 pb-2">
+      <SegnalaFesta />
+
+      <footer className="mt-10 border-t-[3px] border-double border-ink/40 pt-5 pb-2">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
           <p className="max-w-md text-[0.85rem] leading-relaxed text-ink-soft">
             <span className="hand text-[1.25rem] text-ottanio">stampato in proprio,</span>{' '}
@@ -609,6 +579,7 @@ function DayPanel({
   weatherDay,
   spansDays,
   accent,
+  wide,
   onMore,
   moreLabel,
 }: {
@@ -632,6 +603,9 @@ function DayPanel({
    *  ricomparire da sole. */
   spansDays?: boolean
   accent?: boolean
+  /** Pannello a tutta larghezza (Oggi): le righe vanno su due colonne dove
+   *  c'è spazio, invece di una colonna stretta con titoli parola per parola. */
+  wide?: boolean
   /** Porta al cartellone filtrato sullo stesso periodo del pannello. Ce l'hanno
    *  tutti e tre, perché tutti e tre possono avere più righe di quante ne
    *  mostrano. */
@@ -656,24 +630,22 @@ function DayPanel({
             «ven 28 – dom 30» nella stessa riga di una colonna stretta si
             pestano i piedi, e a rimetterci è sempre la data. */}
         <div className="min-w-0">
-          <h2 className="font-display text-[1.55rem] leading-none font-black text-ink">{title}</h2>
-          <p className="hand mt-0.5 text-[1.15rem] leading-tight text-ottanio">{when}</p>
+          {/* Il conteggio sta attaccato al titolo, non in un timbro lontano:
+              «Oggi · 7» si legge in un colpo solo. */}
+          <h2 className="font-display text-[1.7rem] leading-none font-black text-ink">
+            {title}
+            {events.length > 0 && (
+              <span className={accent ? 'text-vermiglio' : 'text-ink-soft'}>
+                {' · '}
+                {events.length}
+                <span className="sr-only">
+                  {events.length === 1 ? ' appuntamento' : ' appuntamenti'}
+                </span>
+              </span>
+            )}
+          </h2>
+          <p className="hand mt-1 text-[1.3rem] leading-tight text-ottanio">{when}</p>
         </div>
-
-        {/* Il numero timbrato: quante ce ne sono è la prima cosa che si vuole
-            sapere, e contare le righe a occhio non è un modo di saperlo. */}
-        {events.length > 0 && (
-          <span
-            className={`flex h-9 min-w-9 shrink-0 rotate-2 items-center justify-center border-2 px-2 font-display text-lg leading-none font-black ${
-              accent ? 'border-vermiglio text-vermiglio' : 'border-ink/40 text-ink'
-            }`}
-          >
-            <span aria-hidden>{events.length}</span>
-            <span className="sr-only">
-              {events.length === 1 ? 'un appuntamento' : `${events.length} appuntamenti`}
-            </span>
-          </span>
-        )}
       </div>
 
       {events.length === 0 ? (
@@ -682,7 +654,7 @@ function DayPanel({
           Niente in programma.
         </p>
       ) : (
-        <ul className="mt-1">
+        <ul className={wide ? 'mt-1 grid gap-x-8 sm:grid-cols-2' : 'mt-1'}>
           {shown.map((event) => (
             <li key={event.id}>
               <EventCard

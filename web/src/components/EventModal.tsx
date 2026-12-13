@@ -251,22 +251,26 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
-          {/* Maniglia del cassetto: dice che il foglio si tira giù. */}
-          <span
-            className="pointer-events-none absolute left-1/2 top-2 z-20 h-1 w-10 -translate-x-1/2 rounded-full bg-paper-hi/85 shadow sm:hidden"
-            aria-hidden
-          />
-
-          <button
-            onClick={onClose}
-            className="tap absolute right-3 top-3 z-10 rounded-full border border-ink/10 bg-paper-hi/95 p-2.5 text-ink shadow-[0_8px_20px_-10px_rgba(15,40,38,0.5)] transition hover:scale-105 sm:p-2"
-            aria-label="Chiudi"
-          >
-            <X size={16} />
-          </button>
+          {/* Barra sopra la locandina: categoria e chiusura stanno fuori
+              dall'immagine, che non va coperta da badge e pulsanti. */}
+          <div className="flex items-center justify-between gap-3 bg-[#2b1d12] px-4 pt-3">
+            <span
+              className="px-2.5 py-1 text-[0.72rem] font-extrabold tracking-[0.12em] uppercase text-white"
+              style={{ backgroundColor: category.color }}
+            >
+              {category.label}
+            </span>
+            <button
+              onClick={onClose}
+              className="tap shrink-0 rounded-full border border-paper-hi/40 p-2 text-paper-hi transition hover:bg-paper-hi hover:text-ink"
+              aria-label="Chiudi"
+            >
+              <X size={16} />
+            </button>
+          </div>
 
           {/* ------------------------------------------------- locandine -- */}
-          <div className="relative flex h-[54dvh] max-h-[34rem] min-h-72 items-center justify-center overflow-hidden bg-[#2b1d12] sm:h-[62vh]">
+          <div className="relative flex h-[50dvh] max-h-[32rem] min-h-64 items-center justify-center overflow-hidden bg-[#2b1d12] sm:h-[58vh]">
             {mediaLoading ? (
               <div className="h-full w-full animate-pulse bg-paper-3" />
             ) : current ? (
@@ -282,12 +286,6 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                   alt={`Locandina di ${event.title}`}
                   className="relative h-full w-full object-contain p-2 sm:p-3"
                 />
-                <span className="absolute inset-0 flex items-end justify-end p-3 transition-colors group-hover:bg-ink/20">
-                  <span className="hand flex items-center gap-1.5 border border-ink/30 bg-paper-hi px-3 py-1 text-[1.05rem] text-ink shadow-[2px_2px_0_rgba(0,0,0,0.35)]">
-                    <Expand size={12} />
-                    {images.length > 1 ? `${index + 1} di ${images.length}` : 'Ingrandisci'}
-                  </span>
-                </span>
               </button>
             ) : (
               /* Senza locandina: data cubitale, come un manifesto solo testo. */
@@ -313,14 +311,18 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
               </div>
             )}
 
-            {/* Timbro di categoria, applicato storto. */}
-            <span
-              className="absolute left-3 top-3 -rotate-2 border-2 border-paper-hi px-2.5 py-0.5 text-[0.68rem] font-extrabold tracking-[0.14em] uppercase text-white shadow-[2px_2px_0_rgba(0,0,0,0.35)]"
-              style={{ backgroundColor: category.color }}
-            >
-              {category.label}
-            </span>
           </div>
+
+          {current && !mediaLoading && (
+            <button
+              type="button"
+              onClick={openZoom}
+              className="tap flex w-full items-center justify-center gap-1.5 bg-[#2b1d12] pb-3 text-[0.85rem] font-bold text-paper-hi"
+            >
+              <Expand size={13} />
+              {images.length > 1 ? `Locandina ${index + 1} di ${images.length} · ingrandisci` : 'Ingrandisci la locandina'}
+            </button>
+          )}
 
           {/* Provini in fila, come una striscia di pellicola. */}
           {images.length > 1 && (

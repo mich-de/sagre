@@ -236,7 +236,7 @@ button:not(:disabled) {
    La leggera rotazione la mette il componente, non questa classe. */
 .poster-pin {
   background: #fff;
-  padding: 6px;
+  padding: 4px;
   border: 1px solid rgba(38, 25, 15, 0.18);
   box-shadow:
     0 2px 4px rgba(84, 52, 20, 0.18),
@@ -255,7 +255,6 @@ button:not(:disabled) {
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  transform: rotate(-1.2deg);
 }
 
 /* ------------------------------------------------------------ motion -- */
