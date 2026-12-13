@@ -86,7 +86,133 @@ export function toCalendarEvent(raw: GCalEvent): CalendarEvent {
   }
 }
 
+/* --- Fallback ICS ---------------------------------------------------------
+ * La chiave API può essere ristretta a un solo dominio (referrer): su un
+ * altro dominio Google risponde 403. Il calendario è pubblico, quindi in
+ * quel caso leggiamo il suo feed ICS tramite /api/calendar (funzione
+ * Vercel) e lo interpretiamo qui. Nessuna chiave coinvolta. */
+
+function icsUnescape(value: string): string {
+  return value
+    .replace(/\\n/gi, '\n')
+    .replace(/\\,/g, ',')
+    .replace(/\\;/g, ';')
+    .replace(/\\\\/g, '\\')
+}
+
+function icsDate(value: string, params: string): { iso: string; allDay: boolean } {
+  if (params.includes('VALUE=DATE') || /^\d{8}$/.test(value)) {
+    return {
+      iso: `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`,
+      allDay: true,
+    }
+  }
+  const m = value.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(Z)?$/)
+  if (!m) return { iso: value, allDay: false }
+  const [, y, mo, d, h, mi, s, z] = m
+  if (z) return { iso: `${y}-${mo}-${d}T${h}:${mi}:${s}Z`, allDay: false }
+  // Ora locale Europe/Rome senza fuso esplicito: la lasciamo così com'è,
+  // il browser la interpreta nel fuso di chi guarda (qui, l'Italia).
+  return { iso: `${y}-${mo}-${d}T${h}:${mi}:${s}`, allDay: false }
+}
+
+function parseIcs(text: string): CalendarEvent[] {
+  const unfolded = text.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '')
+  const events: CalendarEvent[] = []
+  const timeMin = new Date()
+  timeMin.setMonth(timeMin.getMonth() - 6)
+
+  for (const block of unfolded.split('BEGIN:VEVENT').slice(1)) {
+    const fields = new Map<string, { params: string; value: string }[]>()
+    for (const line of block.split(/\r?\n/)) {
+      const idx = line.indexOf(':')
+      if (idx < 0) continue
+      const [name, ...paramParts] = line.slice(0, idx).split(';')
+      const entry = { params: paramParts.join(';'), value: line.slice(idx + 1) }
+      fields.set(name, [...(fields.get(name) ?? []), entry])
+    }
+    const get = (name: string) => fields.get(name)?.[0]
+    const startField = get('DTSTART')
+    if (!startField || get('STATUS')?.value === 'CANCELLED') continue
+    const start = icsDate(startField.value, startField.params)
+    const endField = get('DTEND')
+    const end = endField ? icsDate(endField.value, endField.params) : start
+    const durationMs = new Date(end.iso).getTime() - new Date(start.iso).getTime()
+
+    const descriptionRaw = icsUnescape(get('DESCRIPTION')?.value ?? '')
+    const attach = (fields.get('ATTACH') ?? []).find((a) =>
+      (a.params.match(/FMTTYPE=([^;:]+)/)?.[1] ?? '').startsWith('image/')
+    )
+    const fromLine = descriptionRaw.match(PHOTO_LINE)?.[1] ?? null
+    const uid = (get('UID')?.value ?? '').replace(/@google\.com$/, '')
+
+    const base: CalendarEvent = {
+      id: uid,
+      title: icsUnescape(get('SUMMARY')?.value ?? '(senza titolo)'),
+      description: descriptionRaw.replace(PHOTO_LINE, '').replace(/\n{3,}/g, '\n\n').trim(),
+      location: icsUnescape(get('LOCATION')?.value ?? ''),
+      start: start.iso,
+      end: end.iso,
+      allDay: start.allDay,
+      htmlLink: '',
+      photoUrl: attach?.value ?? fromLine,
+      created: get('CREATED') ? icsDate(get('CREATED')!.value, '').iso : '',
+      updated: get('LAST-MODIFIED') ? icsDate(get('LAST-MODIFIED')!.value, '').iso : '',
+    }
+
+    // Ricorrenze semplici (settimanale/giornaliera con UNTIL o COUNT).
+    const rrule = get('RRULE')?.value ?? ''
+    const freq = rrule.match(/FREQ=(WEEKLY|DAILY)/)?.[1]
+    const untilRaw = rrule.match(/UNTIL=([0-9TZ]+)/)?.[1]
+    const count = Number(rrule.match(/COUNT=(\d+)/)?.[1] ?? 0)
+    const stepDays = freq === 'WEEKLY' ? 7 : freq === 'DAILY' ? 1 : 0
+    const until = untilRaw ? new Date(icsDate(untilRaw, '').iso).getTime() : Infinity
+    let occurrence = new Date(start.iso).getTime()
+    let n = 0
+    do {
+      if (occurrence >= timeMin.getTime()) {
+        events.push({
+          ...base,
+          id: n === 0 ? base.id : `${base.id}_${occurrence}`,
+          start: start.allDay
+            ? new Date(occurrence).toISOString().slice(0, 10)
+            : new Date(occurrence).toISOString(),
+          end: start.allDay
+            ? new Date(occurrence + durationMs).toISOString().slice(0, 10)
+            : new Date(occurrence + durationMs).toISOString(),
+        })
+      }
+      occurrence += stepDays * 24 * 60 * 60 * 1000
+      n += 1
+    } while (stepDays > 0 && occurrence <= until && (count === 0 || n < count) && n < 400)
+  }
+
+  return events.sort((a, b) => a.start.localeCompare(b.start))
+}
+
+async function fetchViaIcs(): Promise<CalendarEvent[]> {
+  const res = await fetch('/api/calendar')
+  if (!res.ok) throw new Error(`Feed calendario non disponibile (${res.status})`)
+  const events = parseIcs(await res.text())
+  if (events.length === 0) throw new Error('Feed calendario vuoto')
+  return events
+}
+
 export async function fetchUpcomingEvents(): Promise<CalendarEvent[]> {
+  try {
+    return await fetchViaApi()
+  } catch (err) {
+    // Chiave ristretta a un altro dominio (403) o API irraggiungibile:
+    // il feed pubblico ICS tiene il cartellone vivo ovunque.
+    try {
+      return await fetchViaIcs()
+    } catch {
+      throw err
+    }
+  }
+}
+
+async function fetchViaApi(): Promise<CalendarEvent[]> {
   if (!API_KEY || !CALENDAR_ID) {
     throw new Error(
       'Calendario non configurato: mancano VITE_GOOGLE_CALENDAR_API_KEY / VITE_GOOGLE_CALENDAR_ID.'
