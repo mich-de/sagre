@@ -226,14 +226,14 @@ export function About() {
         </p>
         <p>
           <a
-            href="https://github.com/mich-de/sagre/releases/download/v1.2/eventi-sagre-v1.2.apk"
+            href="https://github.com/mich-de/sagre/releases/download/v1.0/eventi-sagre-v1.0.apk"
             className="stamp-btn tap tap-grow inline-flex items-center gap-2 border-vermiglio bg-vermiglio px-5 py-3 text-[0.9rem] font-bold text-white"
           >
             📲 Scarica l’app APK
           </a>
         </p>
         <ol className="mt-1 list-decimal space-y-2 pl-5">
-          <li>Tocca il pulsante qui sopra e scarica il file <code className="font-mono text-[0.8em]">eventi-sagre-v1.2.apk</code>.</li>
+          <li>Tocca il pulsante qui sopra e scarica il file <code className="font-mono text-[0.8em]">eventi-sagre-v1.0.apk</code>.</li>
           <li>Apri il file scaricato e tocca <strong className="font-semibold text-ink">Installa</strong>.</li>
           <li>
             Android potrebbe chiedere di consentire l’installazione da questa origine

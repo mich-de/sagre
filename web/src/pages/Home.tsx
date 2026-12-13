@@ -437,7 +437,7 @@ export function Home() {
         </div>
         <p className="no-print mt-3 text-[0.85rem] font-bold">
           <a
-            href="https://github.com/mich-de/sagre/releases/download/v1.2/eventi-sagre-v1.2.apk"
+            href="https://github.com/mich-de/sagre/releases/download/v1.0/eventi-sagre-v1.0.apk"
             className="text-ink-soft transition-colors hover:text-vermiglio"
           >
             📲 Scarica l’app Android gratuita
