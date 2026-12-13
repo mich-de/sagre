@@ -7,7 +7,6 @@ const Paesi = lazy(() => import('./pages/Paesi').then(m => ({ default: m.Paesi }
 const Locandine = lazy(() => import('./pages/Locandine').then(m => ({ default: m.Locandine })))
 const Meteo = lazy(() => import('./pages/Meteo').then(m => ({ default: m.Meteo })))
 const Admin = lazy(() => import('./pages/Admin').then(m => ({ default: m.Admin })))
-import { trackPageView } from './lib/analytics'
 import { InstallApp } from './components/InstallApp'
 
 function App() {
@@ -47,6 +46,6 @@ function ScrollToTop() {
 
 function TrackViews() {
   const { pathname } = useLocation()
-  useEffect(() => { trackPageView(pathname) }, [pathname])
+  useEffect(() => { const t = setTimeout(() => { void import('./lib/analytics').then((m) => m.trackPageView(pathname)) }, 1500); return () => clearTimeout(t) }, [pathname])
   return null
 }

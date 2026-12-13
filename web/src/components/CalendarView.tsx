@@ -6,7 +6,7 @@ import type { DatesSetArg, EventClickArg, EventContentArg, EventMountArg } from 
 import itLocale from '@fullcalendar/core/locales/it'
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
-import { resolvePoster, type EventExtras } from '../lib/posters'
+import { resolvePoster, type EventExtras } from '../lib/postersPure'
 import { useIsPhone } from '../hooks/useMediaQuery'
 import { categorize } from '../lib/categorize'
 import {

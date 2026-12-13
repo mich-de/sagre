@@ -14,7 +14,6 @@ import {
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useEventExtras } from '../hooks/useEventExtras'
 import { useHomeFilters } from '../hooks/useHomeFilters'
-import { CalendarView } from '../components/CalendarView'
 import { AgendaList } from '../components/AgendaList'
 import { ChronoSections } from '../components/ChronoSections'
 import { chronoCounts } from '../lib/chrono'
@@ -35,6 +34,7 @@ import type { CalendarEvent } from '../lib/googleCalendar'
 
 /* Leaflet e il suo foglio di stile pesano più di tutto il resto del cartellone:
    chi resta su griglia ed elenco non se li scarica affatto. */
+const CalendarView = lazy(() => import('../components/CalendarView').then((m) => ({ default: m.CalendarView })))
 const PlacesMap = lazy(() => import('../components/PlacesMap').then((m) => ({ default: m.PlacesMap })))
 
 export function Home() {
@@ -307,7 +307,7 @@ export function Home() {
             <NoResults filters={filters} onChange={set} onClear={clear} />
           </div>
         ) : view === 'grid' ? (
-          <CalendarView events={filtered} extrasOf={extrasOf} onSelectEvent={setSelected} />
+          <Suspense fallback={<div className="ink-box no-print h-[58vh] animate-pulse bg-paper-2" />}><CalendarView events={filtered} extrasOf={extrasOf} onSelectEvent={setSelected} /></Suspense>
         ) : view === 'map' ? (
           <>
             <Suspense

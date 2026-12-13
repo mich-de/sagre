@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { listExtras, EMPTY_EXTRAS, type EventExtras } from '../lib/posters'
+import { EMPTY_EXTRAS, type EventExtras } from '../lib/postersPure'
 
 interface UseEventExtrasResult {
   extras: Record<string, EventExtras>
@@ -19,7 +19,7 @@ export function useEventExtras(): UseEventExtrasResult {
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    listExtras()
+    import('../lib/posters').then((m) => m.listExtras())
       .then((data) => {
         if (!cancelled) setExtras(data)
       })

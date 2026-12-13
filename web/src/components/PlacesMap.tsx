@@ -6,7 +6,7 @@ import { EventCard } from './EventCard'
 import { groupByPlace, normalizePlace, placeOf, type PlaceGroup } from '../lib/places'
 import { geocode, type Coords } from '../lib/weather'
 import type { CalendarEvent } from '../lib/googleCalendar'
-import type { EventExtras } from '../lib/posters'
+import type { EventExtras } from '../lib/postersPure'
 
 /* ---------------------------------------------------------------------------
  * "Cosa c'è vicino a me" è una domanda geografica, e a una domanda geografica

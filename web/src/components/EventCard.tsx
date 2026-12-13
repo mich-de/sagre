@@ -1,6 +1,6 @@
 import { MapPin, Star, CalendarRange, ChevronRight, Camera } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
-import { resolvePoster, type EventExtras } from '../lib/posters'
+import { resolvePoster, type EventExtras } from '../lib/postersPure'
 import { categorize } from '../lib/categorize'
 import { instagramHandle } from '../lib/social'
 import { DateRange } from './DateRange'

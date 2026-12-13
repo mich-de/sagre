@@ -29,11 +29,10 @@ import type { CalendarEvent } from '../lib/googleCalendar'
 import { googleCalendarAddUrl } from '../lib/googleCalendar'
 import {
   calendarPosterWins,
-  getEventMedia,
   resolvePoster,
   EMPTY_EXTRAS,
   type EventMedia,
-} from '../lib/posters'
+} from '../lib/postersPure'
 import { linkKind } from '../lib/links'
 import { extractContacts, type ContactKind, type EventContact } from '../lib/social'
 import { categorize } from '../lib/categorize'
@@ -149,7 +148,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
     setZoomed(false)
     setShared(false)
     setMediaLoading(true)
-    getEventMedia(event.id)
+    import('../lib/posters').then((m) => m.getEventMedia(event.id))
       .then((m) => {
         if (!aborted) setMedia(m)
       })

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { CalendarX } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
-import type { EventExtras } from '../lib/posters'
+import type { EventExtras } from '../lib/postersPure'
 import { EventCard } from './EventCard'
 import { addDays, eventStart, isoDay, startOfDay } from '../lib/dates'
 

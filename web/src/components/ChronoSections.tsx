@@ -1,6 +1,6 @@
 import { CalendarX } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
-import type { EventExtras } from '../lib/posters'
+import type { EventExtras } from '../lib/postersPure'
 import { EventCard } from './EventCard'
 import { DayWeatherTag } from './DayWeatherTag'
 import { addDays, eventStart, isoDay, startOfDay, weekendWindow } from '../lib/dates'
