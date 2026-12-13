@@ -24,6 +24,8 @@ import {
   CalendarArrowDown,
   Phone,
   Mail,
+  Bell,
+  BellRing,
 } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { googleCalendarAddUrl } from '../lib/googleCalendar'
@@ -79,6 +81,8 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
   const [zoomed, setZoomed] = useState(false)
   const [index, setIndex] = useState(0)
   const [shared, setShared] = useState(false)
+  const androidApp = (window as unknown as { AndroidApp?: { scheduleReminder: (id: string, title: string, loc: string, start: number, url: string) => boolean; cancelReminder: (id: string) => boolean; hasReminder: (id: string) => boolean } }).AndroidApp
+  const [reminder, setReminder] = useState(() => androidApp?.hasReminder(event.id) ?? false)
   const panelRef = useRef<HTMLDivElement | null>(null)
   const touch = useRef<{ x: number; y: number; top: number } | null>(null)
   const swiped = useRef(false)
@@ -637,6 +641,19 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                   {shared ? 'Copiato' : 'Mandala a qualcuno'}
                 </button>
               </div>
+              {androidApp && start.getTime() > Date.now() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (reminder) { androidApp.cancelReminder(event.id); setReminder(false) }
+                    else { androidApp.scheduleReminder(event.id, event.title, event.location, start.getTime(), window.location.href); setReminder(true) }
+                  }}
+                  className="stamp-btn flex items-center justify-center gap-2 border-vermiglio bg-paper-hi px-5 py-3 text-[0.9rem] font-bold text-vermiglio sm:justify-start sm:py-2.5"
+                >
+                  {reminder ? <BellRing size={15} /> : <Bell size={15} />}
+                  {reminder ? 'Avvisi attivi: giorno, 30 e 15 min prima' : 'Avvisami: giorno, 30 e 15 min prima'}
+                </button>
+              )}
               <a
                 href={event.htmlLink}
                 target="_blank"
