@@ -126,7 +126,15 @@ function parseIcs(text: string): CalendarEvent[] {
   for (const block of unfolded.split('BEGIN:VEVENT').slice(1)) {
     const fields = new Map<string, { params: string; value: string }[]>()
     for (const line of block.split(/\r?\n/)) {
-      const idx = line.indexOf(':')
+      /* Il primo ':' fuori dalle virgolette: un FILENAME="Concerto: …"
+         contiene due punti e spezzava nome e parametri dell'allegato,
+         facendo sparire la locandina dal feed ICS. */
+      let idx = -1
+      let quoted = false
+      for (let i = 0; i < line.length; i += 1) {
+        if (line[i] === '"') quoted = !quoted
+        else if (line[i] === ':' && !quoted) { idx = i; break }
+      }
       if (idx < 0) continue
       const [name, ...paramParts] = line.slice(0, idx).split(';')
       const entry = { params: paramParts.join(';'), value: line.slice(idx + 1) }
@@ -141,8 +149,10 @@ function parseIcs(text: string): CalendarEvent[] {
     const durationMs = new Date(end.iso).getTime() - new Date(start.iso).getTime()
 
     const descriptionRaw = icsUnescape(get('DESCRIPTION')?.value ?? '')
-    const attach = (fields.get('ATTACH') ?? []).find((a) =>
-      (a.params.match(/FMTTYPE=([^;:]+)/)?.[1] ?? '').startsWith('image/')
+    const attach = (fields.get('ATTACH') ?? []).find(
+      (a) =>
+        (a.params.match(/FMTTYPE=([^;:]+)/)?.[1] ?? '').startsWith('image/') ||
+        /\.(?:jpe?g|png|webp|gif|svg)(?:\?|#|$)/i.test(a.value)
     )
     const fromLine = descriptionRaw.match(PHOTO_LINE)?.[1] ?? null
     const uid = (get('UID')?.value ?? '').replace(/@google\.com$/, '')

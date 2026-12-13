@@ -5,6 +5,7 @@ import { useEventExtras } from '../hooks/useEventExtras'
 import { CATEGORIES, categorize, categoryByKey } from '../lib/categorize'
 import { placeOf } from '../lib/places'
 import { resolvePoster } from '../lib/posters'
+import { PosterImg } from '../components/PosterImg'
 import { eventEndExclusive, eventStart } from '../lib/dates'
 import type { CalendarEvent } from '../lib/googleCalendar'
 
@@ -245,12 +246,11 @@ function Wall({
               className="group block min-w-0"
             >
               <span className={`poster-pin block ${muted ? 'opacity-80' : ''}`}>
-                <img
-                  referrerPolicy="no-referrer"
+                <PosterImg
                   src={poster}
+                  fallback={poster === event.photoUrl ? null : event.photoUrl}
                   alt={`Locandina di ${event.title}`}
-                  loading="lazy"
-                  className="w-full bg-white object-contain"
+                  className="aspect-[4/5] w-full bg-white object-contain"
                 />
               </span>
               <span className="mt-2.5 block px-0.5">

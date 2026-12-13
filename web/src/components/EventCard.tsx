@@ -4,6 +4,7 @@ import { resolvePoster, type EventExtras } from '../lib/posters'
 import { categorize } from '../lib/categorize'
 import { instagramHandle } from '../lib/social'
 import { DateRange } from './DateRange'
+import { PosterImg } from './PosterImg'
 import { eventStart, formatDuration, isMultiDay, isOngoing, isOver, startTime } from '../lib/dates'
 
 interface EventCardProps {
@@ -61,14 +62,12 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
           sua cornicetta bianca. Senza locandina, un manifesto solo testo
           in miniatura: iniziale grande e colore della categoria. */}
       {thumb ? (
-        <span className="poster-pin w-14 shrink-0 self-start sm:w-24">
-          <img
-            referrerPolicy="no-referrer"
-            loading="lazy"
-            decoding="async"
+        <span className="poster-pin aspect-[3/4] w-14 shrink-0 self-start sm:w-24">
+          <PosterImg
             src={thumb}
+            fallback={thumb === event.photoUrl ? extras.thumb : event.photoUrl}
             alt=""
-            className="max-h-24 w-full bg-paper-2 object-contain sm:max-h-40"
+            className="h-full w-full bg-paper-2 object-contain"
           />
         </span>
       ) : (

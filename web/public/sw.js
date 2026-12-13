@@ -1,6 +1,6 @@
 /* Service worker PWA: shell offline, pagine network-first.
    I dati eventi restano sempre freschi quando c'è rete. */
-const CACHE = 'eventi-sagre-v1'
+const CACHE = 'eventi-sagre-v2'
 const scope = self.registration.scope
 const shell = [scope, `${scope}manifest.webmanifest`, `${scope}icons/icon-192.svg`, `${scope}icons/icon-512.svg`]
 
@@ -22,7 +22,7 @@ self.addEventListener('fetch', (event) => {
     }).catch(() => caches.match(scope)))
     return
   }
-  if (url.origin !== self.location.origin || url.pathname.includes('/api/')) return
+  if (url.origin !== self.location.origin || url.pathname.includes('/api/') || url.pathname.includes('/posters/')) return
   event.respondWith(caches.match(request).then((cached) => {
     const network = fetch(request).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(request, copy)) }
