@@ -54,7 +54,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
   return (
     <div className="border-y-2 border-ink bg-paper-hi/70 px-3 py-3.5 sm:px-4">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-0 flex-1 basis-56">
+        <div className="relative min-w-0 flex-1 basis-full sm:basis-56">
           <Search size={16} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" />
           <input
             ref={searchRef}
@@ -76,7 +76,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
           )}
         </div>
 
-        <div className="flex shrink-0 items-center border border-ink/35 bg-paper-hi">
+        <div className="flex w-full shrink-0 items-center border border-ink/35 bg-paper-hi sm:w-auto">
           <ViewButton active={view === 'grid'} onClick={() => onChange({ view: 'grid' })} label="Griglia">
             <LayoutGrid size={13} />
           </ViewButton>
@@ -92,7 +92,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
       {/* ------------------------------------------------- paese e ordine -- */}
       <div className="mt-2.5 flex flex-wrap gap-2">
         {places.length > 1 && (
-          <label className="relative min-w-0 flex-1 basis-44">
+          <label className="relative min-w-0 flex-1 basis-[calc(50%-0.25rem)] sm:basis-44">
             <MapPin size={13} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" />
             <span className="sr-only">Paese</span>
             <select
@@ -113,7 +113,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
         {/* L'ordine ha senso solo nell'elenco: la griglia è il calendario, e un
             calendario in ordine alfabetico non è più un calendario. */}
         {list && (
-          <label className="relative min-w-0 flex-1 basis-44">
+          <label className="relative min-w-0 flex-1 basis-[calc(50%-0.25rem)] sm:basis-44">
             <ArrowDownWideNarrow size={13} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" />
             <span className="sr-only">Ordine</span>
             <select
@@ -219,7 +219,7 @@ function DateField({
   min?: string
 }) {
   return (
-    <label className="min-w-0 flex-1 basis-36">
+    <label className="min-w-0 flex-1 basis-[calc(50%-0.25rem)] sm:basis-36">
       <span className="eyebrow mb-1 block">{label}</span>
       <input
         type="date"
@@ -250,12 +250,12 @@ function ViewButton({
       title={label}
       /* Il bordo destro lo salta chiunque non sia l'ultimo: con tre pulsanti
          attaccati `first:` lascerebbe una riga doppia in mezzo. */
-      className={`tap tap-grow flex items-center gap-1.5 border-r border-ink/20 px-3.5 py-2 text-[0.82rem] font-bold transition last:border-r-0 ${
+      className={`tap tap-grow flex items-center gap-1.5 border-r border-ink/20 flex-1 justify-center px-2 py-2.5 text-[0.82rem] sm:flex-none sm:px-3.5 sm:py-2 font-bold transition last:border-r-0 ${
         active ? 'bg-ink text-paper-hi' : 'text-ink-soft hover:bg-paper-2 hover:text-ink'
       }`}
     >
       {children}
-      <span className="hidden sm:inline">{label}</span>
+      <span>{label}</span>
     </button>
   )
 }

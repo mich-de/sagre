@@ -270,21 +270,21 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
           </div>
 
           {/* ------------------------------------------------- locandine -- */}
-          <div className="relative flex h-[50dvh] max-h-[32rem] min-h-64 items-center justify-center overflow-hidden bg-[#2b1d12] sm:h-[58vh]">
+          <div className="relative flex min-h-64 items-center justify-center bg-[#2b1d12]">
             {mediaLoading ? (
               <div className="h-full w-full animate-pulse bg-paper-3" />
             ) : current ? (
               <button
                 type="button"
                 onClick={openZoom}
-                className="group relative h-full w-full cursor-zoom-in"
+                className="group relative block w-full cursor-zoom-in"
                 aria-label="Ingrandisci la locandina"
               >
                 {/* La locandina intera, come sul muro: niente sfocature, niente tagli. */}
                 <img referrerPolicy="no-referrer"
                   src={current}
                   alt={`Locandina di ${event.title}`}
-                  className="relative h-full w-full object-contain p-2 sm:p-3"
+                  className="mx-auto block max-h-[62dvh] w-auto max-w-full object-contain p-2 sm:max-h-[68vh] sm:p-3"
                 />
               </button>
             ) : (
@@ -347,10 +347,10 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
           )}
 
           {/* --------------------------------------------------- biglietto -- */}
-          <div className="space-y-4 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 sm:pb-6">
+          <div className="space-y-4 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 sm:pb-6">
             <div>
               <h2
-                className={`font-display text-[2rem] leading-[1.05] font-black text-ink sm:text-4xl ${
+                className={`font-display text-[1.7rem] leading-[1.08] [overflow-wrap:anywhere] font-black text-ink sm:text-4xl ${
                   cancelled ? 'line-through decoration-vermiglio decoration-2' : ''
                 }`}
               >
@@ -446,7 +446,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                         className={`flex gap-3 py-2 ${oggi ? '-mx-2 border-l-4 border-vermiglio bg-vermiglio/10 px-2' : ''}`}
                       >
                         <span
-                          className={`w-[5.5rem] shrink-0 text-[0.62rem] leading-relaxed font-bold tracking-wide uppercase ${
+                          className={`w-20 shrink-0 text-[0.6rem] sm:w-[5.5rem] sm:text-[0.62rem] leading-relaxed font-bold tracking-wide uppercase ${
                             oggi ? 'text-vermiglio' : 'text-ink-soft'
                           }`}
                         >

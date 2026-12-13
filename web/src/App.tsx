@@ -1,20 +1,24 @@
-import { HashRouter, Routes, Route } from 'react-router-dom'
+import { useEffect } from 'react'
+import { HashRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { Header } from './components/Header'
 import { Home } from './pages/Home'
 import { About } from './pages/About'
 import { Paesi } from './pages/Paesi'
 import { Locandine } from './pages/Locandine'
+import { Meteo } from './pages/Meteo'
 import { Admin } from './pages/Admin'
 
 function App() {
   return (
     <HashRouter>
       <div className="min-h-screen">
+        <ScrollToTop />
         <Header />
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/paesi" element={<Paesi />} />
           <Route path="/locandine" element={<Locandine />} />
+          <Route path="/meteo" element={<Meteo />} />
           <Route path="/cosa-e" element={<About />} />
           <Route path="/admin" element={<Admin />} />
         </Routes>
@@ -24,3 +28,13 @@ function App() {
 }
 
 export default App
+
+/** Cambiando tab si riparte dalla cima, come sfogliando un giornale:
+ *  solo al cambio di pagina, non ai parametri (scheda aperta, filtri). */
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return null
+}

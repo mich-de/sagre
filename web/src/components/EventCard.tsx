@@ -36,14 +36,14 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
   return (
     <button
       onClick={() => onSelect(event)}
-      className={`group flex w-full items-stretch gap-3 border-b border-ink/15 bg-transparent px-1 py-3 text-left transition-colors hover:bg-paper-hi sm:gap-4 sm:px-2 ${
+      className={`group flex w-full items-stretch gap-2.5 border-b border-ink/15 bg-transparent px-0.5 py-3 sm:gap-4 sm:px-2 text-left transition-colors hover:bg-paper-hi sm:gap-4 sm:px-2 ${
         over && !ongoing ? 'opacity-55' : ''
       }`}
     >
       {/* Data da manifesto: numero grande in serif, giorno sotto. */}
       {!hideDate && (
-        <span className="flex w-12 shrink-0 flex-col items-center pt-0.5 sm:w-14">
-          <span className="font-display text-[1.9rem] leading-none font-black text-ink">{start.getDate()}</span>
+        <span className="flex w-10 shrink-0 flex-col items-center pt-0.5 sm:w-14">
+          <span className="font-display text-[1.55rem] leading-none sm:text-[1.9rem] font-black text-ink">{start.getDate()}</span>
           <span className="mt-1 text-[0.62rem] font-extrabold tracking-[0.14em] uppercase text-vermiglio">
             {MONTH(start)}
           </span>
@@ -57,17 +57,17 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
           sua cornicetta bianca. Senza locandina, un manifesto solo testo
           in miniatura: iniziale grande e colore della categoria. */}
       {thumb ? (
-        <span className="poster-pin w-[4.6rem] shrink-0 self-start sm:w-24">
+        <span className="poster-pin w-14 shrink-0 self-start sm:w-24">
           <img
             referrerPolicy="no-referrer"
             src={thumb}
             alt=""
-            className="max-h-32 w-full bg-paper-2 object-contain sm:max-h-40"
+            className="max-h-24 w-full bg-paper-2 object-contain sm:max-h-40"
           />
         </span>
       ) : (
         <span
-          className="flex aspect-[3/4] w-[4.4rem] shrink-0 flex-col items-center justify-center gap-1 self-start border border-ink/20 px-1 text-center sm:w-24"
+          className="flex aspect-[3/4] w-14 shrink-0 flex-col items-center justify-center gap-1 self-start border border-ink/20 px-1 text-center sm:w-24"
           style={{ backgroundColor: `${category.color}14` }}
           aria-hidden
         >
@@ -100,14 +100,14 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
         </span>
 
         <span
-          className={`font-display text-[1.15rem] leading-[1.12] font-bold text-ink group-hover:underline group-hover:decoration-limone group-hover:decoration-[3px] group-hover:underline-offset-4 sm:text-[1.35rem] ${
+          className={`font-display text-[1.05rem] leading-[1.15] [overflow-wrap:anywhere] font-bold text-ink group-hover:underline group-hover:decoration-limone group-hover:decoration-[3px] group-hover:underline-offset-4 sm:text-[1.35rem] ${
             cancelled ? 'line-through decoration-vermiglio decoration-2' : ''
           }`}
         >
           {event.title}
         </span>
 
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.92rem] text-ink-soft">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.88rem] text-ink-soft sm:text-[0.92rem]">
           {time && <span className="font-bold text-ink tabular-nums">ore {time}</span>}
           {hideDate && !time && <span className="font-semibold">Tutto il giorno</span>}
           {weather}

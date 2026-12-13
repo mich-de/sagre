@@ -82,7 +82,7 @@ export function MonthRail({ months }: MonthRailProps) {
   return (
     <div
       ref={railRef}
-      className="no-print sticky top-[calc(var(--header-h)+0.25rem)] z-20 -mx-3 mb-3 border-b border-ink/25 bg-paper sm:-mx-6"
+      className="no-print sticky top-[var(--header-h)] z-20 -mx-4 mb-3 sm:-mx-6 border-b border-ink/25 bg-paper sm:-mx-6"
     >
       <div
         ref={scrollerRef}

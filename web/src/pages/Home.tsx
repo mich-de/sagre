@@ -12,6 +12,7 @@ import {
   CalendarCheck,
   Copy,
   Check,
+  CloudSun,
 } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useEventExtras } from '../hooks/useEventExtras'
@@ -20,7 +21,6 @@ import { CalendarView } from '../components/CalendarView'
 import { AgendaList } from '../components/AgendaList'
 import { EventCard } from '../components/EventCard'
 import { DayWeatherTag } from '../components/DayWeatherTag'
-import { NowBoard } from '../components/NowBoard'
 import { SegnalaFesta } from '../components/SegnalaFesta'
 import { SITE_TITLE, SITE_WHERE } from '../lib/site'
 import { EventModal } from '../components/EventModal'
@@ -131,16 +131,29 @@ export function Home() {
      guarda il cartellone di giovedì sta decidendo cosa fare sabato: è la
      domanda più frequente, e non deve costare tre tocchi di filtri. */
   const weekend = useMemo(() => {
-    const window = weekendWindow()
     /* Niente doppioni: quel che è già nel pannello di oggi non si ripete nel
        fine settimana, altrimenti la stessa festa compare due volte nella
-       prima schermata e sembra un errore. */
+       prima schermata e sembra un errore. Ma la domenica, tolto oggi, del
+       fine settimana in corso non resta niente: un pannello «Niente in
+       programma» sotto sette feste di oggi è una bugia. In quel caso si
+       guarda il fine settimana prossimo, e lo si chiama col suo nome. */
     const todayIds = new Set(today.map((e) => e.id))
-    const list = sortEvents(
-      events.filter((e) => inTimeRange(e, 'weekend', '', '') && !todayIds.has(e.id)),
-      'prossimi'
-    )
-    return { ...window, events: list }
+    const inWindow = (from: Date, to: Date) =>
+      sortEvents(
+        events.filter(
+          (e) =>
+            !todayIds.has(e.id) &&
+            eventEndExclusive(e) > new Date() &&
+            eventStart(e) < addDays(to, 1) &&
+            eventEndExclusive(e) > from
+        ),
+        'prossimi'
+      )
+    const current = weekendWindow()
+    const currentList = inWindow(current.from, current.to)
+    if (currentList.length > 0) return { ...current, events: currentList, next: false }
+    const nextWindow = { from: addDays(current.from, 7), to: addDays(current.to, 7) }
+    return { ...nextWindow, events: inWindow(nextWindow.from, nextWindow.to), next: true }
   }, [events, today])
 
   /* In cima va la festa segnalata dall'organizzatore; se non ce n'è, la
@@ -189,8 +202,8 @@ export function Home() {
 
         <div className="relative grid gap-5 sm:grid-cols-[1fr_15rem] sm:items-end">
           <div>
-            <p className="eyebrow">Sagre · feste patronali · mercatini · concerti in piazza</p>
-            <h1 className="mt-2 font-display text-[2.7rem] leading-[0.98] font-black tracking-tight text-ink sm:text-[5.2rem]">
+            <p className="eyebrow leading-relaxed">Sagre · feste patronali · mercatini · concerti in piazza</p>
+            <h1 className="mt-2 font-display text-[2.35rem] leading-[1.02] font-black tracking-tight text-ink sm:text-[5.2rem]">
               Eventi <span className="italic text-vermiglio">&amp;</span>
               <br />
               <span className="italic">Sagre</span>
@@ -237,9 +250,18 @@ export function Home() {
         </dl>
       </section>
 
-      {/* Meteo in una riga sola, subito sotto la testata: integrato nel
-          flusso, senza spingere le feste in basso. */}
-      <NowBoard />
+      {/* Il meteo ha una sezione sua: in striscia non si leggeva. Qui resta
+          solo il rimando, una riga chiara sotto la testata. */}
+      <p className="no-print mb-8">
+        <Link
+          to="/meteo"
+          className="group inline-flex items-center gap-2 text-[0.95rem] font-bold text-ink underline decoration-limone decoration-[3px] underline-offset-4 hover:text-vermiglio"
+        >
+          <CloudSun size={17} className="text-ottanio" aria-hidden />
+          Che tempo fa in penisola? Il meteo paese per paese
+          <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" aria-hidden />
+        </Link>
+      </p>
 
       {/* ------------------------------------------------- oggi e domani -- */}
       {!loading && (
@@ -278,8 +300,9 @@ export function Home() {
             }
             moreLabel="Vedi tutto domani"
           />
+          {weekend.events.length > 0 && (
           <DayPanel
-            title="Fine settimana"
+            title={weekend.next ? 'Prossimo fine settimana' : 'Fine settimana'}
             when={weekendLabel(weekend.from, weekend.to)}
             events={weekend.events}
             extrasOf={extrasOf}
@@ -289,9 +312,19 @@ export function Home() {
             spansDays
             /* Sul telefono i pannelli stanno uno sotto l'altro e questo è il
                terzo: la griglia lo affianca solo dove c'è spazio davvero. */
-            onMore={() => set({ range: 'weekend', view: 'list' })}
+            onMore={() =>
+              weekend.next
+                ? set({
+                    range: 'intervallo',
+                    from: isoDay(weekend.from),
+                    to: isoDay(weekend.to),
+                    view: 'list',
+                  })
+                : set({ range: 'weekend', view: 'list' })
+            }
             moreLabel="Vedi il fine settimana"
           />
+          )}
           </div>
         </section>
       )}
@@ -301,12 +334,12 @@ export function Home() {
         <button
           onClick={() => setSelected(headline)}
           style={{ animationDelay: '90ms' }}
-          className="group no-print mb-10 flex w-full animate-ink-rise items-start gap-4 border-y-2 border-ink py-5 text-left sm:gap-7"
+          className="group no-print mb-10 flex w-full animate-ink-rise items-start gap-3 border-y-2 sm:gap-7 border-ink py-5 text-left sm:gap-7"
         >
           {/* La locandina della festa in testa, affissa un po' storta come
               sul muro del bar. Senza locandina, manifesto solo testo. */}
           {extrasOf(headline.id).thumb ?? headline.photoUrl ? (
-            <span className="poster-pin w-28 shrink-0 sm:w-44">
+            <span className="poster-pin w-24 shrink-0 sm:w-44">
               <img
                 referrerPolicy="no-referrer"
                 src={(extrasOf(headline.id).thumb ?? headline.photoUrl) as string}
@@ -316,7 +349,7 @@ export function Home() {
             </span>
           ) : (
             <span
-              className="flex aspect-[3/4] w-28 shrink-0 flex-col items-center justify-center gap-1 border border-ink/25 px-2 text-center sm:w-44"
+              className="flex aspect-[3/4] w-24 shrink-0 flex-col items-center justify-center gap-1 border border-ink/25 px-2 text-center sm:w-44"
               style={{
                 backgroundColor: `${categorize(headline.title, headline.description, extrasOf(headline.id).category).color}14`,
               }}

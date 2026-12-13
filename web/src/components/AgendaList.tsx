@@ -54,9 +54,9 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }:
           <div
             id={monthAnchorId(month.key)}
             style={{ scrollMarginTop: 'calc(var(--header-h) + var(--rail-h, 0px) + 0.75rem)' }}
-            className="sticky top-[calc(var(--header-h)+var(--rail-h,0px)+0.25rem)] z-10 -mx-1 flex items-baseline justify-between gap-3 border-b-2 border-ink bg-paper px-2 py-2"
+            className="sticky top-[calc(var(--header-h)+var(--rail-h,0px))] z-10 -mx-1 flex items-baseline justify-between gap-3 border-b-2 border-ink bg-paper px-2 py-2"
           >
-            <h3 className="font-display text-[1.7rem] leading-none font-black capitalize text-ink sm:text-4xl">
+            <h3 className="font-display text-[1.45rem] leading-none font-black capitalize text-ink sm:text-4xl">
               {month.label}
             </h3>
             <span className="eyebrow shrink-0">

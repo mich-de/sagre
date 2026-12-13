@@ -6,6 +6,13 @@ import { placeOf } from '../lib/places'
 import { eventEndExclusive, eventStart } from '../lib/dates'
 import type { CalendarEvent } from '../lib/googleCalendar'
 
+interface PosterItem {
+  event: CalendarEvent
+  poster: string
+  /** Tutte le date della serie che usano questa locandina. */
+  dates: CalendarEvent[]
+}
+
 /** Il muro delle locandine: solo quelle vere, intere, come affisse.
  *  Prima le feste in arrivo, poi l'archivio di quelle già passate.
  *  Toccare una locandina apre la scheda della festa sul cartellone
@@ -19,13 +26,34 @@ export function Locandine() {
     const withPoster = events
       .map((event) => ({ event, poster: extrasOf(event.id).thumb ?? event.photoUrl }))
       .filter((x): x is { event: CalendarEvent; poster: string } => Boolean(x.poster))
+    /* Una locandina per serie: le feste ricorrenti riusano lo stesso
+       manifesto, e appenderlo tre volte sul muro è un doppione, non
+       informazione. Si raggruppa per immagine (senza i parametri di
+       cache-busting) e le date finiscono tutte in didascalia. */
+    const dedupe = (items: typeof withPoster, ascending: boolean) => {
+      const byPoster = new Map<string, PosterItem>()
+      const sorted = [...items].sort((a, b) =>
+        ascending
+          ? eventStart(a.event).getTime() - eventStart(b.event).getTime()
+          : eventStart(b.event).getTime() - eventStart(a.event).getTime()
+      )
+      for (const item of sorted) {
+        const key = item.poster.split('?')[0]
+        const group = byPoster.get(key)
+        if (group) group.dates.push(item.event)
+        else byPoster.set(key, { ...item, dates: [item.event] })
+      }
+      return [...byPoster.values()]
+    }
     return {
-      upcoming: withPoster
-        .filter((x) => eventEndExclusive(x.event) > now)
-        .sort((a, b) => eventStart(a.event).getTime() - eventStart(b.event).getTime()),
-      archive: withPoster
-        .filter((x) => eventEndExclusive(x.event) <= now)
-        .sort((a, b) => eventStart(b.event).getTime() - eventStart(a.event).getTime()),
+      upcoming: dedupe(
+        withPoster.filter((x) => eventEndExclusive(x.event) > now),
+        true
+      ),
+      archive: dedupe(
+        withPoster.filter((x) => eventEndExclusive(x.event) <= now),
+        false
+      ),
     }
   }, [events, extrasOf])
 
@@ -66,7 +94,7 @@ function Wall({
   muted,
 }: {
   title: string
-  items: { event: CalendarEvent; poster: string }[]
+  items: PosterItem[]
   muted?: boolean
 }) {
   if (items.length === 0) return null
@@ -80,16 +108,16 @@ function Wall({
           {items.length} {items.length === 1 ? 'locandina' : 'locandine'}
         </span>
       </div>
-      {/* Colonne masonry: ogni locandina tiene la sua forma vera, niente
-          ritagli per farle stare in una griglia uguale. */}
-      <div className="columns-2 gap-4 sm:columns-3 sm:gap-5">
-        {items.map(({ event, poster }) => {
+      {/* Griglia in ordine di lettura: la cronologia si segue da sinistra a
+          destra, riga per riga. Le colonne masonry la spezzavano. */}
+      <div className="grid grid-cols-2 items-start gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-5">
+        {items.map(({ event, poster, dates }) => {
           const place = placeOf(event.location)
           return (
             <Link
               key={event.id}
               to={`/?e=${encodeURIComponent(event.id)}&vista=list`}
-              className="group mb-6 block break-inside-avoid"
+              className="group block min-w-0"
             >
               <span className={`poster-pin block ${muted ? 'opacity-80' : ''}`}>
                 <img
@@ -102,12 +130,16 @@ function Wall({
               </span>
               <span className="mt-2.5 block px-0.5">
                 <span className="hand block text-[1.1rem] leading-tight text-ottanio">
-                  {eventStart(event).toLocaleDateString('it-IT', {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'long',
-                  })}
-                  {place ? ` · ${place}` : ''}
+                  {dates
+                    .map((d) =>
+                      eventStart(d).toLocaleDateString('it-IT', {
+                        weekday: 'short',
+                        day: 'numeric',
+                        month: 'short',
+                      })
+                    )
+                    .join(' · ')}
+                  {place ? ` — ${place}` : ''}
                 </span>
                 <span className="mt-0.5 block font-display text-[1.05rem] leading-snug font-bold text-ink group-hover:underline group-hover:decoration-limone group-hover:decoration-[3px] group-hover:underline-offset-4">
                   {event.title}

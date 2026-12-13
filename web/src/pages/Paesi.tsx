@@ -4,6 +4,15 @@ import { ArrowRight, MapPin } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { groupByPlace } from '../lib/places'
 import { eventEndExclusive, eventStart } from '../lib/dates'
+import { normalizePlace } from '../lib/places'
+
+/** Voci che non sono paesi: il campo luogo a volte finisce col nome del
+ *  posto o dell'ente («Hotel Cesare Augusto», «Parrocchia…», «Villa
+ *  Fiorentino») e nella tab Paesi farebbero la figura degli intrusi.
+ *  Si riconoscono dalle parole da insegna, non da un elenco di comuni:
+ *  il cartellone può allargarsi a paesi nuovi senza doverli registrare. */
+const NOT_A_TOWN =
+  /\b(hotel|albergo|ristorante|pizzeria|bar|cafe|caffe|parrocchia|chiesa|santuario|oratorio|teatro|museo|villa|palazzo|castello|centro|comune|pro loco|associazione|fondazione|campetto|piazza|piazzale|largo|via|corso|lungomare|porto|spiaggia|parco|giardino|chiostro|convento|scuola|liceo|istituto|azienda|agriturismo|cantina|stabilimento|terme|stadio|campo|anfiteatro|auditorium|biblioteca|mercato|fiera)\b/
 
 /** I paesi del cartellone, uno per riga: quante feste arrivano e qual è la
  *  prossima. Toccare un paese apre il cartellone già filtrato su quel paese
@@ -20,6 +29,9 @@ export function Paesi() {
           .sort((a, b) => eventStart(a).getTime() - eventStart(b).getTime())
         return { ...group, upcoming, next: upcoming[0] ?? null }
       })
+      /* Solo paesi veri con feste in arrivo: le voci a zero e i non-paesi
+         (luoghi, enti, insegne) qui non servono a nessuno. */
+      .filter((g) => g.upcoming.length > 0 && !NOT_A_TOWN.test(normalizePlace(g.name)))
       .sort(
         (a, b) =>
           b.upcoming.length - a.upcoming.length || a.name.localeCompare(b.name, 'it')
@@ -47,6 +59,10 @@ export function Paesi() {
         </div>
       ) : error ? (
         <p className="border border-vermiglio/30 bg-vermiglio/10 p-4 text-sm text-ink">{error}</p>
+      ) : paesi.length === 0 ? (
+        <p className="border-t-2 border-ink py-6 text-[0.95rem] text-ink-soft">
+          Per ora nessun paese ha feste in arrivo sul cartellone.
+        </p>
       ) : (
         <ul className="border-t-2 border-ink">
           {paesi.map((paese) => (
