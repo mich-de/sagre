@@ -88,10 +88,12 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
   /* La copertina è la prima foto della galleria; `cover` da solo resta il caso
      del vecchio schema, prima che l'organizzatore riapra l'evento. */
   const images = useMemo(() => {
-    if (!media) return [] as string[]
-    if (media.photos.length > 0) return media.photos.map((p) => p.dataUrl)
-    return media.cover ? [media.cover] : []
-  }, [media])
+    if (media && media.photos.length > 0) return media.photos.map((p) => p.dataUrl)
+    if (media?.cover) return [media.cover]
+    /* Nessuna locandina all'ufficio manifesti: vale la foto del calendario,
+       e si vede anche mentre Firestore sta ancora rispondendo. */
+    return event.photoUrl ? [event.photoUrl] : []
+  }, [media, event.photoUrl])
 
   const links: EventLink[] = media?.links ?? []
   const current = images[index] ?? null

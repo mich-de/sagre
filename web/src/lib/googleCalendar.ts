@@ -7,6 +7,10 @@ export interface CalendarEvent {
   end: string
   allDay: boolean
   htmlLink: string
+  /** Foto di riserva presa dal calendario: l'allegato immagine dell'evento,
+   *  o la riga "Foto: <url>" in descrizione. La locandina dell'ufficio
+   *  manifesti (Firestore) vince sempre su questa. */
+  photoUrl: string | null
   /** Quando l'evento è stato scritto sul calendario, non quando si svolge:
    *  serve all'ordinamento "ultimi aggiunti". */
   created: string
@@ -17,6 +21,12 @@ interface GCalDateTime {
   date?: string
   dateTime?: string
   timeZone?: string
+}
+
+interface GCalAttachment {
+  fileUrl?: string
+  mimeType?: string
+  title?: string
 }
 
 export interface GCalEvent {
@@ -30,6 +40,22 @@ export interface GCalEvent {
   status: string
   created?: string
   updated?: string
+  attachments?: GCalAttachment[]
+}
+
+/** Riga "Foto: https://…" (o "Locandina: …") in descrizione: è un'istruzione
+ *  per il cartellone, non testo da leggere, quindi sparisce dalla scheda. */
+const PHOTO_LINE = /^[ \t]*(?:foto|locandina|immagine)[ \t]*:[ \t]*(https?:\/\/\S+)[ \t]*$/im
+
+function calendarPhoto(raw: GCalEvent): { photoUrl: string | null; description: string } {
+  const description = raw.description ?? ''
+  const fromLine = description.match(PHOTO_LINE)?.[1] ?? null
+  const fromAttachment =
+    raw.attachments?.find((a) => a.fileUrl && (a.mimeType ?? '').startsWith('image/'))?.fileUrl ?? null
+  return {
+    photoUrl: fromAttachment ?? fromLine,
+    description: description.replace(PHOTO_LINE, '').replace(/\n{3,}/g, '\n\n').trim(),
+  }
 }
 
 interface GCalEventsResponse {
@@ -44,15 +70,17 @@ const CALENDAR_ID = import.meta.env.VITE_GOOGLE_CALENDAR_ID as string | undefine
  *  Google rimanda indietro l'evento intero, nello stesso formato. */
 export function toCalendarEvent(raw: GCalEvent): CalendarEvent {
   const allDay = !!raw.start.date
+  const { photoUrl, description } = calendarPhoto(raw)
   return {
     id: raw.id,
     title: raw.summary ?? '(senza titolo)',
-    description: raw.description ?? '',
+    description,
     location: raw.location ?? '',
     start: (raw.start.dateTime ?? raw.start.date) as string,
     end: (raw.end.dateTime ?? raw.end.date) as string,
     allDay,
     htmlLink: raw.htmlLink,
+    photoUrl,
     created: raw.created ?? '',
     updated: raw.updated ?? '',
   }

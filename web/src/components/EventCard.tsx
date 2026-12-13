@@ -30,6 +30,8 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
   const over = isOver(event)
   const cancelled = extras.status === 'annullato'
   const time = startTime(event)
+  /* Locandina dell'ufficio manifesti, o in mancanza la foto del calendario. */
+  const thumb = extras.thumb ?? event.photoUrl
 
   return (
     <button
@@ -49,9 +51,9 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
         </span>
       )}
 
-      {extras.thumb && (
+      {thumb && (
         <span className="hidden w-16 shrink-0 overflow-hidden border-r-2 border-ink/15 sm:block">
-          <img src={extras.thumb} alt="" className="h-full w-full object-cover" />
+          <img src={thumb} alt="" className="h-full w-full object-cover" />
         </span>
       )}
 
@@ -113,7 +115,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
               <span className="truncate">{event.location}</span>
             </span>
           )}
-          {extras.thumb && (
+          {thumb && (
             <span className="flex items-center gap-1 text-ink-faint sm:hidden">
               <ImageIcon size={11} />
               Locandina

@@ -48,7 +48,7 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
           borderColor: category.color,
           textColor: '#FBF6EA',
           classNames: extras.status === 'annullato' ? ['is-cancelled'] : [],
-          extendedProps: { thumb: extras.thumb, featured: extras.featured, status: extras.status },
+          extendedProps: { thumb: extras.thumb ?? e.photoUrl, featured: extras.featured, status: extras.status },
         }
       }),
     [events, extrasOf]

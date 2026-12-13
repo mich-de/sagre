@@ -218,7 +218,8 @@ export function About() {
             Le date, i luoghi e i titoli stanno su un{' '}
             <strong className="font-semibold text-ink">calendario Google condiviso</strong>: il sito
             lo legge, non ne tiene una copia. Le locandine, le note e i programmi stanno su
-            Firestore, uno per festa. Il meteo lo chiede a{' '}
+            Firestore, uno per festa; quando una festa non ce l’ha ancora, vale la foto allegata
+            all’evento sul calendario. Il meteo lo chiede a{' '}
             <a
               href="https://open-meteo.com/"
               target="_blank"
