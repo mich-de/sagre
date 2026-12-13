@@ -52,7 +52,11 @@ export function Locandine() {
     /* Una locandina per serie: le feste ricorrenti riusano lo stesso
        manifesto, e appenderlo tre volte sul muro è un doppione, non
        informazione. Si raggruppa per immagine (senza i parametri di
-       cache-busting) e le date finiscono tutte in didascalia. */
+       cache-busting) e le date finiscono tutte in didascalia.
+       Ma i cartelloni di programma (Meta, Sant'Agnello) sono condivisi
+       da eventi di categorie diverse: raggruppare solo per immagine
+       nascondeva i concerti sotto la categoria del primo evento.
+       La chiave include quindi la categoria. */
     const dedupe = (items: typeof withPoster, ascending: boolean) => {
       const byPoster = new Map<string, PosterItem>()
       const sorted = [...items].sort((a, b) =>
@@ -61,7 +65,7 @@ export function Locandine() {
           : eventStart(b.event).getTime() - eventStart(a.event).getTime()
       )
       for (const item of sorted) {
-        const key = item.poster.split('?')[0]
+        const key = `${item.poster.split('?')[0]}|${item.category}`
         const group = byPoster.get(key)
         if (group) group.dates.push(item.event)
         else byPoster.set(key, { ...item, dates: [item.event] })

@@ -34,7 +34,12 @@ const RULES: Array<{ match: RegExp; key: string; titleOnly?: boolean }> = [
   { match: /presep(?:e|i)\s+viventi?|['’]o\s+presepio/i, key: 'presepe-vivente' },
   /* I concerti veri (nel titolo) hanno una sezione loro, chiesta da
      Michele; DJ set e musica generica restano in Musica. */
-  { match: /concert[oi]|live music|musica dal vivo/i, key: 'concerti', titleOnly: true },
+  {
+    match:
+      /concert[oi]|live music|musica dal vivo|\bcoro\b|corale|gospel|orchestra|\bjazz\b|christmas carols|recital/i,
+    key: 'concerti',
+    titleOnly: true,
+  },
   { match: /sagra|gastronom|degustazion|cucina|street food/i, key: 'sagra' },
   { match: /musica|live|dj set|band/i, key: 'musica' },
   { match: /mercat|fiera|expo|artigian/i, key: 'mercato' },
