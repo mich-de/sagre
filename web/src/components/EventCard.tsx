@@ -1,7 +1,8 @@
-import { MapPin, Star, CalendarRange, ChevronRight } from 'lucide-react'
+import { MapPin, Star, CalendarRange, ChevronRight, Camera } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import type { EventExtras } from '../lib/posters'
 import { categorize } from '../lib/categorize'
+import { instagramHandle } from '../lib/social'
 import { DateRange } from './DateRange'
 import { eventStart, formatDuration, isMultiDay, isOngoing, isOver, startTime } from '../lib/dates'
 
@@ -32,6 +33,9 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
   const time = startTime(event)
   /* Locandina dell'ufficio manifesti, o in mancanza la foto del calendario. */
   const thumb = extras.thumb ?? event.photoUrl
+  /* Il profilo Instagram dell'evento, in piccolo sotto il luogo: dice da
+     dove viene la locandina senza aprire la scheda. */
+  const handle = instagramHandle(event.description)
 
   return (
     <button
@@ -121,6 +125,12 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
             <span className="flex min-w-0 items-start gap-1">
               <MapPin size={12} className="mt-1 shrink-0 text-vermiglio" />
               <span className="font-medium break-words">{event.location}</span>
+            </span>
+          )}
+          {handle && (
+            <span className="flex items-center gap-1 text-[0.8rem] font-semibold text-ottanio">
+              <Camera size={11} className="shrink-0" aria-hidden />
+              @{handle}
             </span>
           )}
         </span>

@@ -1,11 +1,9 @@
-import { lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   RefreshCw,
   AlertTriangle,
-  MapPin,
   ArrowRight,
-  Star,
   CalendarX,
   Printer,
   CalendarArrowDown,
@@ -24,7 +22,6 @@ import { DayWeatherTag } from '../components/DayWeatherTag'
 import { SegnalaFesta } from '../components/SegnalaFesta'
 import { SITE_TITLE, SITE_WHERE } from '../lib/site'
 import { EventModal } from '../components/EventModal'
-import { DateRange } from '../components/DateRange'
 import { FilterBar } from '../components/FilterBar'
 import { MonthRail } from '../components/MonthRail'
 import { NoResults } from '../components/NoResults'
@@ -34,18 +31,7 @@ import { downloadIcs, icsFileName, subscriptionUrl, webcalUrl } from '../lib/ics
 import { categorize } from '../lib/categorize'
 import { inTimeRange, sortEvents } from '../lib/filters'
 import { collectPlaces, inPlace } from '../lib/places'
-import {
-  addDays,
-  eventStart,
-  eventEndExclusive,
-  groupByMonth,
-  isOngoing,
-  isoDay,
-  formatDuration,
-  isMultiDay,
-  occursOn,
-  weekendWindow,
-} from '../lib/dates'
+import { addDays, groupByMonth, isoDay, occursOn } from '../lib/dates'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import type { EventExtras } from '../lib/posters'
 
@@ -127,51 +113,6 @@ export function Home() {
   const todayIso = isoDay(new Date())
   const tomorrowIso = isoDay(addDays(new Date(), 1))
 
-  /* Il fine settimana in arrivo, o quello in corso se ci siamo già dentro. Chi
-     guarda il cartellone di giovedì sta decidendo cosa fare sabato: è la
-     domanda più frequente, e non deve costare tre tocchi di filtri. */
-  const weekend = useMemo(() => {
-    /* Niente doppioni: quel che è già nel pannello di oggi non si ripete nel
-       fine settimana, altrimenti la stessa festa compare due volte nella
-       prima schermata e sembra un errore. Ma la domenica, tolto oggi, del
-       fine settimana in corso non resta niente: un pannello «Niente in
-       programma» sotto sette feste di oggi è una bugia. In quel caso si
-       guarda il fine settimana prossimo, e lo si chiama col suo nome. */
-    const todayIds = new Set(today.map((e) => e.id))
-    const inWindow = (from: Date, to: Date) =>
-      sortEvents(
-        events.filter(
-          (e) =>
-            !todayIds.has(e.id) &&
-            eventEndExclusive(e) > new Date() &&
-            eventStart(e) < addDays(to, 1) &&
-            eventEndExclusive(e) > from
-        ),
-        'prossimi'
-      )
-    const current = weekendWindow()
-    const currentList = inWindow(current.from, current.to)
-    if (currentList.length > 0) return { ...current, events: currentList, next: false }
-    const nextWindow = { from: addDays(current.from, 7), to: addDays(current.to, 7) }
-    return { ...nextWindow, events: inWindow(nextWindow.from, nextWindow.to), next: true }
-  }, [events, today])
-
-  /* In cima va la festa segnalata dall'organizzatore; se non ce n'è, la
-     prima in arrivo. Una sagra già iniziata ma non finita resta in testa. */
-  const upcoming = useMemo(
-    () =>
-      [...events]
-        .filter((e) => eventEndExclusive(e) > new Date())
-        .sort((a, b) => eventStart(a).getTime() - eventStart(b).getTime()),
-    [events]
-  )
-  const headline = useMemo(
-    () => upcoming.find((e) => extrasOf(e.id).featured) ?? upcoming[0] ?? null,
-    [upcoming, extrasOf]
-  )
-  const headlineFeatured = headline ? extrasOf(headline.id).featured : false
-  const headlineOngoing = headline ? isOngoing(headline) : false
-
   /* Abbonamento al calendario condiviso: `null` se il calendario non è
      configurato, e in quel caso i pulsanti non compaiono affatto. */
   const feed = subscriptionUrl()
@@ -198,198 +139,97 @@ export function Home() {
       {/* Sul foglio la testata la fa `PrintMasthead`: questa è tutta roba da
           dito e da schermo, e il titolo cubitale due volte sarebbe uno spreco
           di mezza pagina. */}
-      <section className="no-print relative animate-ink-rise pt-7 pb-5 sm:pt-10">
-
-        <div className="relative grid gap-5 sm:grid-cols-[1fr_15rem] sm:items-end">
-          <div>
-            <p className="eyebrow leading-relaxed">Sagre · feste patronali · mercatini · concerti in piazza</p>
-            <h1 className="mt-2 font-display text-[2.35rem] leading-[1.02] font-black tracking-tight text-ink sm:text-[5.2rem]">
-              Eventi <span className="italic text-vermiglio">&amp;</span>
-              <br />
-              <span className="italic">Sagre</span>
-              <span className="mt-3 block font-display text-[1.35rem] leading-tight font-semibold tracking-normal text-ink-soft italic sm:text-3xl">
-                in {SITE_WHERE}
-              </span>
-            </h1>
-          </div>
-
-          {/* Nota a margine, come scritta a penna sul manifesto appeso. */}
-          <div className="relative max-w-sm sm:pb-2 sm:text-right">
-            <p className="hand text-[1.6rem] leading-tight text-ottanio">
-              appeso in piazza,
-              <br />
-              ma si aggiorna da solo
-            </p>
-            <p className="mt-2 text-[0.92rem] leading-relaxed text-ink-soft">
-              Dove si mangia, dove si balla, dove c’è la festa del paese — con le locandine vere,
-              come le affiggono gli organizzatori.
-            </p>
-            <button
-              onClick={() => {
-                reload()
-                reloadExtras()
-              }}
-              disabled={loading}
-              className="stamp-btn tap tap-grow mt-3 inline-flex items-center gap-2 bg-ink px-4 py-2.5 text-[0.85rem] font-bold text-paper-hi"
-            >
-              <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-              Aggiorna il cartellone
-            </button>
-          </div>
+      <section className="no-print relative animate-ink-rise pt-6 pb-4 sm:pt-8">
+        <p className="eyebrow leading-relaxed">Sagre · feste patronali · mercatini · concerti in piazza</p>
+        <div className="mt-1.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <h1 className="font-display text-[2.2rem] leading-[1.02] font-black tracking-tight text-ink sm:text-6xl">
+            Eventi <span className="italic text-vermiglio">&amp;</span> <span className="italic">Sagre</span>
+            <span className="mt-1 block font-display text-[1.2rem] leading-tight font-semibold tracking-normal text-ink-soft italic sm:text-2xl">
+              in {SITE_WHERE}
+            </span>
+          </h1>
+          <p className="hand pb-1 text-[1.45rem] leading-tight text-ottanio">
+            appeso in piazza,
+            <br />
+            ma si aggiorna da solo
+          </p>
         </div>
 
-        {/* Colophon in una riga, come in fondo a un manifesto: niente
-            stat-card, solo i numeri detti in chiaro. */}
-        <dl className="relative mt-6 flex flex-wrap items-baseline gap-x-6 gap-y-2 border-t-2 border-ink/70 pt-3.5 text-[0.9rem] text-ink-soft">
-          <Stat label="appuntamenti in cartellone" value={loading ? '—' : String(events.length)} />
-          <Stat label="oggi" value={loading ? '—' : String(today.length)} />
-          <Stat label="il prossimo" value={headline ? <DateRange event={headline} /> : '—'} />
-          <span className="ml-auto hidden text-[0.72rem] font-semibold tracking-[0.1em] uppercase text-ink-faint sm:block">
-            Fonte: calendario condiviso
+        {/* Una riga sola per tutto il resto: quanti appuntamenti, il meteo
+            nella sua sezione, e l'aggiornamento del cartellone. */}
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t-2 border-ink/70 pt-3 text-[0.9rem] text-ink-soft">
+          <span>
+            <strong className="font-display text-[1.15rem] font-black text-vermiglio">
+              {loading ? '—' : events.length}
+            </strong>{' '}
+            appuntamenti in cartellone
+            {!loading && today.length > 0 && (
+              <>
+                {' · '}
+                <strong className="font-display text-[1.15rem] font-black text-vermiglio">{today.length}</strong> oggi
+              </>
+            )}
           </span>
-        </dl>
+          <Link
+            to="/meteo"
+            className="group inline-flex items-center gap-1.5 font-bold text-ink underline decoration-limone decoration-[3px] underline-offset-4 hover:text-vermiglio"
+          >
+            <CloudSun size={16} className="text-ottanio" aria-hidden />
+            Il meteo paese per paese
+            <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" aria-hidden />
+          </Link>
+          <button
+            onClick={() => {
+              reload()
+              reloadExtras()
+            }}
+            disabled={loading}
+            className="tap ml-auto inline-flex items-center gap-1.5 font-bold text-ink-soft hover:text-vermiglio"
+          >
+            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+            Aggiorna
+          </button>
+        </div>
       </section>
 
-      {/* Il meteo ha una sezione sua: in striscia non si leggeva. Qui resta
-          solo il rimando, una riga chiara sotto la testata. */}
-      <p className="no-print mb-8">
-        <Link
-          to="/meteo"
-          className="group inline-flex items-center gap-2 text-[0.95rem] font-bold text-ink underline decoration-limone decoration-[3px] underline-offset-4 hover:text-vermiglio"
-        >
-          <CloudSun size={17} className="text-ottanio" aria-hidden />
-          Che tempo fa in penisola? Il meteo paese per paese
-          <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" aria-hidden />
-        </Link>
-      </p>
-
-      {/* ------------------------------------------------- oggi e domani -- */}
-      {!loading && (
-        /* Un foglio appeso al bar ci resta due settimane: "oggi" e "domani"
-           sono le prime due cose che diventano false. */
-        <section
-          style={{ animationDelay: '60ms' }}
-          className="no-print mb-10 animate-ink-rise"
-        >
-          {/* Il "vedi tutti" di Oggi e Domani non ha bisogno di una finestra
-              nuova nei filtri: `intervallo` con la stessa data ai due capi è
-              già "solo quel giorno", e per sovrapposizione si porta dietro
-              anche le sagre lunghe cominciate prima. */}
-          <DayPanel
-            title="Oggi"
-            when={dayLabel(new Date())}
-            events={today}
-            extrasOf={extrasOf}
-            onSelect={setSelected}
-            weatherDay={todayIso}
-            accent
-            wide
-            onMore={() => set({ range: 'intervallo', from: todayIso, to: todayIso, view: 'list' })}
-            moreLabel="Vedi tutto oggi"
-          />
-          <div className="mt-9 grid gap-x-8 gap-y-9 md:grid-cols-2">
-          <DayPanel
-            title="Domani"
-            when={dayLabel(addDays(new Date(), 1))}
-            events={tomorrow}
-            extrasOf={extrasOf}
-            onSelect={setSelected}
-            weatherDay={tomorrowIso}
-            onMore={() =>
-              set({ range: 'intervallo', from: tomorrowIso, to: tomorrowIso, view: 'list' })
-            }
-            moreLabel="Vedi tutto domani"
-          />
-          {weekend.events.length > 0 && (
-          <DayPanel
-            title={weekend.next ? 'Prossimo fine settimana' : 'Fine settimana'}
-            when={weekendLabel(weekend.from, weekend.to)}
-            events={weekend.events}
-            extrasOf={extrasOf}
-            onSelect={setSelected}
-            /* Tre giorni: qui la data su ogni riga serve, e il meteo di un
-               giorno solo direbbe una cosa per un'altra. */
-            spansDays
-            /* Sul telefono i pannelli stanno uno sotto l'altro e questo è il
-               terzo: la griglia lo affianca solo dove c'è spazio davvero. */
-            onMore={() =>
-              weekend.next
-                ? set({
-                    range: 'intervallo',
-                    from: isoDay(weekend.from),
-                    to: isoDay(weekend.to),
-                    view: 'list',
-                  })
-                : set({ range: 'weekend', view: 'list' })
-            }
-            moreLabel="Vedi il fine settimana"
-          />
-          )}
-          </div>
-        </section>
-      )}
-
-      {/* ------------------------------------------------- festa in testa -- */}
-      {headline && !loading && (
-        <button
-          onClick={() => setSelected(headline)}
-          style={{ animationDelay: '90ms' }}
-          className="group no-print mb-10 flex w-full animate-ink-rise items-start gap-3 border-y-2 sm:gap-7 border-ink py-5 text-left sm:gap-7"
-        >
-          {/* La locandina della festa in testa, affissa un po' storta come
-              sul muro del bar. Senza locandina, manifesto solo testo. */}
-          {extrasOf(headline.id).thumb ?? headline.photoUrl ? (
-            <span className="poster-pin w-24 shrink-0 sm:w-44">
-              <img
-                referrerPolicy="no-referrer"
-                src={(extrasOf(headline.id).thumb ?? headline.photoUrl) as string}
-                alt=""
-                className="max-h-56 w-full bg-paper-2 object-contain sm:max-h-72"
-              />
-            </span>
+      {/* --------------------------------------------------------- oggi -- */}
+      {/* Un pannello solo. Prima erano tre (Oggi, Domani, Fine settimana) più
+          la festa in testa, e la stessa sagra compariva tre volte prima
+          dell'elenco: il cartellone vero comincia subito sotto, i filtri
+          coprono domani e il fine settimana. Se oggi è vuoto si mostra
+          domani, chiamato col suo nome. */}
+      {!loading && (today.length > 0 || tomorrow.length > 0) && (
+        <section style={{ animationDelay: '60ms' }} className="no-print mb-9 animate-ink-rise">
+          {today.length > 0 ? (
+            <DayPanel
+              title="Oggi"
+              when={dayLabel(new Date())}
+              events={today}
+              extrasOf={extrasOf}
+              onSelect={setSelected}
+              weatherDay={todayIso}
+              accent
+              wide
+              onMore={() => set({ range: 'intervallo', from: todayIso, to: todayIso, view: 'list' })}
+              moreLabel="Vedi tutto oggi"
+            />
           ) : (
-            <span
-              className="flex aspect-[3/4] w-24 shrink-0 flex-col items-center justify-center gap-1 border border-ink/25 px-2 text-center sm:w-44"
-              style={{
-                backgroundColor: `${categorize(headline.title, headline.description, extrasOf(headline.id).category).color}14`,
-              }}
-              aria-hidden
-            >
-              <span className="font-display text-5xl leading-none font-black text-ink">
-                {eventStart(headline).getDate()}
-              </span>
-              <span className="text-[0.62rem] font-extrabold tracking-[0.14em] uppercase text-ink-soft">
-                {eventStart(headline).toLocaleDateString('it-IT', { month: 'long' })}
-              </span>
-            </span>
+            <DayPanel
+              title="Domani"
+              when={dayLabel(addDays(new Date(), 1))}
+              events={tomorrow}
+              extrasOf={extrasOf}
+              onSelect={setSelected}
+              weatherDay={tomorrowIso}
+              accent
+              wide
+              onMore={() =>
+                set({ range: 'intervallo', from: tomorrowIso, to: tomorrowIso, view: 'list' })
+              }
+              moreLabel="Vedi tutto domani"
+            />
           )}
-
-          <span className="min-w-0 flex-1 pt-1">
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="eyebrow">
-                {headlineFeatured ? 'Segnalata dall’organizzatore' : headlineOngoing ? 'In corso ora' : 'La prossima festa'}
-              </span>
-              {headlineFeatured && <Star size={11} className="text-vermiglio" fill="currentColor" />}
-            </span>
-            <span className="mt-1.5 block font-display text-[1.7rem] leading-[1.05] font-black text-ink group-hover:underline group-hover:decoration-limone group-hover:decoration-4 group-hover:underline-offset-4 sm:text-4xl">
-              {headline.title}
-            </span>
-            <span className="hand mt-2 block text-[1.5rem] leading-tight text-ottanio">
-              {eventStart(headline).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}
-              {isMultiDay(headline) ? ` · ${formatDuration(headline)} di festa` : ''}
-            </span>
-            {headline.location && (
-              <span className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-ink-soft">
-                <MapPin size={13} className="shrink-0 text-vermiglio" />
-                <span className="break-words">{headline.location}</span>
-              </span>
-            )}
-            <span className="mt-3 inline-flex items-center gap-1.5 text-[0.85rem] font-extrabold text-vermiglio">
-              Guarda la locandina
-              <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
-            </span>
-          </span>
-        </button>
+        </section>
       )}
 
       {error && (
@@ -482,8 +322,8 @@ export function Home() {
           non sa fare da solo le fanno la stampante e un file .ics. */}
       {!loading && filtered.length > 0 && (
         <section style={{ animationDelay: '300ms' }} className="no-print mt-8 animate-ink-rise">
-          <p className="eyebrow">Portalo via</p>
-          <div className="mt-3 flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="eyebrow mr-1">Portalo via</span>
             <button
               onClick={() => window.print()}
               className="stamp-btn tap tap-grow flex items-center gap-2 bg-paper-hi px-4 py-2.5 text-[0.85rem] font-bold text-ink"
@@ -523,16 +363,6 @@ export function Home() {
               </button>
             )}
           </div>
-          <p className="mt-2 text-[0.65rem] text-ink-faint">
-            Sul foglio finisce quel che stai guardando adesso, filtri compresi.
-            {' '}Il file .ics lo aprono iPhone, Outlook e Google Calendar.
-            {feed && (
-              <>
-                {' '}L’abbonamento invece si aggiorna da solo e porta tutto il cartellone, non solo quel
-                che stai guardando: le sagre aggiunte dopo compaiono in agenda senza rifare niente.
-              </>
-            )}
-          </p>
           {copied === 'fail' && feed && (
             /* Il browser può negare la copia — su http, o senza permesso. Non
                si insiste: si mette l'indirizzo sotto il naso, da selezionare. */
@@ -610,7 +440,6 @@ function DayPanel({
   extrasOf,
   onSelect,
   weatherDay,
-  spansDays,
   accent,
   wide,
   onMore,
@@ -629,19 +458,11 @@ function DayPanel({
    *  perché la sagra può essere cominciata ieri: le previsioni partono da oggi,
    *  e la prima che hanno in mano non è quella del pannello. */
   weatherDay?: string
-  /** Il pannello copre più di un giorno, e allora su ogni riga la data serve:
-   *  sapere se è sabato o domenica è metà dell'informazione. Sta scritto qui e
-   *  non dedotto da `weatherDay` perché sono due cose diverse che oggi vanno
-   *  insieme per caso: il giorno che il meteo non risponde, le date non devono
-   *  ricomparire da sole. */
-  spansDays?: boolean
   accent?: boolean
   /** Pannello a tutta larghezza (Oggi): le righe vanno su due colonne dove
    *  c'è spazio, invece di una colonna stretta con titoli parola per parola. */
   wide?: boolean
-  /** Porta al cartellone filtrato sullo stesso periodo del pannello. Ce l'hanno
-   *  tutti e tre, perché tutti e tre possono avere più righe di quante ne
-   *  mostrano. */
+  /** Porta al cartellone filtrato sullo stesso giorno del pannello. */
   onMore?: () => void
   /** Come si chiama quel posto dove si va, quando non c'è niente di nascosto da
    *  annunciare. */
@@ -694,7 +515,7 @@ function DayPanel({
                 event={event}
                 extras={extrasOf(event.id)}
                 onSelect={onSelect}
-                hideDate={!spansDays}
+                hideDate
                 weather={weatherDay && <DayWeatherTag event={event} day={weatherDay} />}
               />
             </li>
@@ -733,21 +554,4 @@ function DayPanel({
 /** "24 agosto" per i pannelli di un giorno solo. */
 function dayLabel(d: Date): string {
   return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
-}
-
-/** "ven 28 – dom 30": nel pannello non c'è spazio per i mesi scritti per
- *  intero, e il giorno della settimana conta più della data. */
-function weekendLabel(from: Date, to: Date): string {
-  const short = (d: Date) =>
-    d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' }).replace(/\./g, '')
-  return `${short(from)} – ${short(to)}`
-}
-
-function Stat({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <span className="flex items-baseline gap-1.5">
-      <dd className="font-display text-[1.35rem] leading-none font-black text-vermiglio">{value}</dd>
-      <dt className="font-medium">{label}</dt>
-    </span>
-  )
 }

@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 /* `Map` si chiama come il tipo di JavaScript: rinominata, perché un giorno
    qualcuno scriverà `new Map()` in questo file e non capirà l'errore. */
-import { Search, X, LayoutGrid, Rows3, Map as MapIcon, MapPin, ArrowDownWideNarrow } from 'lucide-react'
+import { Search, X, LayoutGrid, Rows3, Map as MapIcon, MapPin, ArrowDownWideNarrow, SlidersHorizontal, ChevronDown } from 'lucide-react'
 import { CATEGORIES } from '../lib/categorize'
 import {
   RANGES,
@@ -34,6 +34,12 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
      griglia il mese che si sta guardando *è* la finestra, sulla mappa no. */
   const timed = view !== 'grid'
   const searchRef = useRef<HTMLInputElement | null>(null)
+  /* I filtri secondari stanno chiusi finché non servono: in home si cerca e
+     si sceglie la vista, il resto è un cassetto. Si apre da solo se si arriva
+     con un filtro già attivo (un link condiviso, il «vedi tutto oggi»). */
+  const [drawerOpen, setDrawerOpen] = useState(filtering)
+  const activeCount =
+    categories.length + (place ? 1 : 0) + (range !== 'futuri' ? 1 : 0) + (sort !== 'prossimi' ? 1 : 0)
 
   /* "/" porta il cursore nella ricerca, come su ogni sito che si sfoglia
      davvero. Non mentre si sta già scrivendo da qualche parte, ovviamente. */
@@ -89,6 +95,38 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
         </div>
       </div>
 
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <button
+          type="button"
+          onClick={() => setDrawerOpen((open) => !open)}
+          aria-expanded={drawerOpen}
+          className="tap flex items-center gap-1.5 text-[0.85rem] font-extrabold text-ink underline decoration-limone decoration-[3px] underline-offset-4 hover:text-vermiglio"
+        >
+          <SlidersHorizontal size={13} className="text-ottanio" aria-hidden />
+          Filtri{activeCount > 0 ? ` · ${activeCount} attivi` : ''}
+          <ChevronDown
+            size={13}
+            aria-hidden
+            className={`transition-transform ${drawerOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
+        {filtering && (
+          <button
+            onClick={onClear}
+            className="tap flex items-center gap-1 text-[0.85rem] font-extrabold text-vermiglio hover:underline hover:underline-offset-4"
+          >
+            <X size={11} />
+            Azzera
+          </button>
+        )}
+        <span className="ml-auto text-[0.82rem] font-medium text-ink-soft">
+          {shown === total ? `${total} appuntamenti` : `${shown} di ${total} appuntamenti`}
+          {place && ` · ${place}`}
+        </span>
+      </div>
+
+      {drawerOpen && (
+      <>
       {/* ------------------------------------------------- paese e ordine -- */}
       <div className="mt-2.5 flex flex-wrap gap-2">
         {places.length > 1 && (
@@ -188,21 +226,10 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
           )
         })}
 
-        {filtering && (
-          <button
-            onClick={onClear}
-            className="tap tap-grow ml-auto flex items-center gap-1 px-2.5 py-1.5 text-[0.82rem] font-extrabold text-vermiglio underline decoration-limone decoration-2 underline-offset-4 hover:bg-vermiglio/10"
-          >
-            <X size={11} />
-            Azzera
-          </button>
-        )}
       </div>
 
-      <p className="hand mt-2.5 text-[1.1rem] text-ink-soft">
-        {shown === total ? `${total} appuntamenti in cartellone` : `${shown} di ${total} appuntamenti`}
-        {place && ` · ${place}`}
-      </p>
+      </>
+      )}
     </div>
   )
 }

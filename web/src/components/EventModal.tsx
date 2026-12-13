@@ -13,7 +13,6 @@ import {
   Users,
   PlayCircle,
   Music2,
-  Newspaper,
   Globe,
   Ban,
   Megaphone,
@@ -23,11 +22,14 @@ import {
   ArrowLeft,
   ArrowRight,
   CalendarArrowDown,
+  Phone,
+  Mail,
 } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { googleCalendarAddUrl } from '../lib/googleCalendar'
 import { getEventMedia, EMPTY_EXTRAS, type EventMedia } from '../lib/posters'
-import { linkKind, type EventLink, type LinkKind } from '../lib/links'
+import { linkKind } from '../lib/links'
+import { extractContacts, type ContactKind, type EventContact } from '../lib/social'
 import { categorize } from '../lib/categorize'
 import { downloadIcs, icsFileName } from '../lib/ics'
 import { dayLabel } from '../lib/programma'
@@ -54,13 +56,14 @@ interface EventModalProps {
 }
 
 /* lucide non spedisce più i marchi: si usano icone generiche coerenti. */
-const LINK_ICON: Record<LinkKind, typeof Globe> = {
+const CONTACT_ICON: Record<ContactKind, typeof Globe> = {
   instagram: Camera,
   facebook: Users,
   youtube: PlayCircle,
   tiktok: Music2,
-  article: Newspaper,
   web: Globe,
+  phone: Phone,
+  email: Mail,
 }
 
 const SWIPE_MIN = 55
@@ -95,7 +98,24 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
     return event.photoUrl ? [event.photoUrl] : []
   }, [media, event.photoUrl])
 
-  const links: EventLink[] = media?.links ?? []
+  /* Profili e contatti: quelli ricavati dalla descrizione (riga Fonte, URL,
+     telefoni) più quelli caricati dall'ufficio manifesti, senza doppioni.
+     La descrizione mostrata è quella ripulita: la riga Fonte grezza non si
+     legge più in mezzo al testo, sta qui sotto in forma di pulsante. */
+  const { contacts: describedContacts, text: descriptionText } = useMemo(
+    () => extractContacts(event.description),
+    [event.description]
+  )
+  const contacts: EventContact[] = useMemo(() => {
+    const merged = [...describedContacts]
+    for (const link of media?.links ?? []) {
+      const kind = linkKind(link.url)
+      const contactKind: ContactKind = kind === 'article' ? 'web' : kind
+      if (merged.some((c) => c.href === link.url || c.extraHref === link.url)) continue
+      merged.push({ kind: contactKind, label: link.label, detail: link.label, href: link.url })
+    }
+    return merged
+  }, [describedContacts, media?.links])
   const current = images[index] ?? null
 
   useEffect(() => {
@@ -407,9 +427,9 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
               <span className="h-px flex-1 bg-ink/10" />
             </div>
 
-            {event.description && (
+            {descriptionText && (
               <p className="text-sm leading-relaxed whitespace-pre-line text-ink-soft">
-                {event.description.split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
+                {descriptionText.split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
                   /^https?:\/\//.test(part) ? (
                     <a
                       key={i}
@@ -425,6 +445,51 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                   ),
                 )}
               </p>
+            )}
+
+            {/* Profili e contatti dell'evento: il profilo social da seguire,
+                il post da cui viene la locandina, il sito e il telefono per
+                prenotare. Stanno subito dopo la descrizione perché è lì che
+                uno decide se andarci — e da chi farsi dire il resto. */}
+            {contacts.length > 0 && (
+              <div>
+                <p className="eyebrow">Profili e contatti</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {contacts.map((contact) => {
+                    const Icon = CONTACT_ICON[contact.kind]
+                    return (
+                      <span
+                        key={`${contact.kind}-${contact.href}`}
+                        className="inline-flex max-w-full items-stretch border border-ink/30 bg-paper"
+                      >
+                        <a
+                          href={contact.href}
+                          target={contact.href.startsWith('http') ? '_blank' : undefined}
+                          rel="noreferrer"
+                          className="flex min-w-0 items-center gap-1.5 px-3 py-2 text-[0.85rem] font-bold text-ink transition hover:bg-ink hover:text-paper-hi"
+                        >
+                          <Icon size={14} className="shrink-0 text-vermiglio" />
+                          <span className="truncate">
+                            {contact.detail === contact.label
+                              ? contact.label
+                              : `${contact.label} ${contact.detail}`}
+                          </span>
+                        </a>
+                        {contact.extraHref && (
+                          <a
+                            href={contact.extraHref}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex shrink-0 items-center border-l border-ink/20 px-2.5 py-2 text-[0.8rem] font-bold text-vermiglio underline decoration-limone decoration-2 underline-offset-4 transition hover:bg-paper-2"
+                          >
+                            {contact.extraLabel ?? 'il post'}
+                          </a>
+                        )}
+                      </span>
+                    )
+                  })}
+                </div>
+              </div>
             )}
 
             {/* Programma giorno per giorno. Sta prima della nota perché chi apre
@@ -479,28 +544,6 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
               </div>
             )}
 
-            {links.length > 0 && (
-              <div>
-                <p className="eyebrow">Dove se ne parla</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {links.map((link) => {
-                    const Icon = LINK_ICON[linkKind(link.url)]
-                    return (
-                      <a
-                        key={link.url}
-                        href={link.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-1.5 border border-ink/30 bg-paper px-3 py-1.5 text-[0.82rem] font-bold text-ink transition hover:bg-ink hover:text-paper-hi"
-                      >
-                        <Icon size={13} />
-                        {link.label}
-                      </a>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
 
             {/* Sul telefono le azioni prendono tutta la riga: bersagli pieni
                 invece di pastiglie da centrare col pollice. Le due minori si
