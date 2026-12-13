@@ -116,11 +116,20 @@ export const hasPoster = (ex: EventExtras) => Boolean(ex.thumb) || ex.hasLegacyC
  *  aggiornamento dell'evento all'URL: il nome file resta uguale quando
  *  la locandina viene sostituita, e senza questo il telefono può tenere
  *  in cache la versione vecchia. */
+/* Le locandine allegate sul calendario puntano a GitHub Pages, che
+   propaga con minuti di ritardo (e cache): una locandina appena corretta
+   restava bianca/vecchia sul telefono. Gli stessi file stanno nel sito,
+   quindi li serviamo dallo stesso dominio (Vercel o Pages). */
+function sameOriginPoster(url: string): string {
+  const m = url.match(/^https:\/\/mich-de\.github\.io\/sagre\/(posters\/[^?#]+)(\?[^#]*)?/)
+  return m ? `${import.meta.env.BASE_URL}${m[1]}${m[2] ?? ''}` : url
+}
+
 export function resolvePoster(
   event: { photoUrl: string | null; updated: string },
   extras: Pick<EventExtras, 'thumb' | 'updatedAt'>,
 ): string | null {
-  const calendar = event.photoUrl
+  const calendar = event.photoUrl ? sameOriginPoster(event.photoUrl) : null
   if (!calendar) return extras.thumb
   const versioned = /\/posters\/[^?#]+\.svg\?[^#]*\bv=/.test(calendar)
   const eventUpdated = Date.parse(event.updated)
