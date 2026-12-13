@@ -82,7 +82,7 @@ export function MonthRail({ months }: MonthRailProps) {
   return (
     <div
       ref={railRef}
-      className="no-print sticky top-[calc(var(--header-h)+0.25rem)] z-20 -mx-3 mb-4 border-y-2 border-ink bg-paper-hi sm:-mx-5"
+      className="no-print sticky top-[calc(var(--header-h)+0.25rem)] z-20 -mx-3 mb-4 rounded-2xl border border-ink/10 bg-paper-hi/90 shadow-[0_10px_28px_-18px_rgba(15,40,38,0.45)] backdrop-blur-md sm:-mx-5"
     >
       <div
         ref={scrollerRef}
@@ -100,14 +100,10 @@ export function MonthRail({ months }: MonthRailProps) {
               role="tab"
               aria-selected={on}
               onClick={() => goTo(month.key)}
-              className={`tap-grow flex shrink-0 items-center gap-1.5 border-2 px-2.5 py-1 text-[0.62rem] font-bold tracking-[0.12em] uppercase transition-colors ${
-                on
-                  ? 'border-ink bg-ink text-paper-hi'
-                  : 'border-ink/25 text-ink-soft hover:border-ink hover:text-ink'
-              }`}
+              className={`tap-grow flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[0.82rem] font-bold capitalize transition ${on ? 'border-ink bg-ink text-white' : 'border-ink/15 bg-paper-hi text-ink-soft hover:border-ink/30 hover:text-ink'}`}
             >
               {shortMonthLabel(month.key)}
-              <span className={on ? 'text-paper-hi/70' : 'text-ink-faint'}>{month.events.length}</span>
+              <span className={on ? 'text-white/70' : 'text-ink-faint'}>{month.events.length}</span>
             </button>
           )
         })}

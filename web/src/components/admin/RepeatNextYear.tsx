@@ -111,17 +111,17 @@ export function RepeatNextYear({ event, extras, onClose, onCreate }: RepeatNextY
         onClick={(e) => e.stopPropagation()}
         className="ink-box flex max-h-[92dvh] w-full max-w-lg animate-sheet-up flex-col overflow-hidden bg-paper-hi sm:animate-stamp-in"
       >
-        <div className="flex items-start justify-between gap-3 border-b-2 border-ink p-4">
+        <div className="flex items-start justify-between gap-3 border-b border-ink/10 p-4">
           <div className="min-w-0">
             <p className="eyebrow">Ripeti l’anno prossimo</p>
-            <h2 className="mt-1 truncate font-display text-lg leading-tight font-black text-ink">
+            <h2 className="mt-1 truncate font-display text-lg leading-tight font-extrabold text-ink">
               {event.title}
             </h2>
           </div>
           <button
             onClick={onClose}
             aria-label="Chiudi"
-            className="tap shrink-0 border-2 border-ink bg-paper-hi p-2.5 text-ink transition-colors hover:bg-vermiglio hover:text-paper-hi sm:p-1.5"
+            className="tap shrink-0 border border-ink/10 bg-paper-hi p-2.5 text-ink transition-colors hover:bg-vermiglio hover:text-paper-hi sm:p-1.5"
           >
             <X size={15} />
           </button>
@@ -141,15 +141,15 @@ export function RepeatNextYear({ event, extras, onClose, onCreate }: RepeatNextY
                     type="button"
                     onClick={() => pickMode(m.key)}
                     aria-pressed={on}
-                    className={`block w-full border-2 p-2.5 text-left transition-colors ${
-                      on ? 'border-ink bg-paper-2' : 'border-ink/25 hover:border-ink'
+                    className={`block w-full border p-2.5 text-left transition-colors ${
+                      on ? 'border-ink/10 bg-paper-2' : 'border-ink/25 hover:border-ink'
                     }`}
                   >
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className="text-[0.68rem] font-bold tracking-[0.08em] uppercase text-ink">
+                      <span className="text-[0.68rem] font-bold tracking-[0.04em] uppercase text-ink">
                         {m.label}
                       </span>
-                      <span className="shrink-0 font-display text-sm font-black whitespace-nowrap text-vermiglio">
+                      <span className="shrink-0 font-display text-sm font-extrabold whitespace-nowrap text-vermiglio">
                         {rangeLabel(preview.startDate, preview.endDate)}
                       </span>
                     </span>
@@ -167,7 +167,7 @@ export function RepeatNextYear({ event, extras, onClose, onCreate }: RepeatNextY
                 type="date"
                 value={draft.startDate}
                 onChange={(e) => setDate('startDate', e.target.value)}
-                className="w-full border-2 border-ink bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
+                className="w-full border border-ink/10 bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
               />
             </label>
             <label className="block">
@@ -177,12 +177,12 @@ export function RepeatNextYear({ event, extras, onClose, onCreate }: RepeatNextY
                 min={draft.startDate}
                 value={draft.endDate}
                 onChange={(e) => setDate('endDate', e.target.value)}
-                className="w-full border-2 border-ink bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
+                className="w-full border border-ink/10 bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
               />
             </label>
           </div>
 
-          <p className="border-2 border-ink/25 bg-paper-2 p-2.5 text-[0.65rem] leading-relaxed text-ink-soft">
+          <p className="border border-ink/25 bg-paper-2 p-2.5 text-[0.65rem] leading-relaxed text-ink-soft">
             Titolo, luogo, descrizione e orari restano quelli di quest’anno, e si correggono dopo con
             «Date e testi». L’evento vecchio non viene toccato.
           </p>
@@ -238,19 +238,19 @@ export function RepeatNextYear({ event, extras, onClose, onCreate }: RepeatNextY
           </div>
 
           {error && (
-            <p className="flex items-start gap-1.5 border-2 border-vermiglio bg-vermiglio/10 p-2.5 text-[0.7rem] font-semibold text-ink">
+            <p className="flex items-start gap-1.5 border border-vermiglio/40 bg-vermiglio/10 p-2.5 text-[0.7rem] font-semibold text-ink">
               <AlertTriangle size={13} className="mt-0.5 shrink-0 text-vermiglio" />
               {error}
             </p>
           )}
         </div>
 
-        <div className="border-t-2 border-ink p-3">
+        <div className="border-t border-ink/10 p-3">
           <button
             type="button"
             onClick={handleCreate}
             disabled={busy || backwards}
-            className="stamp-btn tap flex w-full items-center justify-center gap-2 bg-vermiglio px-4 py-3 text-[0.68rem] font-bold tracking-[0.12em] uppercase text-paper-hi disabled:opacity-40 sm:py-2.5"
+            className="stamp-btn tap flex w-full items-center justify-center gap-2 bg-vermiglio px-4 py-3 text-[0.68rem] font-bold tracking-[0.04em] uppercase text-paper-hi disabled:opacity-40 sm:py-2.5"
           >
             <CalendarSync size={14} />
             {busy ? 'Creo…' : `Crea per ${rangeLabel(draft.startDate, draft.endDate)}`}

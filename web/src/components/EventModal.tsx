@@ -233,7 +233,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-ink/70 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+        className="fixed inset-0 z-50 flex items-end justify-center bg-ink/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
         onClick={onClose}
       >
         <div
@@ -246,27 +246,27 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
              `vh` misura uno schermo che non c'è e il fondo resta tagliato.
              `overscroll-contain` tiene lo scorrimento dentro la scheda invece
              di trascinarsi dietro la pagina. */
-          className="ink-box relative max-h-[92dvh] w-full max-w-lg animate-sheet-up overflow-y-auto overscroll-contain rounded-none outline-none sm:max-h-[92vh] sm:animate-stamp-in"
+          className="ink-box relative max-h-[92dvh] w-full max-w-lg animate-sheet-up overflow-y-auto overscroll-contain rounded-b-none rounded-t-[24px] outline-none sm:max-h-[92vh] sm:animate-stamp-in sm:rounded-[24px]"
           onClick={(e) => e.stopPropagation()}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
           {/* Maniglia del cassetto: dice che il foglio si tira giù. */}
           <span
-            className="pointer-events-none absolute left-1/2 top-2 z-20 h-1 w-10 -translate-x-1/2 rounded-full bg-paper-hi/85 shadow-[0_0_0_1px_rgba(23,19,16,0.4)] sm:hidden"
+            className="pointer-events-none absolute left-1/2 top-2 z-20 h-1 w-10 -translate-x-1/2 rounded-full bg-paper-hi/85 shadow sm:hidden"
             aria-hidden
           />
 
           <button
             onClick={onClose}
-            className="tap absolute right-3 top-3 z-10 border-2 border-ink bg-paper-hi p-2.5 text-ink shadow-[2px_2px_0_var(--color-ink)] transition-transform hover:translate-x-[1px] hover:translate-y-[1px] sm:p-1.5"
+            className="tap absolute right-3 top-3 z-10 rounded-full border border-ink/10 bg-paper-hi/95 p-2.5 text-ink shadow-[0_8px_20px_-10px_rgba(15,40,38,0.5)] transition hover:scale-105 sm:p-2"
             aria-label="Chiudi"
           >
             <X size={16} />
           </button>
 
           {/* ------------------------------------------------- locandine -- */}
-          <div className="relative flex h-52 items-center justify-center overflow-hidden border-b-2 border-ink bg-paper-2 sm:h-60">
+          <div className="relative flex h-60 items-center justify-center overflow-hidden bg-paper-2 sm:h-72">
             {mediaLoading ? (
               <div className="h-full w-full animate-pulse bg-paper-3" />
             ) : current ? (
@@ -290,7 +290,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                   className="relative h-full w-full object-contain"
                 />
                 <span className="absolute inset-0 flex items-end justify-end p-3 transition-colors group-hover:bg-ink/20">
-                  <span className="flex items-center gap-1.5 border-2 border-ink bg-paper-hi px-2.5 py-1 text-[0.6rem] font-bold tracking-[0.12em] uppercase text-ink shadow-[2px_2px_0_var(--color-ink)]">
+                  <span className="flex items-center gap-1.5 rounded-full bg-paper-hi/95 px-3 py-1.5 text-[0.72rem] font-bold text-ink shadow-[0_8px_20px_-10px_rgba(15,40,38,0.5)]">
                     <Expand size={12} />
                     {images.length > 1 ? `${index + 1} di ${images.length}` : 'Ingrandisci'}
                   </span>
@@ -298,12 +298,12 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
               </button>
             ) : (
               /* Senza locandina: data cubitale, come un manifesto solo testo. */
-              <div className="halftone absolute inset-0" aria-hidden />
+              <div className="halftone absolute inset-0 scale-150" aria-hidden />
             )}
 
             {!current && !mediaLoading && (
               <div className="relative text-center">
-                <div className="flex items-baseline justify-center gap-2 font-display text-6xl leading-none font-black text-ink sm:text-7xl">
+                <div className="flex items-baseline justify-center gap-2 font-display text-6xl leading-none font-extrabold text-ink sm:text-7xl">
                   {start.getDate()}
                   {multiDay && (
                     <>
@@ -312,7 +312,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                     </>
                   )}
                 </div>
-                <div className="mt-2 text-[0.65rem] font-bold tracking-[0.3em] uppercase text-ink-soft">
+                <div className="mt-2 text-[0.8rem] font-bold capitalize text-ink-soft">
                   {start.getMonth() === end.getMonth()
                     ? start.toLocaleDateString('it-IT', { month: 'long' })
                     : `${start.toLocaleDateString('it-IT', { month: 'short' })} – ${end.toLocaleDateString('it-IT', { month: 'short' })}`}
@@ -322,7 +322,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
 
             {/* Timbro di categoria, applicato storto. */}
             <span
-              className="absolute left-3 top-3 -rotate-[4deg] border-2 border-ink px-2.5 py-0.5 text-[0.6rem] font-bold tracking-[0.16em] uppercase text-paper-hi shadow-[2px_2px_0_var(--color-ink)]"
+              className="absolute left-3 top-3 rounded-full px-3 py-1 text-[0.72rem] font-bold tracking-[0.04em] uppercase text-white shadow-[0_8px_20px_-10px_rgba(15,40,38,0.55)]"
               style={{ backgroundColor: category.color }}
             >
               {category.label}
@@ -331,7 +331,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
 
           {/* Provini in fila, come una striscia di pellicola. */}
           {images.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto border-b-2 border-ink bg-paper-2 p-2">
+            <div className="flex gap-2 overflow-x-auto bg-paper p-2.5">
               {images.map((src, i) => (
                 <button
                   key={i}
@@ -339,9 +339,9 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                   onClick={() => setIndex(i)}
                   aria-label={`Foto ${i + 1}`}
                   aria-current={i === index}
-                  className={`h-12 w-12 shrink-0 overflow-hidden border-2 transition-transform ${
+                  className={`h-12 w-12 shrink-0 overflow-hidden rounded-xl border-2 transition ${
                     i === index
-                      ? 'border-vermiglio shadow-[2px_2px_0_var(--color-ink)]'
+                      ? 'border-vermiglio shadow-[0_6px_18px_-10px_rgba(15,40,38,0.35)]'
                       : 'border-ink/40 opacity-70 hover:opacity-100'
                   }`}
                 >
@@ -355,7 +355,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
           <div className="space-y-4 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 sm:pb-6">
             <div>
               <h2
-                className={`font-display text-2xl leading-tight font-black text-ink sm:text-3xl ${
+                className={`font-display text-[1.65rem] leading-tight font-extrabold text-ink sm:text-3xl ${
                   cancelled ? 'line-through decoration-vermiglio decoration-2' : ''
                 }`}
               >
@@ -367,7 +367,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {status !== 'confermato' && (
                     <span
-                      className={`flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 text-[0.6rem] font-bold tracking-[0.14em] uppercase ${
+                      className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.68rem] font-bold tracking-[0.04em] uppercase ${
                         cancelled ? 'bg-ink text-paper-hi' : 'bg-paper-3 text-ink'
                       }`}
                     >
@@ -376,13 +376,13 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                     </span>
                   )}
                   {ongoing && (
-                    <span className="flex items-center gap-1.5 border-2 border-ink bg-vermiglio px-2 py-0.5 text-[0.6rem] font-bold tracking-[0.14em] uppercase text-paper-hi">
+                    <span className="flex items-center gap-1.5 rounded-full bg-vermiglio px-2.5 py-1 text-[0.68rem] font-bold tracking-[0.04em] uppercase text-white">
                       <span className="h-1.5 w-1.5 rounded-full bg-paper-hi" aria-hidden />
                       In corso
                     </span>
                   )}
                   {multiDay && (
-                    <span className="flex items-center gap-1.5 border-2 border-ink bg-paper-2 px-2 py-0.5 text-[0.6rem] font-bold tracking-[0.14em] uppercase text-ink">
+                    <span className="flex items-center gap-1.5 rounded-full bg-paper-2 px-2.5 py-1 text-[0.68rem] font-bold tracking-[0.04em] uppercase text-ink">
                       <CalendarRange size={11} />
                       {formatDuration(event)}
                     </span>
@@ -411,7 +411,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
             {/* Linea di strappo del biglietto. */}
             <div className="flex items-center gap-2 py-1 text-ink-faint">
               <Scissors size={13} className="shrink-0 -scale-x-100" />
-              <span className="h-px flex-1 border-t-2 border-dashed border-ink/30" />
+              <span className="h-px flex-1 bg-ink/10" />
             </div>
 
             {event.description && (
@@ -436,7 +436,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                     return (
                       <li
                         key={row.date}
-                        className={`flex gap-3 py-2 ${oggi ? '-mx-2 border-l-4 border-vermiglio bg-senape/15 px-2' : ''}`}
+                        className={`flex gap-3 py-2 ${oggi ? '-mx-2 rounded-xl bg-vermiglio/10 px-2' : ''}`}
                       >
                         <span
                           className={`w-[5.5rem] shrink-0 text-[0.62rem] leading-relaxed font-bold tracking-wide uppercase ${
@@ -444,7 +444,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                           }`}
                         >
                           {dayLabel(row.date)}
-                          {oggi && <span className="block text-[0.55rem] tracking-[0.14em]">oggi</span>}
+                          {oggi && <span className="block text-[0.55rem] tracking-[0.04em]">oggi</span>}
                         </span>
                         <span
                           className={`min-w-0 flex-1 text-sm leading-relaxed whitespace-pre-line ${
@@ -463,7 +463,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
             {/* Nota dell'organizzatore: quel che Google Calendar non sa dire —
                 menù, prezzi, dove si parcheggia, che si fa se piove. */}
             {media?.note && (
-              <div className="border-l-4 border-vermiglio bg-paper-2 py-2.5 pr-3 pl-3">
+              <div className="rounded-2xl bg-paper py-3 pr-4 pl-4">
                 <p className="eyebrow flex items-center gap-1.5">
                   <Megaphone size={11} />
                   Dall'organizzatore
@@ -484,7 +484,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                         href={link.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center gap-1.5 border-2 border-ink bg-paper-2 px-2.5 py-1 text-[0.65rem] font-bold tracking-[0.08em] uppercase text-ink transition-colors hover:bg-ink hover:text-paper-hi"
+                        className="flex items-center gap-1.5 rounded-full border border-ink/10 bg-paper px-3 py-1.5 text-[0.8rem] font-bold text-ink transition hover:bg-ink hover:text-white"
                       >
                         <Icon size={13} />
                         {link.label}
@@ -503,7 +503,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                 href={googleCalendarAddUrl(event)}
                 target="_blank"
                 rel="noreferrer"
-                className="stamp-btn flex items-center justify-center gap-2 bg-vermiglio px-4 py-3 text-[0.68rem] font-bold tracking-[0.12em] uppercase text-paper-hi sm:justify-start sm:py-2"
+                className="stamp-btn flex items-center justify-center gap-2 border-vermiglio bg-vermiglio px-5 py-3 text-[0.9rem] font-bold text-white sm:justify-start sm:py-2.5"
               >
                 <CalendarPlus size={15} />
                 Segna in agenda
@@ -516,7 +516,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                 <button
                   type="button"
                   onClick={() => downloadIcs([event], event.title, icsFileName(event.title))}
-                  className="stamp-btn flex items-center justify-center gap-2 bg-paper-hi px-4 py-3 text-[0.68rem] font-bold tracking-[0.12em] uppercase text-ink sm:justify-start sm:py-2"
+                  className="stamp-btn flex items-center justify-center gap-2 bg-paper-hi px-5 py-3 text-[0.9rem] font-bold text-ink sm:justify-start sm:py-2.5"
                 >
                   <CalendarArrowDown size={15} />
                   Scarica .ics
@@ -524,7 +524,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                 <button
                   type="button"
                   onClick={share}
-                  className="stamp-btn flex items-center justify-center gap-2 bg-paper-hi px-4 py-3 text-[0.68rem] font-bold tracking-[0.12em] uppercase text-ink sm:justify-start sm:py-2"
+                  className="stamp-btn flex items-center justify-center gap-2 bg-paper-hi px-5 py-3 text-[0.9rem] font-bold text-ink sm:justify-start sm:py-2.5"
                 >
                   {shared ? <Check size={15} className="text-oliva" /> : <Share2 size={15} />}
                   {shared ? 'Copiato' : 'Condividi'}
@@ -534,7 +534,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                 href={event.htmlLink}
                 target="_blank"
                 rel="noreferrer"
-                className="stamp-btn flex items-center justify-center gap-2 bg-paper-hi px-4 py-3 text-[0.68rem] font-bold tracking-[0.12em] uppercase text-ink sm:justify-start sm:py-2"
+                className="stamp-btn flex items-center justify-center gap-2 bg-paper-hi px-5 py-3 text-[0.9rem] font-bold text-ink sm:justify-start sm:py-2.5"
               >
                 <ExternalLink size={15} />
                 Su Google
@@ -544,24 +544,24 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
             {/* Sfogliare il cartellone senza uscire dalla scheda. Non sulle
                 frecce della tastiera: lì ci scorrono già le locandine. */}
             {position && position.total > 1 && (
-              <div className="mt-1 flex items-stretch border-2 border-ink bg-paper-2">
+              <div className="mt-1 flex items-stretch overflow-hidden rounded-full border border-ink/10 bg-paper">
                 <button
                   type="button"
                   onClick={() => onPrev?.()}
                   disabled={!onPrev}
-                  className="flex flex-1 items-center justify-center gap-2 py-3.5 text-[0.62rem] font-bold tracking-[0.12em] uppercase text-ink transition-colors hover:bg-paper-3 disabled:text-ink-faint disabled:hover:bg-transparent"
+                  className="flex flex-1 items-center justify-center gap-2 py-3.5 text-[0.82rem] font-bold text-ink transition hover:bg-paper-2 disabled:text-ink-faint disabled:hover:bg-transparent"
                 >
                   <ArrowLeft size={14} />
                   Prima
                 </button>
-                <span className="flex shrink-0 items-center border-x-2 border-ink px-3 text-[0.62rem] font-bold tracking-[0.12em] uppercase text-ink-soft">
+                <span className="flex shrink-0 items-center border-x border-ink/10 px-3 text-[0.72rem] font-bold tracking-[0.04em] uppercase text-ink-soft">
                   {position.index + 1} di {position.total}
                 </span>
                 <button
                   type="button"
                   onClick={() => onNext?.()}
                   disabled={!onNext}
-                  className="flex flex-1 items-center justify-center gap-2 py-3.5 text-[0.62rem] font-bold tracking-[0.12em] uppercase text-ink transition-colors hover:bg-paper-3 disabled:text-ink-faint disabled:hover:bg-transparent"
+                  className="flex flex-1 items-center justify-center gap-2 py-3.5 text-[0.82rem] font-bold text-ink transition hover:bg-paper-2 disabled:text-ink-faint disabled:hover:bg-transparent"
                 >
                   Dopo
                   <ArrowRight size={14} />
@@ -582,7 +582,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
         >
           <button
             onClick={() => setZoomed(false)}
-            className="tap absolute right-4 top-4 border-2 border-paper-hi bg-transparent p-2.5 text-paper-hi transition-colors hover:bg-paper-hi hover:text-ink"
+            className="tap absolute right-4 top-4 rounded-full border border-paper-hi/60 bg-transparent p-2.5 text-paper-hi transition hover:bg-paper-hi hover:text-ink"
             aria-label="Chiudi ingrandimento"
           >
             <X size={20} />
@@ -595,7 +595,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                   e.stopPropagation()
                   step(-1)
                 }}
-                className="tap absolute left-2 top-1/2 -translate-y-1/2 border-2 border-paper-hi p-2.5 text-paper-hi transition-colors hover:bg-paper-hi hover:text-ink sm:left-6"
+                className="tap absolute left-2 top-1/2 -translate-y-1/2 rounded-full border border-paper-hi/60 p-2.5 text-paper-hi transition hover:bg-paper-hi hover:text-ink sm:left-6"
                 aria-label="Foto precedente"
               >
                 <ChevronLeft size={22} />
@@ -605,7 +605,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                   e.stopPropagation()
                   step(1)
                 }}
-                className="tap absolute right-2 top-1/2 -translate-y-1/2 border-2 border-paper-hi p-2.5 text-paper-hi transition-colors hover:bg-paper-hi hover:text-ink sm:right-6"
+                className="tap absolute right-2 top-1/2 -translate-y-1/2 rounded-full border border-paper-hi/60 p-2.5 text-paper-hi transition hover:bg-paper-hi hover:text-ink sm:right-6"
                 aria-label="Foto successiva"
               >
                 <ChevronRight size={22} />
@@ -618,9 +618,9 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
               src={current}
               alt={`Locandina di ${event.title}`}
               onClick={(e) => e.stopPropagation()}
-              className="max-h-[72dvh] max-w-full cursor-zoom-out border-2 border-paper-hi object-contain shadow-[8px_8px_0_rgba(251,246,234,0.25)] sm:max-h-[78vh]"
+              className="max-h-[72dvh] max-w-full cursor-zoom-out rounded-2xl object-contain shadow-2xl sm:max-h-[78vh]"
             />
-            <figcaption className="text-center text-[0.65rem] font-bold tracking-[0.2em] uppercase text-paper-hi/70">
+            <figcaption className="text-center text-[0.8rem] font-semibold text-paper-hi/80">
               {event.title}
               {images.length > 1 && ` · ${index + 1} di ${images.length}`}
             </figcaption>

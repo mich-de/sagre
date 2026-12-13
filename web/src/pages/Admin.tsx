@@ -116,7 +116,7 @@ function LoginForm({ onLogin }: { onLogin: (email: string, password: string) => 
   return (
     <div className="ink-box mx-auto mt-12 max-w-sm animate-ink-rise p-6">
       <p className="eyebrow">Ufficio manifesti</p>
-      <h1 className="mt-2 font-display text-3xl leading-none font-black text-ink">Accesso</h1>
+      <h1 className="mt-2 font-display text-3xl leading-none font-extrabold text-ink">Accesso</h1>
       <div className="rule-double my-5" />
       <p className="mb-5 text-sm text-ink-soft">
         Solo l'organizzatore può affiggere le locandine sul cartellone.
@@ -132,7 +132,7 @@ function LoginForm({ onLogin }: { onLogin: (email: string, password: string) => 
             onChange={(e) => setEmail(e.target.value)}
             /* 16px sul telefono: sotto quella misura iOS ingrandisce la pagina
                al primo tocco sul campo e non la rimette più a posto. */
-            className="w-full border-2 border-ink bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio focus:ring-offset-2 focus:ring-offset-paper-hi sm:py-2 sm:text-sm"
+            className="w-full border border-ink/10 bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio focus:ring-offset-2 focus:ring-offset-paper-hi sm:py-2 sm:text-sm"
           />
         </Field>
         <Field label="Password">
@@ -142,12 +142,12 @@ function LoginForm({ onLogin }: { onLogin: (email: string, password: string) => 
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full border-2 border-ink bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio focus:ring-offset-2 focus:ring-offset-paper-hi sm:py-2 sm:text-sm"
+            className="w-full border border-ink/10 bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio focus:ring-offset-2 focus:ring-offset-paper-hi sm:py-2 sm:text-sm"
           />
         </Field>
 
         {error && (
-          <div className="flex items-center gap-2 border-2 border-vermiglio bg-vermiglio/10 p-2.5 text-xs font-medium text-ink">
+          <div className="flex items-center gap-2 border border-vermiglio/40 bg-vermiglio/10 p-2.5 text-xs font-medium text-ink">
             <AlertTriangle size={14} className="shrink-0 text-vermiglio" />
             {error}
           </div>
@@ -156,7 +156,7 @@ function LoginForm({ onLogin }: { onLogin: (email: string, password: string) => 
         <button
           type="submit"
           disabled={submitting}
-          className="stamp-btn tap flex w-full items-center justify-center gap-2 bg-vermiglio px-4 py-3 text-[0.7rem] font-bold tracking-[0.14em] uppercase text-paper-hi sm:py-2.5"
+          className="stamp-btn tap flex w-full items-center justify-center gap-2 bg-vermiglio px-4 py-3 text-[0.7rem] font-bold tracking-[0.04em] uppercase text-paper-hi sm:py-2.5"
         >
           <LogIn size={15} />
           {submitting ? 'Accesso…' : 'Entra'}
@@ -374,14 +374,14 @@ function PosterManager({ userEmail, onLogout }: { userEmail: string; onLogout: (
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">Ufficio manifesti</p>
-          <h1 className="mt-1 font-display text-3xl leading-none font-black text-ink sm:text-4xl">
+          <h1 className="mt-1 font-display text-3xl leading-none font-extrabold text-ink sm:text-4xl">
             Locandine
           </h1>
           <p className="mt-2 text-xs text-ink-soft">{userEmail}</p>
         </div>
         <button
           onClick={onLogout}
-          className="stamp-btn tap tap-grow flex items-center gap-2 bg-paper-hi px-3 py-2 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-ink sm:py-1.5"
+          className="stamp-btn tap tap-grow flex items-center gap-2 bg-paper-hi px-3 py-2 text-[0.65rem] font-bold tracking-[0.04em] uppercase text-ink sm:py-1.5"
         >
           <LogOut size={13} />
           Esci
@@ -418,7 +418,7 @@ function PosterManager({ userEmail, onLogout }: { userEmail: string; onLogout: (
       {stats.legacy > 0 && <RepairBanner count={stats.legacy} userEmail={userEmail} onDone={reloadExtras} />}
 
       {error && (
-        <div className="mb-5 flex items-start gap-2.5 border-2 border-vermiglio bg-vermiglio/10 p-4 text-sm text-ink">
+        <div className="mb-5 flex items-start gap-2.5 border border-vermiglio/40 bg-vermiglio/10 p-4 text-sm text-ink">
           <AlertTriangle size={18} className="mt-0.5 shrink-0 text-vermiglio" />
           <span>{error}</span>
         </div>
@@ -440,7 +440,7 @@ function PosterManager({ userEmail, onLogout }: { userEmail: string; onLogout: (
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cerca evento…"
-              className="w-full border-2 border-ink bg-paper-hi py-2 pr-2 pl-8 text-base text-ink outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-vermiglio sm:py-1.5 sm:text-xs"
+              className="w-full border border-ink/10 bg-paper-hi py-2 pr-2 pl-8 text-base text-ink outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-vermiglio sm:py-1.5 sm:text-xs"
             />
           </div>
 
@@ -451,7 +451,7 @@ function PosterManager({ userEmail, onLogout }: { userEmail: string; onLogout: (
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value as AdminSort)}
-                className="w-full appearance-none border-2 border-ink bg-paper-hi py-2 pr-2 pl-7 text-base font-semibold text-ink outline-none focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.68rem]"
+                className="w-full appearance-none border border-ink/10 bg-paper-hi py-2 pr-2 pl-7 text-base font-semibold text-ink outline-none focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.68rem]"
               >
                 {SORTS.map((s) => (
                   <option key={s.key} value={s.key}>
@@ -468,7 +468,7 @@ function PosterManager({ userEmail, onLogout }: { userEmail: string; onLogout: (
                 <select
                   value={place}
                   onChange={(e) => setPlace(e.target.value)}
-                  className="w-full appearance-none border-2 border-ink bg-paper-hi py-2 pr-2 pl-7 text-base font-semibold text-ink outline-none focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.68rem]"
+                  className="w-full appearance-none border border-ink/10 bg-paper-hi py-2 pr-2 pl-7 text-base font-semibold text-ink outline-none focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.68rem]"
                 >
                   <option value="">Tutti i paesi</option>
                   {places.map((p) => (
@@ -486,10 +486,10 @@ function PosterManager({ userEmail, onLogout }: { userEmail: string; onLogout: (
               <button
                 key={f.key}
                 onClick={() => setFilter(f.key)}
-                className={`tap-grow flex items-center border px-2.5 py-1.5 text-[0.6rem] font-bold tracking-[0.1em] uppercase transition-colors sm:px-1.5 sm:py-0.5 sm:text-[0.55rem] ${
+                className={`tap-grow flex items-center border px-2.5 py-1.5 text-[0.6rem] font-bold tracking-[0.04em] uppercase transition-colors sm:px-1.5 sm:py-0.5 sm:text-[0.55rem] ${
                   filter === f.key
-                    ? 'border-ink bg-ink text-paper-hi'
-                    : 'border-ink/25 text-ink-soft hover:border-ink hover:text-ink'
+                    ? 'border-ink/10 bg-ink text-paper-hi'
+                    : 'border-ink/25 text-ink-soft hover:border-ink/10 hover:text-ink'
                 }`}
               >
                 {f.label}
@@ -502,8 +502,8 @@ function PosterManager({ userEmail, onLogout }: { userEmail: string; onLogout: (
             <button
               onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}
               aria-pressed={selectMode}
-              className={`tap-grow flex items-center gap-1.5 border-2 px-2.5 py-1.5 text-[0.6rem] font-bold tracking-[0.1em] uppercase transition-colors ${
-                selectMode ? 'border-ink bg-ink text-paper-hi' : 'border-ink/25 text-ink-soft hover:border-ink hover:text-ink'
+              className={`tap-grow flex items-center gap-1.5 border px-2.5 py-1.5 text-[0.6rem] font-bold tracking-[0.04em] uppercase transition-colors ${
+                selectMode ? 'border-ink/10 bg-ink text-paper-hi' : 'border-ink/25 text-ink-soft hover:border-ink/10 hover:text-ink'
               }`}
             >
               <ListChecks size={12} />
@@ -512,7 +512,7 @@ function PosterManager({ userEmail, onLogout }: { userEmail: string; onLogout: (
             {selectMode && (
               <button
                 onClick={() => setPicked(allPicked ? [] : filtered.map((e) => e.id))}
-                className="tap-grow flex items-center border-2 border-ink/25 px-2.5 py-1.5 text-[0.6rem] font-bold tracking-[0.1em] uppercase text-ink-soft transition-colors hover:border-ink hover:text-ink"
+                className="tap-grow flex items-center border border-ink/25 px-2.5 py-1.5 text-[0.6rem] font-bold tracking-[0.04em] uppercase text-ink-soft transition-colors hover:border-ink/10 hover:text-ink"
               >
                 {allPicked ? 'Nessuno' : `Tutti (${filtered.length})`}
               </button>
@@ -665,7 +665,7 @@ function GoogleLinkBar({
   if (!google.available) return null
 
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-2 border-2 border-ink bg-paper-2 p-3">
+    <div className="mb-5 flex flex-wrap items-center gap-2 border border-ink/10 bg-paper-2 p-3">
       <CalendarCog size={18} className="shrink-0 text-ink" />
       <p className="min-w-44 flex-1 text-xs leading-relaxed text-ink-soft">
         {google.linked ? (
@@ -685,14 +685,14 @@ function GoogleLinkBar({
         <>
           <button
             onClick={onNew}
-            className="stamp-btn tap tap-grow flex items-center gap-1.5 bg-vermiglio px-3 py-2 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-paper-hi sm:py-1.5"
+            className="stamp-btn tap tap-grow flex items-center gap-1.5 bg-vermiglio px-3 py-2 text-[0.65rem] font-bold tracking-[0.04em] uppercase text-paper-hi sm:py-1.5"
           >
             <CalendarPlus size={13} />
             Nuovo evento
           </button>
           <button
             onClick={onBulkAdd}
-            className="stamp-btn tap tap-grow flex items-center gap-1.5 bg-paper-hi px-3 py-2 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-ink sm:py-1.5"
+            className="stamp-btn tap tap-grow flex items-center gap-1.5 bg-paper-hi px-3 py-2 text-[0.65rem] font-bold tracking-[0.04em] uppercase text-ink sm:py-1.5"
           >
             <ClipboardList size={13} />
             Tante insieme
@@ -700,7 +700,7 @@ function GoogleLinkBar({
           <button
             onClick={google.unlink}
             aria-label="Scollega l'account Google"
-            className="stamp-btn tap tap-grow flex items-center gap-1.5 bg-paper-hi px-3 py-2 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-ink sm:py-1.5"
+            className="stamp-btn tap tap-grow flex items-center gap-1.5 bg-paper-hi px-3 py-2 text-[0.65rem] font-bold tracking-[0.04em] uppercase text-ink sm:py-1.5"
           >
             <Unlink size={13} />
             Scollega
@@ -710,7 +710,7 @@ function GoogleLinkBar({
         <button
           onClick={() => void google.link()}
           disabled={google.busy}
-          className="stamp-btn tap tap-grow flex items-center gap-1.5 bg-ink px-3 py-2 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-paper-hi disabled:opacity-50 sm:py-1.5"
+          className="stamp-btn tap tap-grow flex items-center gap-1.5 bg-ink px-3 py-2 text-[0.65rem] font-bold tracking-[0.04em] uppercase text-paper-hi disabled:opacity-50 sm:py-1.5"
         >
           <Link2 size={13} />
           {google.busy ? 'Aspetto Google…' : 'Collega Google'}
@@ -741,7 +741,7 @@ function Metric({
   return (
     <div className={`ink-box-sm px-3 py-2 ${alert ? 'border-vermiglio' : ''}`}>
       <dt className="eyebrow">{label}</dt>
-      <dd className="mt-0.5 font-display text-2xl leading-none font-black text-ink">{value}</dd>
+      <dd className="mt-0.5 font-display text-2xl leading-none font-extrabold text-ink">{value}</dd>
       {hint && <p className="mt-1 text-[0.6rem] text-ink-faint">{hint}</p>}
     </div>
   )
@@ -780,7 +780,7 @@ function RepairBanner({
   }
 
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-3 border-2 border-ink bg-senape/12 p-4">
+    <div className="mb-5 flex flex-wrap items-center gap-3 border border-ink/10 bg-senape/12 p-4">
       <Wrench size={18} className="shrink-0 text-ink" />
       <p className="min-w-48 flex-1 text-sm text-ink">
         <strong className="font-semibold">
@@ -800,7 +800,7 @@ function RepairBanner({
       <button
         onClick={handleRepair}
         disabled={busy}
-        className="stamp-btn tap tap-grow flex w-full items-center justify-center gap-2 bg-ink px-3 py-2.5 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-paper-hi disabled:opacity-50 sm:w-auto sm:py-1.5"
+        className="stamp-btn tap tap-grow flex w-full items-center justify-center gap-2 bg-ink px-3 py-2.5 text-[0.65rem] font-bold tracking-[0.04em] uppercase text-paper-hi disabled:opacity-50 sm:w-auto sm:py-1.5"
       >
         <Wrench size={13} />
         {busy ? `${progress.done}/${progress.total || count}…` : 'Sistema tutte'}
@@ -1081,7 +1081,7 @@ function EventEditor({
         </NavBtn>
         <button
           onClick={onPreview}
-          className="stamp-btn tap-grow flex items-center gap-1.5 bg-paper-hi px-2.5 py-2 text-[0.6rem] font-bold tracking-[0.1em] uppercase text-ink sm:py-1.5"
+          className="stamp-btn tap-grow flex items-center gap-1.5 bg-paper-hi px-2.5 py-2 text-[0.6rem] font-bold tracking-[0.04em] uppercase text-ink sm:py-1.5"
         >
           <Eye size={13} />
           Anteprima
@@ -1089,7 +1089,7 @@ function EventEditor({
         {onEdit && (
           <button
             onClick={onEdit}
-            className="stamp-btn tap-grow flex items-center gap-1.5 bg-paper-hi px-2.5 py-2 text-[0.6rem] font-bold tracking-[0.1em] uppercase text-ink sm:py-1.5"
+            className="stamp-btn tap-grow flex items-center gap-1.5 bg-paper-hi px-2.5 py-2 text-[0.6rem] font-bold tracking-[0.04em] uppercase text-ink sm:py-1.5"
           >
             <Pencil size={13} />
             Date e testi
@@ -1098,7 +1098,7 @@ function EventEditor({
         <button
           onClick={() => setCopyOpen(true)}
           disabled={busy || loading}
-          className="stamp-btn tap-grow flex items-center gap-1.5 bg-paper-hi px-2.5 py-2 text-[0.6rem] font-bold tracking-[0.1em] uppercase text-ink disabled:opacity-50 sm:py-1.5"
+          className="stamp-btn tap-grow flex items-center gap-1.5 bg-paper-hi px-2.5 py-2 text-[0.6rem] font-bold tracking-[0.04em] uppercase text-ink disabled:opacity-50 sm:py-1.5"
         >
           <Copy size={13} />
           Copia da…
@@ -1107,7 +1107,7 @@ function EventEditor({
           <button
             onClick={() => setRepeatOpen(true)}
             disabled={busy || loading}
-            className="stamp-btn tap-grow flex items-center gap-1.5 bg-paper-hi px-2.5 py-2 text-[0.6rem] font-bold tracking-[0.1em] uppercase text-ink disabled:opacity-50 sm:py-1.5"
+            className="stamp-btn tap-grow flex items-center gap-1.5 bg-paper-hi px-2.5 py-2 text-[0.6rem] font-bold tracking-[0.04em] uppercase text-ink disabled:opacity-50 sm:py-1.5"
           >
             <CalendarSync size={13} />
             Ripeti l’anno prossimo
@@ -1115,7 +1115,7 @@ function EventEditor({
         )}
         <button
           onClick={onBackToList}
-          className="tap-grow ml-auto flex items-center gap-1 px-2 py-2 text-[0.6rem] font-bold tracking-[0.1em] uppercase text-ink-soft hover:text-ink sm:hidden"
+          className="tap-grow ml-auto flex items-center gap-1 px-2 py-2 text-[0.6rem] font-bold tracking-[0.04em] uppercase text-ink-soft hover:text-ink sm:hidden"
         >
           <ChevronLeft size={12} />
           Elenco
@@ -1123,7 +1123,7 @@ function EventEditor({
       </div>
 
       <p className="eyebrow">{shortRange(event)}</p>
-      <h2 className="mt-1 font-display text-xl leading-tight font-black text-ink">{event.title}</h2>
+      <h2 className="mt-1 font-display text-xl leading-tight font-extrabold text-ink">{event.title}</h2>
 
       {/* ------------------------------------------------------ copertina -- */}
       <div
@@ -1133,7 +1133,7 @@ function EventEditor({
         }}
         onDragLeave={() => setDropping(false)}
         onDrop={dropFiles}
-        className={`relative mt-4 flex h-56 items-center justify-center overflow-hidden border-2 bg-paper-2 transition-colors ${
+        className={`relative mt-4 flex h-56 items-center justify-center overflow-hidden border bg-paper-2 transition-colors ${
           dropping ? 'border-vermiglio bg-vermiglio/10' : 'border-ink'
         }`}
       >
@@ -1149,12 +1149,12 @@ function EventEditor({
           </div>
         )}
         {cover && (
-          <span className="absolute top-2 left-2 border-2 border-ink bg-paper-hi px-2 py-0.5 text-[0.55rem] font-bold tracking-[0.14em] uppercase text-ink shadow-[2px_2px_0_var(--color-ink)]">
+          <span className="absolute top-2 left-2 border border-ink/10 bg-paper-hi px-2 py-0.5 text-[0.55rem] font-bold tracking-[0.04em] uppercase text-ink shadow-[0_6px_18px_-10px_rgba(15,40,38,0.35)]">
             Copertina
           </span>
         )}
         {dropping && (
-          <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-paper-hi/85 text-xs font-bold tracking-[0.14em] uppercase text-vermiglio">
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-paper-hi/85 text-xs font-bold tracking-[0.04em] uppercase text-vermiglio">
             Lascia qui le immagini
           </span>
         )}
@@ -1180,7 +1180,7 @@ function EventEditor({
                 dragFrom.current = null
                 if (from !== null) void handleMove(from, i)
               }}
-              className="group relative aspect-square overflow-hidden border-2 border-ink sm:cursor-grab sm:active:cursor-grabbing"
+              className="group relative aspect-square overflow-hidden border border-ink/10 sm:cursor-grab sm:active:cursor-grabbing"
             >
               <img src={photo.dataUrl} alt="" className="h-full w-full object-cover" draggable={false} />
               {i === 0 && (
@@ -1223,7 +1223,7 @@ function EventEditor({
       )}
 
       <div className="mt-4 flex flex-wrap gap-3">
-        <label className="stamp-btn tap flex flex-1 cursor-pointer items-center justify-center gap-2 bg-vermiglio px-4 py-3 text-[0.68rem] font-bold tracking-[0.12em] uppercase text-paper-hi sm:flex-none sm:justify-start sm:py-2">
+        <label className="stamp-btn tap flex flex-1 cursor-pointer items-center justify-center gap-2 bg-vermiglio px-4 py-3 text-[0.68rem] font-bold tracking-[0.04em] uppercase text-paper-hi sm:flex-none sm:justify-start sm:py-2">
           <Upload size={15} />
           {busy ? 'Attendere…' : media.photos.length > 0 ? 'Aggiungi foto' : 'Carica immagini'}
           <input
@@ -1243,7 +1243,7 @@ function EventEditor({
           <button
             onClick={handleDeleteAll}
             disabled={busy}
-            className="stamp-btn tap flex flex-1 items-center justify-center gap-2 bg-paper-hi px-4 py-3 text-[0.68rem] font-bold tracking-[0.12em] uppercase text-ink sm:flex-none sm:justify-start sm:py-2"
+            className="stamp-btn tap flex flex-1 items-center justify-center gap-2 bg-paper-hi px-4 py-3 text-[0.68rem] font-bold tracking-[0.04em] uppercase text-ink sm:flex-none sm:justify-start sm:py-2"
           >
             <Trash2 size={15} />
             Svuota galleria
@@ -1275,7 +1275,7 @@ function EventEditor({
               const status = e.target.value as EventStatus
               void patch({ status }, { status }, 'Stato aggiornato.')
             }}
-            className="w-full border-2 border-ink bg-paper-hi px-2.5 py-2.5 text-base font-semibold text-ink outline-none focus:ring-2 focus:ring-vermiglio sm:py-1.5 sm:text-xs"
+            className="w-full border border-ink/10 bg-paper-hi px-2.5 py-2.5 text-base font-semibold text-ink outline-none focus:ring-2 focus:ring-vermiglio sm:py-1.5 sm:text-xs"
           >
             <option value="confermato">Confermato</option>
             <option value="rinviato">Rinviato</option>
@@ -1291,7 +1291,7 @@ function EventEditor({
               const category = e.target.value || null
               void patch({ category }, { category }, 'Categoria aggiornata.')
             }}
-            className="w-full border-2 border-ink bg-paper-hi px-2.5 py-2.5 text-base font-semibold text-ink outline-none focus:ring-2 focus:ring-vermiglio sm:py-1.5 sm:text-xs"
+            className="w-full border border-ink/10 bg-paper-hi px-2.5 py-2.5 text-base font-semibold text-ink outline-none focus:ring-2 focus:ring-vermiglio sm:py-1.5 sm:text-xs"
           >
             <option value="">Automatica</option>
             {CATEGORIES.map((c) => (
@@ -1303,7 +1303,7 @@ function EventEditor({
         </Field>
       </div>
 
-      <label className="mt-3 flex cursor-pointer items-start gap-2.5 border-2 border-ink bg-paper-2 p-2.5">
+      <label className="mt-3 flex cursor-pointer items-start gap-2.5 border border-ink/10 bg-paper-2 p-2.5">
         <input
           type="checkbox"
           checked={media.featured}
@@ -1359,7 +1359,7 @@ function EventEditor({
 
       {message && (
         <div
-          className={`mt-4 flex items-center gap-2 border-2 p-2.5 text-xs font-semibold ${
+          className={`mt-4 flex items-center gap-2 border p-2.5 text-xs font-semibold ${
             message.kind === 'ok'
               ? 'border-oliva bg-oliva/10 text-ink'
               : 'border-vermiglio bg-vermiglio/10 text-ink'
@@ -1479,7 +1479,7 @@ function NoteEditor({
           disabled={busy}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Menù, prezzi, parcheggio, in caso di pioggia…"
-          className="w-full resize-y border-2 border-ink bg-paper-hi px-2.5 py-2 text-base leading-relaxed text-ink outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-vermiglio sm:text-xs"
+          className="w-full resize-y border border-ink/10 bg-paper-hi px-2.5 py-2 text-base leading-relaxed text-ink outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-vermiglio sm:text-xs"
         />
       </Field>
       <div className="mt-1.5 flex items-center justify-between gap-3">
@@ -1489,7 +1489,7 @@ function NoteEditor({
         <button
           onClick={() => onSave(note)}
           disabled={busy || !dirty}
-          className="stamp-btn tap tap-grow flex shrink-0 items-center gap-1.5 bg-ink px-3 py-2 text-[0.62rem] font-bold tracking-[0.12em] uppercase text-paper-hi sm:py-1.5"
+          className="stamp-btn tap tap-grow flex shrink-0 items-center gap-1.5 bg-ink px-3 py-2 text-[0.62rem] font-bold tracking-[0.04em] uppercase text-paper-hi sm:py-1.5"
         >
           <Save size={12} />
           {dirty ? 'Salva nota' : 'Salvata'}
@@ -1547,7 +1547,7 @@ function LinksEditor({
       {links.length > 0 && (
         <ul className="mt-3 space-y-1.5">
           {links.map((link) => (
-            <li key={link.url} className="flex items-center gap-2 border-2 border-ink bg-paper-2 px-2.5 py-1.5">
+            <li key={link.url} className="flex items-center gap-2 border border-ink/10 bg-paper-2 px-2.5 py-1.5">
               <Link2 size={13} className="shrink-0 text-ink-faint" />
               <span className="shrink-0 text-[0.68rem] font-bold tracking-wide uppercase text-ink">
                 {link.label}
@@ -1557,7 +1557,7 @@ function LinksEditor({
                 onClick={() => onSave(links.filter((l) => l.url !== link.url))}
                 disabled={busy}
                 aria-label={`Rimuovi ${link.label}`}
-                className="tap shrink-0 border border-ink p-2 text-ink transition-colors hover:bg-vermiglio hover:text-paper-hi sm:p-0.5"
+                className="tap shrink-0 border border-ink/10 p-2 text-ink transition-colors hover:bg-vermiglio hover:text-paper-hi sm:p-0.5"
               >
                 <X size={12} />
               </button>
@@ -1573,19 +1573,19 @@ function LinksEditor({
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="instagram.com/proloco..."
-          className="min-w-0 basis-full border-2 border-ink bg-paper-hi px-2.5 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-vermiglio sm:basis-0 sm:flex-[2] sm:py-1.5 sm:text-xs"
+          className="min-w-0 basis-full border border-ink/10 bg-paper-hi px-2.5 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-vermiglio sm:basis-0 sm:flex-[2] sm:py-1.5 sm:text-xs"
         />
         <input
           type="text"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           placeholder="Etichetta"
-          className="min-w-0 flex-1 border-2 border-ink bg-paper-hi px-2.5 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-vermiglio sm:py-1.5 sm:text-xs"
+          className="min-w-0 flex-1 border border-ink/10 bg-paper-hi px-2.5 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-vermiglio sm:py-1.5 sm:text-xs"
         />
         <button
           type="submit"
           disabled={busy}
-          className="stamp-btn tap tap-grow flex shrink-0 items-center gap-1.5 bg-ink px-3 py-2 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-paper-hi sm:py-1.5"
+          className="stamp-btn tap tap-grow flex shrink-0 items-center gap-1.5 bg-ink px-3 py-2 text-[0.65rem] font-bold tracking-[0.04em] uppercase text-paper-hi sm:py-1.5"
         >
           <Plus size={13} />
           Aggiungi

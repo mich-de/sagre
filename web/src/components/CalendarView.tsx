@@ -122,7 +122,7 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
           </span>
         )}
         {arg.isStart && thumb && (
-          <img referrerPolicy="no-referrer" src={thumb} alt="" className="h-3.5 w-3.5 shrink-0 border border-ink/40 object-cover" />
+          <img referrerPolicy="no-referrer" src={thumb} alt="" className="h-4 w-4 shrink-0 rounded object-cover" />
         )}
         {arg.isStart && featured && <Star size={9} className="shrink-0" fill="currentColor" />}
         {arg.isStart && !arg.event.allDay && arg.timeText && (
@@ -163,9 +163,9 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
   return (
     <div className="ink-box overflow-hidden">
       {/* Bandierine lungo il bordo superiore del cartellone. */}
-      <div className="bunting" aria-hidden />
+      <div className="bunting rounded-t-[20px]" aria-hidden />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink px-3 py-2.5 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 px-3 py-3 sm:px-5">
         <div className="flex items-center gap-1.5">
           <NavBtn onClick={() => go('prev')} label="Mese precedente">
             <ChevronLeft size={15} />
@@ -175,13 +175,13 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
           </NavBtn>
           <button
             onClick={() => go('today')}
-            className="stamp-btn tap tap-grow bg-paper-hi px-3 py-2 text-[0.6rem] font-bold tracking-[0.12em] uppercase text-ink sm:px-2.5 sm:py-1.5"
+            className="stamp-btn tap tap-grow bg-paper-hi px-3.5 py-2 text-[0.82rem] font-bold text-ink"
           >
             Oggi
           </button>
         </div>
 
-        <h2 className="order-first w-full text-center font-display text-xl leading-none font-black text-ink sm:order-none sm:w-auto sm:text-2xl">
+        <h2 className="order-first w-full text-center font-display text-xl leading-none font-extrabold capitalize text-ink sm:order-none sm:w-auto sm:text-2xl">
           {monthLabel(current)}
         </h2>
 
@@ -196,7 +196,7 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
               const [y, m] = e.target.value.split('-').map(Number)
               if (y && m) ref.current?.getApi().gotoDate(new Date(y, m - 1, 1))
             }}
-            className="tap-grow border-2 border-ink bg-paper-hi px-2 py-1.5 text-base font-semibold text-ink outline-none focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.68rem]"
+            className="tap-grow rounded-full border border-ink/10 bg-paper px-3 py-2 text-base font-semibold text-ink outline-none transition focus:border-ottanio/50 focus:bg-paper-hi focus:ring-4 focus:ring-ottanio/15 sm:py-1.5 sm:text-[0.8rem]"
           />
         </label>
       </div>

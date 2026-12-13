@@ -114,10 +114,10 @@ export function BulkAdd({ onClose, onDone }: BulkAddProps) {
         onClick={(e) => e.stopPropagation()}
         className="ink-box flex max-h-[92dvh] w-full max-w-3xl animate-sheet-up flex-col overflow-hidden bg-paper-hi sm:animate-stamp-in"
       >
-        <div className="flex items-start justify-between gap-3 border-b-2 border-ink p-4">
+        <div className="flex items-start justify-between gap-3 border-b border-ink/10 p-4">
           <div className="min-w-0">
             <p className="eyebrow">Ufficio manifesti</p>
-            <h2 className="mt-1 font-display text-lg leading-tight font-black text-ink">
+            <h2 className="mt-1 font-display text-lg leading-tight font-extrabold text-ink">
               Aggiungi tante sagre insieme
             </h2>
           </div>
@@ -125,7 +125,7 @@ export function BulkAdd({ onClose, onDone }: BulkAddProps) {
             onClick={onClose}
             disabled={busy}
             aria-label="Chiudi"
-            className="tap shrink-0 border-2 border-ink bg-paper-hi p-2.5 text-ink transition-colors hover:bg-vermiglio hover:text-paper-hi disabled:opacity-40 sm:p-1.5"
+            className="tap shrink-0 border border-ink/10 bg-paper-hi p-2.5 text-ink transition-colors hover:bg-vermiglio hover:text-paper-hi disabled:opacity-40 sm:p-1.5"
           >
             <X size={15} />
           </button>
@@ -153,7 +153,7 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
                 rows={9}
                 autoFocus
                 placeholder={ESEMPIO}
-                className="w-full resize-y border-2 border-ink bg-paper px-3 py-2 font-mono text-[0.78rem] leading-relaxed text-ink outline-none placeholder:text-ink-faint focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio"
+                className="w-full resize-y border border-ink/10 bg-paper px-3 py-2 font-mono text-[0.78rem] leading-relaxed text-ink outline-none placeholder:text-ink-faint focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio"
               />
               <p className="text-[0.65rem] text-ink-faint">
                 Le righe vuote e quelle che cominciano con # vengono saltate: un elenco copiato ha spesso i
@@ -161,14 +161,14 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
               </p>
             </>
           ) : rows.length === 0 ? (
-            <p className="flex items-start gap-2 border-2 border-ink/25 bg-paper-2 p-3 text-[0.72rem] text-ink-soft">
+            <p className="flex items-start gap-2 border border-ink/25 bg-paper-2 p-3 text-[0.72rem] text-ink-soft">
               <ClipboardList size={14} className="mt-0.5 shrink-0 text-ink-faint" />
               Non è rimasta nessuna riga da scrivere.
             </p>
           ) : (
             <>
               {/* -------------------------------------- l'orario per tutte -- */}
-              <div className="flex flex-wrap items-center gap-1.5 border-2 border-ink/25 bg-paper-2 p-2">
+              <div className="flex flex-wrap items-center gap-1.5 border border-ink/25 bg-paper-2 p-2">
                 <span className="eyebrow shrink-0">Orario per tutte</span>
                 <input
                   type="time"
@@ -176,7 +176,7 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
                   onChange={(e) => setEveryTime((t) => ({ ...t, start: e.target.value }))}
                   disabled={busy}
                   aria-label="Ora d’apertura per tutte"
-                  className="w-28 shrink-0 border-2 border-ink/30 bg-paper-hi px-2 py-2 text-base text-ink outline-none focus:border-ink focus:ring-2 focus:ring-vermiglio disabled:opacity-40 sm:py-1 sm:text-[0.78rem]"
+                  className="w-28 shrink-0 border border-ink/30 bg-paper-hi px-2 py-2 text-base text-ink outline-none focus:border-ink/10 focus:ring-2 focus:ring-vermiglio disabled:opacity-40 sm:py-1 sm:text-[0.78rem]"
                 />
                 <span className="shrink-0 text-[0.7rem] text-ink-faint">→</span>
                 <input
@@ -185,14 +185,14 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
                   onChange={(e) => setEveryTime((t) => ({ ...t, end: e.target.value }))}
                   disabled={busy}
                   aria-label="Ora di chiusura per tutte"
-                  className="w-28 shrink-0 border-2 border-ink/30 bg-paper-hi px-2 py-2 text-base text-ink outline-none focus:border-ink focus:ring-2 focus:ring-vermiglio disabled:opacity-40 sm:py-1 sm:text-[0.78rem]"
+                  className="w-28 shrink-0 border border-ink/30 bg-paper-hi px-2 py-2 text-base text-ink outline-none focus:border-ink/10 focus:ring-2 focus:ring-vermiglio disabled:opacity-40 sm:py-1 sm:text-[0.78rem]"
                 />
                 <button
                   onClick={() =>
                     editAll({ allDay: false, startTime: everyTime.start, endTime: everyTime.end })
                   }
                   disabled={busy || !everyTime.start || !everyTime.end}
-                  className="stamp-btn tap flex shrink-0 items-center gap-1.5 bg-ink px-2.5 py-2 text-[0.6rem] font-bold tracking-[0.1em] uppercase text-paper-hi disabled:opacity-40 sm:py-1.5"
+                  className="stamp-btn tap flex shrink-0 items-center gap-1.5 bg-ink px-2.5 py-2 text-[0.6rem] font-bold tracking-[0.04em] uppercase text-paper-hi disabled:opacity-40 sm:py-1.5"
                 >
                   <Clock size={11} />
                   Applica a tutte
@@ -200,7 +200,7 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
                 <button
                   onClick={() => editAll({ allDay: true })}
                   disabled={busy}
-                  className="stamp-btn tap shrink-0 bg-paper-hi px-2.5 py-2 text-[0.6rem] font-bold tracking-[0.1em] uppercase text-ink disabled:opacity-40 sm:py-1.5"
+                  className="stamp-btn tap shrink-0 bg-paper-hi px-2.5 py-2 text-[0.6rem] font-bold tracking-[0.04em] uppercase text-ink disabled:opacity-40 sm:py-1.5"
                 >
                   Tutte tutto il giorno
                 </button>
@@ -212,7 +212,7 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
                 return (
                   <div
                     key={`${row.raw}-${i}`}
-                    className={`border-2 p-2.5 ${problem ? 'border-vermiglio bg-vermiglio/5' : row.on ? 'border-ink bg-paper-2' : 'border-ink/25 bg-paper'}`}
+                    className={`border p-2.5 ${problem ? 'border-vermiglio bg-vermiglio/5' : row.on ? 'border-ink/10 bg-paper-2' : 'border-ink/25 bg-paper'}`}
                   >
                     <div className="flex items-start gap-2">
                       <button
@@ -221,7 +221,7 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
                         aria-checked={row.on}
                         aria-label={row.on ? 'Non scrivere questa' : 'Scrivi questa'}
                         disabled={busy}
-                        className={`tap mt-0.5 flex size-6 shrink-0 items-center justify-center border-2 border-ink transition-colors disabled:opacity-40 ${
+                        className={`tap mt-0.5 flex size-6 shrink-0 items-center justify-center border border-ink/10 transition-colors disabled:opacity-40 ${
                           row.on ? 'bg-ink text-paper-hi' : 'bg-paper-hi text-transparent'
                         }`}
                       >
@@ -234,7 +234,7 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
                           onChange={(e) => edit(i, { title: e.target.value })}
                           placeholder="Nome della sagra"
                           disabled={busy}
-                          className="w-full border-2 border-ink/30 bg-paper-hi px-2 py-2 text-base font-semibold text-ink outline-none focus:border-ink focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.8rem]"
+                          className="w-full border border-ink/30 bg-paper-hi px-2 py-2 text-base font-semibold text-ink outline-none focus:border-ink/10 focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.8rem]"
                         />
                         <div className="grid gap-1.5 sm:grid-cols-[1fr_1fr_1.2fr]">
                           <input
@@ -243,7 +243,7 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
                             onChange={(e) => edit(i, { startDate: e.target.value })}
                             disabled={busy}
                             aria-label="Primo giorno"
-                            className="w-full border-2 border-ink/30 bg-paper-hi px-2 py-2 text-base text-ink outline-none focus:border-ink focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.78rem]"
+                            className="w-full border border-ink/30 bg-paper-hi px-2 py-2 text-base text-ink outline-none focus:border-ink/10 focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.78rem]"
                           />
                           <input
                             type="date"
@@ -252,14 +252,14 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
                             onChange={(e) => edit(i, { endDate: e.target.value })}
                             disabled={busy}
                             aria-label="Ultimo giorno"
-                            className="w-full border-2 border-ink/30 bg-paper-hi px-2 py-2 text-base text-ink outline-none focus:border-ink focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.78rem]"
+                            className="w-full border border-ink/30 bg-paper-hi px-2 py-2 text-base text-ink outline-none focus:border-ink/10 focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.78rem]"
                           />
                           <input
                             value={row.location}
                             onChange={(e) => edit(i, { location: e.target.value })}
                             placeholder="Paese"
                             disabled={busy}
-                            className="w-full border-2 border-ink/30 bg-paper-hi px-2 py-2 text-base text-ink outline-none focus:border-ink focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.78rem]"
+                            className="w-full border border-ink/30 bg-paper-hi px-2 py-2 text-base text-ink outline-none focus:border-ink/10 focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.78rem]"
                           />
                         </div>
 
@@ -270,10 +270,10 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
                             role="switch"
                             aria-checked={!row.allDay}
                             disabled={busy}
-                            className={`tap flex shrink-0 items-center gap-1.5 border-2 px-2 py-2 text-[0.6rem] font-bold tracking-[0.1em] uppercase transition-colors disabled:opacity-40 sm:py-1 ${
+                            className={`tap flex shrink-0 items-center gap-1.5 border px-2 py-2 text-[0.6rem] font-bold tracking-[0.04em] uppercase transition-colors disabled:opacity-40 sm:py-1 ${
                               row.allDay
                                 ? 'border-ink/30 bg-paper-hi text-ink-soft'
-                                : 'border-ink bg-ink text-paper-hi'
+                                : 'border-ink/10 bg-ink text-paper-hi'
                             }`}
                           >
                             <Clock size={11} />
@@ -287,7 +287,7 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
                                 onChange={(e) => edit(i, { startTime: e.target.value })}
                                 disabled={busy}
                                 aria-label="Ora d’apertura"
-                                className="w-28 shrink-0 border-2 border-ink/30 bg-paper-hi px-2 py-2 text-base text-ink outline-none focus:border-ink focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.78rem]"
+                                className="w-28 shrink-0 border border-ink/30 bg-paper-hi px-2 py-2 text-base text-ink outline-none focus:border-ink/10 focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.78rem]"
                               />
                               <span className="shrink-0 text-[0.7rem] text-ink-faint">→</span>
                               <input
@@ -296,7 +296,7 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
                                 onChange={(e) => edit(i, { endTime: e.target.value })}
                                 disabled={busy}
                                 aria-label="Ora di chiusura"
-                                className="w-28 shrink-0 border-2 border-ink/30 bg-paper-hi px-2 py-2 text-base text-ink outline-none focus:border-ink focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.78rem]"
+                                className="w-28 shrink-0 border border-ink/30 bg-paper-hi px-2 py-2 text-base text-ink outline-none focus:border-ink/10 focus:ring-2 focus:ring-vermiglio sm:py-1 sm:text-[0.78rem]"
                               />
                             </>
                           )}
@@ -336,7 +336,7 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
                         onClick={() => setRows((prev) => (prev ?? []).filter((_, j) => j !== i))}
                         aria-label="Togli questa riga"
                         disabled={busy}
-                        className="tap mt-0.5 shrink-0 border-2 border-ink/25 p-1.5 text-ink-faint transition-colors hover:border-vermiglio hover:text-vermiglio disabled:opacity-40"
+                        className="tap mt-0.5 shrink-0 border border-ink/25 p-1.5 text-ink-faint transition-colors hover:border-vermiglio hover:text-vermiglio disabled:opacity-40"
                       >
                         <Trash2 size={12} />
                       </button>
@@ -348,7 +348,7 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
           )}
 
           {report && (
-            <div className="space-y-1 border-2 border-ink bg-paper-2 p-3">
+            <div className="space-y-1 border border-ink/10 bg-paper-2 p-3">
               <p className="flex items-center gap-1.5 text-[0.72rem] font-semibold text-ink">
                 <CheckCircle2 size={13} className="shrink-0 text-oliva" />
                 Scritte {report.ok} {report.ok === 1 ? 'sagra' : 'sagre'} sul calendario.
@@ -364,12 +364,12 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
           )}
         </div>
 
-        <div className="flex items-center gap-2 border-t-2 border-ink p-3">
+        <div className="flex items-center gap-2 border-t border-ink/10 p-3">
           {rows === null ? (
             <button
               onClick={read}
               disabled={!text.trim()}
-              className="stamp-btn tap flex flex-1 items-center justify-center gap-2 bg-ink px-4 py-3 text-[0.68rem] font-bold tracking-[0.12em] uppercase text-paper-hi disabled:opacity-40 sm:py-2.5"
+              className="stamp-btn tap flex flex-1 items-center justify-center gap-2 bg-ink px-4 py-3 text-[0.68rem] font-bold tracking-[0.04em] uppercase text-paper-hi disabled:opacity-40 sm:py-2.5"
             >
               <ClipboardList size={14} />
               Guarda cosa ho capito
@@ -379,14 +379,14 @@ L’<strong className="font-semibold text-ink">orario</strong> si riconosce acca
               <button
                 onClick={() => setRows(null)}
                 disabled={busy}
-                className="stamp-btn tap shrink-0 bg-paper-hi px-3 py-3 text-[0.65rem] font-bold tracking-[0.1em] uppercase text-ink disabled:opacity-40 sm:py-2.5"
+                className="stamp-btn tap shrink-0 bg-paper-hi px-3 py-3 text-[0.65rem] font-bold tracking-[0.04em] uppercase text-ink disabled:opacity-40 sm:py-2.5"
               >
                 Torna al testo
               </button>
               <button
                 onClick={() => void write()}
                 disabled={busy || chosen.length === 0}
-                className="stamp-btn tap flex flex-1 items-center justify-center gap-2 bg-vermiglio px-4 py-3 text-[0.68rem] font-bold tracking-[0.12em] uppercase text-paper-hi disabled:opacity-40 sm:py-2.5"
+                className="stamp-btn tap flex flex-1 items-center justify-center gap-2 bg-vermiglio px-4 py-3 text-[0.68rem] font-bold tracking-[0.04em] uppercase text-paper-hi disabled:opacity-40 sm:py-2.5"
               >
                 <CalendarPlus size={14} />
                 {busy

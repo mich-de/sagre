@@ -180,29 +180,27 @@ export function Home() {
       {/* Sul foglio la testata la fa `PrintMasthead`: questa è tutta roba da
           dito e da schermo, e il titolo cubitale due volte sarebbe uno spreco
           di mezza pagina. */}
-      <section className="no-print relative animate-ink-rise pt-10 pb-8">
-        <div className="halftone pointer-events-none absolute -top-2 right-0 h-40 w-40 sm:h-56 sm:w-56" aria-hidden />
+      <section className="no-print relative animate-ink-rise pt-8 pb-6 sm:pt-12">
+        <div className="halftone pointer-events-none absolute -top-10 -right-10 h-64 w-64 sm:h-80 sm:w-80" aria-hidden />
 
         <p className="eyebrow">Calendario popolare · Edizione locale</p>
 
-        <h1 className="mt-3 font-display text-[3.25rem] leading-[0.86] font-black tracking-[-0.03em] text-ink sm:text-[5.5rem]">
-          Eventi
-          <br />
-          <span className="font-normal italic text-vermiglio">&amp;</span> Sagre
+        <h1 className="mt-3 font-display text-[2.9rem] leading-[1.02] font-extrabold tracking-[-0.03em] text-ink sm:text-[4.6rem]">
+          Eventi <span className="text-vermiglio">&amp;</span> Sagre
           {/* Il dove sta dentro il titolo, non accanto: staccato in un `<p>`,
               chi legge lo schermo con la voce sente un titolo che non dice dove
               siamo. Qui va rimesso a mano tutto quello che l'`h1` stringe —
               corpo, interlinea, spaziatura — perché sono misure da lettera
               cubitale e su una riga di corsivo si vedrebbero tutte. */}
-          <span className="mt-3 block font-display text-xl leading-tight font-normal italic tracking-normal text-ink-soft sm:mt-4 sm:text-3xl">
+          <span className="mt-2 block font-display text-xl leading-tight font-semibold tracking-normal text-ink-soft sm:text-3xl">
             in {SITE_WHERE}
           </span>
         </h1>
 
-        <div className="rule-double mt-6" />
+        
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-md text-sm leading-relaxed text-ink-soft">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+          <p className="max-w-md text-[0.95rem] leading-relaxed text-ink-soft">
             Feste di piazza, mercatini e appuntamenti di paese. Il cartellone si aggiorna da solo,
             direttamente dal calendario condiviso.
           </p>
@@ -212,7 +210,7 @@ export function Home() {
               reloadExtras()
             }}
             disabled={loading}
-            className="stamp-btn tap tap-grow flex shrink-0 items-center gap-2 bg-paper-hi px-3.5 py-2 text-[0.65rem] font-bold tracking-[0.14em] uppercase text-ink"
+            className="stamp-btn tap tap-grow flex shrink-0 items-center gap-2 bg-ink px-4 py-2.5 text-[0.85rem] font-bold text-white"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
             Aggiorna
@@ -220,7 +218,7 @@ export function Home() {
         </div>
 
         {/* Dati di tiratura, come il colophon di un manifesto. */}
-        <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3 border-t border-ink/25 pt-4">
+        <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Stat label="Appuntamenti" value={loading ? '—' : String(events.length)} />
           <Stat label="Oggi" value={loading ? '—' : String(today.length)} />
           <Stat label="Prossimo" value={headline ? <DateRange event={headline} /> : '—'} />
@@ -292,7 +290,7 @@ export function Home() {
           style={{ animationDelay: '90ms' }}
           /* Anche "in arrivo" invecchia, e la festa in testa è comunque la
              prima riga del cartellone qui sotto. */
-          className="ink-box group no-print mb-8 flex w-full animate-ink-rise items-stretch overflow-hidden text-left transition-transform hover:translate-x-[1px] hover:translate-y-[1px]"
+          className="ink-box group no-print mb-8 flex w-full animate-ink-rise items-stretch overflow-hidden text-left transition duration-200 hover:-translate-y-0.5"
         >
           <span
             className="w-2 shrink-0"
@@ -310,7 +308,7 @@ export function Home() {
                 {headlineFeatured && <Star size={11} className="text-vermiglio" fill="currentColor" />}
                 {headlineOngoing && <span className="h-1.5 w-1.5 rounded-full bg-vermiglio" aria-hidden />}
               </span>
-              <span className="mt-1 block truncate font-display text-xl font-black text-ink sm:text-2xl">
+              <span className="mt-1 block truncate font-display text-xl font-extrabold text-ink sm:text-2xl">
                 {headline.title}
               </span>
               <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
@@ -328,7 +326,7 @@ export function Home() {
             <span className="flex shrink-0 items-center gap-3">
               <DateRange
                 event={headline}
-                className="font-display text-lg font-black whitespace-nowrap text-vermiglio"
+                className="font-display text-lg font-extrabold whitespace-nowrap text-vermiglio"
               />
               <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
             </span>
@@ -337,7 +335,7 @@ export function Home() {
       )}
 
       {error && (
-        <div className="mb-6 flex items-start gap-2.5 border-2 border-vermiglio bg-vermiglio/10 p-4 text-sm text-ink">
+        <div className="mb-6 flex items-start gap-2.5 rounded-2xl border border-vermiglio/30 bg-vermiglio/10 p-4 text-sm text-ink">
           <AlertTriangle size={18} className="mt-0.5 shrink-0 text-vermiglio" />
           <span>{error}</span>
         </div>
@@ -384,7 +382,7 @@ export function Home() {
               fallback={
                 <div className="ink-box no-print p-4">
                   <div className="h-[58vh] max-h-[34rem] min-h-[18rem] animate-pulse bg-paper-2" />
-                  <p className="mt-3 text-[0.62rem] tracking-[0.1em] uppercase text-ink-faint">
+                  <p className="mt-3 text-[0.62rem] tracking-[0.04em] uppercase text-ink-faint">
                     Sto aprendo la mappa…
                   </p>
                 </div>
@@ -406,7 +404,7 @@ export function Home() {
           </>
         ) : (
           <div className="ink-box p-3 sm:p-5">
-            <div className="bunting -mx-3 -mt-3 mb-4 sm:-mx-5 sm:-mt-5" aria-hidden />
+            <div className="bunting -mx-3 -mt-3 mb-4 rounded-t-[20px] sm:-mx-5 sm:-mt-5" aria-hidden />
             {months.length > 1 && <MonthRail months={months} />}
             <AgendaList
               events={filtered}
@@ -439,14 +437,14 @@ export function Home() {
                 <button
                   onClick={() => set({ categories: toggleCategory(categories, c.key) })}
                   aria-pressed={on}
-                  className={`tap-grow flex items-center gap-2 border-2 px-2 py-1 text-xs font-medium transition-colors ${
+                  className={`tap-grow flex items-center gap-2 rounded-full border px-3 py-1.5 text-[0.82rem] font-semibold transition ${
                     on
-                      ? 'border-ink bg-ink text-paper-hi'
-                      : 'border-transparent text-ink-soft hover:border-ink hover:text-ink'
+                      ? 'border-ink/10 bg-ink text-paper-hi'
+                      : 'border-transparent text-ink-soft hover:border-ink/10 hover:text-ink'
                   }`}
                 >
                   <span
-                    className="h-3 w-3 shrink-0 border border-ink"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: c.color }}
                     aria-hidden
                   />
@@ -468,7 +466,7 @@ export function Home() {
           <div className="mt-3 flex flex-wrap gap-2.5">
             <button
               onClick={() => window.print()}
-              className="stamp-btn tap tap-grow flex items-center gap-2 bg-paper-hi px-3.5 py-2.5 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-ink"
+              className="stamp-btn tap tap-grow flex items-center gap-2 bg-paper-hi px-4 py-2.5 text-[0.85rem] font-bold text-ink"
             >
               <Printer size={14} />
               Stampa il cartellone
@@ -481,7 +479,7 @@ export function Home() {
                   icsFileName(place ? `sagre-${place}` : 'cartellone-sagre')
                 )
               }
-              className="stamp-btn tap tap-grow flex items-center gap-2 bg-paper-hi px-3.5 py-2.5 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-ink"
+              className="stamp-btn tap tap-grow flex items-center gap-2 bg-paper-hi px-4 py-2.5 text-[0.85rem] font-bold text-ink"
             >
               <CalendarArrowDown size={14} />
               Scarica in agenda
@@ -489,7 +487,7 @@ export function Home() {
             {webcal && (
               <a
                 href={webcal}
-                className="stamp-btn tap tap-grow flex items-center gap-2 bg-senape px-3.5 py-2.5 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-ink"
+                className="stamp-btn tap tap-grow flex items-center gap-2 bg-senape px-4 py-2.5 text-[0.85rem] font-bold text-ink"
               >
                 <CalendarCheck size={14} />
                 Abbonati al cartellone
@@ -498,7 +496,7 @@ export function Home() {
             {feed && (
               <button
                 onClick={() => void copyFeed()}
-                className="stamp-btn tap tap-grow flex items-center gap-2 bg-paper-hi px-3.5 py-2.5 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-ink"
+                className="stamp-btn tap tap-grow flex items-center gap-2 bg-paper-hi px-4 py-2.5 text-[0.85rem] font-bold text-ink"
               >
                 {copied === 'ok' ? <Check size={14} /> : <Copy size={14} />}
                 {copied === 'ok' ? 'Indirizzo copiato' : 'Copia l’indirizzo'}
@@ -523,13 +521,13 @@ export function Home() {
               value={feed}
               onFocus={(e) => e.currentTarget.select()}
               aria-label="Indirizzo del calendario da copiare"
-              className="mt-2 w-full border-2 border-ink bg-paper-hi px-2 py-1.5 font-mono text-[0.68rem] text-ink"
+              className="mt-2 w-full rounded-xl border border-ink/10 bg-paper-hi px-3 py-2 font-mono text-[0.72rem] text-ink"
             />
           )}
         </section>
       )}
 
-      <footer className="mt-12 border-t-2 border-ink pt-4">
+      <footer className="mt-12 border-t border-ink/10 pt-5 pb-2">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
           <p className="eyebrow">
             Stampato in proprio · Le locandine sono caricate dall'organizzatore
@@ -539,7 +537,7 @@ export function Home() {
               in fondo, dove si guarda quando si è finito di guardare. */}
           <Link
             to="/cosa-e"
-            className="group no-print flex items-center gap-1.5 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-ink-soft transition-colors hover:text-vermiglio"
+            className="group no-print flex items-center gap-1.5 text-[0.85rem] font-bold text-ink-soft transition-colors hover:text-vermiglio"
           >
             Cos’è questo cartellone · La tua sagra qui
             <ArrowRight size={12} className="transition-transform group-hover:translate-x-1" />
@@ -632,13 +630,13 @@ function DayPanel({
        così il piede — «altri quattro», «vedi il fine settimana» — si appoggia
        in basso invece di restare attaccato all'ultima riga. I tre piedi
        allineati sono la differenza tra tre riquadri e un cartellone. */
-    <div className={`ink-box-sm flex min-w-0 flex-col p-3 ${accent ? 'border-vermiglio' : ''}`}>
-      <div className="flex items-start justify-between gap-2 border-b-2 border-ink/20 pb-2">
+    <div className={`ink-box-sm flex min-w-0 flex-col p-4 ${accent ? 'ring-1 ring-vermiglio/40' : ''}`}>
+      <div className="flex items-start justify-between gap-2 pb-3">
         {/* Titolo e data su due righe, non affiancati: «Fine settimana» e
             «ven 28 – dom 30» nella stessa riga di una colonna stretta si
             pestano i piedi, e a rimetterci è sempre la data. */}
         <div className="min-w-0">
-          <h2 className="font-display text-lg leading-none font-black text-ink">{title}</h2>
+          <h2 className="font-display text-lg leading-none font-extrabold text-ink">{title}</h2>
           <p className="eyebrow mt-1 truncate">{when}</p>
         </div>
 
@@ -646,8 +644,8 @@ function DayPanel({
             sapere, e contare le righe a occhio non è un modo di saperlo. */}
         {events.length > 0 && (
           <span
-            className={`flex h-8 w-8 shrink-0 items-center justify-center border-2 border-ink font-display text-base leading-none font-black ${
-              accent ? 'bg-vermiglio text-paper-hi' : 'bg-paper-2 text-ink'
+            className={`flex h-9 min-w-9 shrink-0 items-center justify-center rounded-full px-2 font-display text-base leading-none font-extrabold ${
+              accent ? 'bg-vermiglio text-white' : 'bg-paper-2 text-ink'
             }`}
           >
             <span aria-hidden>{events.length}</span>
@@ -687,11 +685,11 @@ function DayPanel({
         <div className="mt-auto pt-2.5">
           <button
             onClick={onMore}
-            className={`tap group flex w-full items-center justify-center gap-1.5 border-t-2 pt-2.5 text-[0.6rem] font-bold tracking-[0.12em] uppercase transition-colors hover:text-vermiglio ${
+            className={`tap group flex w-full items-center justify-center gap-1.5 rounded-full bg-paper py-2.5 text-[0.82rem] font-bold transition hover:bg-paper-2 hover:text-vermiglio ${
               /* Quel che è nascosto si annuncia più forte di un semplice
                  "vedi tutto": è l'unico caso in cui il pannello sta tenendo
                  qualcosa per sé, e chi legge deve accorgersene. */
-              hidden > 0 ? 'border-ink/40 text-ink' : 'border-ink/20 text-ink-soft'
+              hidden > 0 ? 'text-ink' : 'text-ink-soft'
             }`}
           >
             {hidden > 0
@@ -722,9 +720,9 @@ function weekendLabel(from: Date, to: Date): string {
 
 function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div>
+    <div className="rounded-2xl border border-ink/10 bg-paper-hi px-4 py-3 shadow-[0_8px_24px_-16px_rgba(15,40,38,0.35)]">
       <dt className="eyebrow">{label}</dt>
-      <dd className="mt-0.5 font-display text-lg font-black text-ink">{value}</dd>
+      <dd className="mt-1 font-display text-xl font-extrabold text-ink">{value}</dd>
     </div>
   )
 }

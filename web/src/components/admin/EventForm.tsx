@@ -84,10 +84,10 @@ export function EventForm({ event, onClose, onSaved, onDeleted }: EventFormProps
         onSubmit={handleSubmit}
         className="ink-box flex max-h-[92dvh] w-full max-w-lg animate-sheet-up flex-col overflow-hidden bg-paper-hi sm:animate-stamp-in"
       >
-        <div className="flex items-start justify-between gap-3 border-b-2 border-ink p-4">
+        <div className="flex items-start justify-between gap-3 border-b border-ink/10 p-4">
           <div className="min-w-0">
             <p className="eyebrow">{event ? 'Modifica sul calendario' : 'Nuovo evento'}</p>
-            <h2 className="mt-1 truncate font-display text-lg leading-tight font-black text-ink">
+            <h2 className="mt-1 truncate font-display text-lg leading-tight font-extrabold text-ink">
               {event ? event.title : 'Aggiungi una sagra'}
             </h2>
           </div>
@@ -95,7 +95,7 @@ export function EventForm({ event, onClose, onSaved, onDeleted }: EventFormProps
             type="button"
             onClick={onClose}
             aria-label="Chiudi"
-            className="tap shrink-0 border-2 border-ink bg-paper-hi p-2.5 text-ink transition-colors hover:bg-vermiglio hover:text-paper-hi sm:p-1.5"
+            className="tap shrink-0 border border-ink/10 bg-paper-hi p-2.5 text-ink transition-colors hover:bg-vermiglio hover:text-paper-hi sm:p-1.5"
           >
             <X size={15} />
           </button>
@@ -103,7 +103,7 @@ export function EventForm({ event, onClose, onSaved, onDeleted }: EventFormProps
 
         <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
           {ripetuto && (
-            <p className="flex items-start gap-2 border-2 border-ink bg-senape/20 p-2.5 text-[0.68rem] leading-relaxed font-semibold text-ink">
+            <p className="flex items-start gap-2 border border-ink/10 bg-senape/20 p-2.5 text-[0.68rem] leading-relaxed font-semibold text-ink">
               <Repeat size={14} className="mt-0.5 shrink-0" />
               Questo appuntamento fa parte di una serie che si ripete: la modifica vale solo per questa
               data, le altre restano come sono.
@@ -118,7 +118,7 @@ export function EventForm({ event, onClose, onSaved, onDeleted }: EventFormProps
               value={draft.title}
               onChange={(e) => set({ title: e.target.value })}
               placeholder="Sagra della porchetta"
-              className="w-full border-2 border-ink bg-paper px-3 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
+              className="w-full border border-ink/10 bg-paper px-3 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
             />
           </label>
 
@@ -129,14 +129,14 @@ export function EventForm({ event, onClose, onSaved, onDeleted }: EventFormProps
               value={draft.location}
               onChange={(e) => set({ location: e.target.value })}
               placeholder="Piazza Umberto I, Positano"
-              className="w-full border-2 border-ink bg-paper px-3 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
+              className="w-full border border-ink/10 bg-paper px-3 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
             />
             <span className="mt-1 block text-[0.62rem] text-ink-faint">
               Il paese scritto qui è quello che finisce nel filtro "tutti i paesi".
             </span>
           </label>
 
-          <label className="flex cursor-pointer items-center gap-2.5 border-2 border-ink bg-paper-2 p-2.5">
+          <label className="flex cursor-pointer items-center gap-2.5 border border-ink/10 bg-paper-2 p-2.5">
             <input
               type="checkbox"
               checked={draft.allDay}
@@ -159,7 +159,7 @@ export function EventForm({ event, onClose, onSaved, onDeleted }: EventFormProps
                   const startDate = e.target.value
                   set({ startDate, endDate: draft.endDate < startDate ? startDate : draft.endDate })
                 }}
-                className="w-full border-2 border-ink bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
+                className="w-full border border-ink/10 bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
               />
             </label>
             <label className="block">
@@ -172,7 +172,7 @@ export function EventForm({ event, onClose, onSaved, onDeleted }: EventFormProps
                 min={draft.startDate}
                 value={draft.endDate}
                 onChange={(e) => set({ endDate: e.target.value })}
-                className="w-full border-2 border-ink bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
+                className="w-full border border-ink/10 bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
               />
             </label>
           </div>
@@ -186,7 +186,7 @@ export function EventForm({ event, onClose, onSaved, onDeleted }: EventFormProps
                   required
                   value={draft.startTime}
                   onChange={(e) => set({ startTime: e.target.value })}
-                  className="w-full border-2 border-ink bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
+                  className="w-full border border-ink/10 bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
                 />
               </label>
               <label className="block">
@@ -196,7 +196,7 @@ export function EventForm({ event, onClose, onSaved, onDeleted }: EventFormProps
                   required
                   value={draft.endTime}
                   onChange={(e) => set({ endTime: e.target.value })}
-                  className="w-full border-2 border-ink bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
+                  className="w-full border border-ink/10 bg-paper px-3 py-2.5 text-base text-ink outline-none focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm"
                 />
               </label>
             </div>
@@ -209,19 +209,19 @@ export function EventForm({ event, onClose, onSaved, onDeleted }: EventFormProps
               value={draft.description}
               onChange={(e) => set({ description: e.target.value })}
               placeholder="Programma, stand, musica dal vivo…"
-              className="w-full resize-y border-2 border-ink bg-paper px-3 py-2 text-base leading-relaxed text-ink outline-none placeholder:text-ink-faint focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:text-sm"
+              className="w-full resize-y border border-ink/10 bg-paper px-3 py-2 text-base leading-relaxed text-ink outline-none placeholder:text-ink-faint focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:text-sm"
             />
           </label>
 
           {error && (
-            <p className="flex items-start gap-1.5 border-2 border-vermiglio bg-vermiglio/10 p-2.5 text-[0.7rem] font-semibold text-ink">
+            <p className="flex items-start gap-1.5 border border-vermiglio/40 bg-vermiglio/10 p-2.5 text-[0.7rem] font-semibold text-ink">
               <AlertTriangle size={13} className="mt-0.5 shrink-0 text-vermiglio" />
               {error}
             </p>
           )}
         </div>
 
-        <div className="border-t-2 border-ink p-3">
+        <div className="border-t border-ink/10 p-3">
           {confirmDelete ? (
             <div className="space-y-2">
               <p className="flex items-start gap-1.5 text-[0.7rem] font-semibold text-ink">
@@ -234,7 +234,7 @@ export function EventForm({ event, onClose, onSaved, onDeleted }: EventFormProps
                   type="button"
                   onClick={handleDelete}
                   disabled={busy}
-                  className="stamp-btn tap flex flex-1 items-center justify-center gap-2 bg-vermiglio px-3 py-3 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-paper-hi disabled:opacity-50 sm:py-2"
+                  className="stamp-btn tap flex flex-1 items-center justify-center gap-2 bg-vermiglio px-3 py-3 text-[0.65rem] font-bold tracking-[0.04em] uppercase text-paper-hi disabled:opacity-50 sm:py-2"
                 >
                   <Trash2 size={13} />
                   {busy ? 'Cancello…' : 'Sì, cancella'}
@@ -243,7 +243,7 @@ export function EventForm({ event, onClose, onSaved, onDeleted }: EventFormProps
                   type="button"
                   onClick={() => setConfirmDelete(false)}
                   disabled={busy}
-                  className="stamp-btn tap flex flex-1 items-center justify-center bg-paper-hi px-3 py-3 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-ink sm:py-2"
+                  className="stamp-btn tap flex flex-1 items-center justify-center bg-paper-hi px-3 py-3 text-[0.65rem] font-bold tracking-[0.04em] uppercase text-ink sm:py-2"
                 >
                   Lascia stare
                 </button>
@@ -254,7 +254,7 @@ export function EventForm({ event, onClose, onSaved, onDeleted }: EventFormProps
               <button
                 type="submit"
                 disabled={busy}
-                className="stamp-btn tap flex flex-1 items-center justify-center gap-2 bg-vermiglio px-4 py-3 text-[0.68rem] font-bold tracking-[0.12em] uppercase text-paper-hi disabled:opacity-50 sm:py-2.5"
+                className="stamp-btn tap flex flex-1 items-center justify-center gap-2 bg-vermiglio px-4 py-3 text-[0.68rem] font-bold tracking-[0.04em] uppercase text-paper-hi disabled:opacity-50 sm:py-2.5"
               >
                 {event ? <Save size={14} /> : <CalendarPlus size={14} />}
                 {busy ? 'Salvo…' : event ? 'Salva sul calendario' : 'Crea evento'}
@@ -265,7 +265,7 @@ export function EventForm({ event, onClose, onSaved, onDeleted }: EventFormProps
                   onClick={() => setConfirmDelete(true)}
                   disabled={busy}
                   aria-label="Cancella evento"
-                  className="stamp-btn tap flex items-center justify-center gap-2 bg-paper-hi px-3 py-3 text-[0.68rem] font-bold tracking-[0.12em] uppercase text-ink disabled:opacity-50 sm:py-2.5"
+                  className="stamp-btn tap flex items-center justify-center gap-2 bg-paper-hi px-3 py-3 text-[0.68rem] font-bold tracking-[0.04em] uppercase text-ink disabled:opacity-50 sm:py-2.5"
                 >
                   <Trash2 size={14} />
                 </button>

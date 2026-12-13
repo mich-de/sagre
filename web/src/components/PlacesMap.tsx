@@ -198,10 +198,10 @@ export function PlacesMap({ events, extrasOf, onSelectEvent, onPickPlace, place 
 
       {/* `relative` e altezza in `vh` con un tetto: la mappa deve stare in uno
           schermo di telefono senza diventare un francobollo sul portatile. */}
-      <div className="relative border-2 border-ink">
+      <div className="relative overflow-hidden rounded-2xl border border-ink/10">
         <div ref={holder} className="h-[58vh] max-h-[34rem] min-h-[18rem] w-full bg-paper-2" />
         {waiting && (
-          <p className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit border-2 border-ink bg-paper-hi px-2.5 py-1 text-[0.62rem] font-bold tracking-[0.1em] uppercase text-ink-soft">
+          <p className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full border border-ink/10 bg-paper-hi/95 px-3.5 py-1.5 text-[0.78rem] font-bold text-ink-soft shadow-[0_8px_20px_-12px_rgba(15,40,38,0.5)]">
             Sto cercando i paesi…
           </p>
         )}
@@ -228,9 +228,9 @@ export function PlacesMap({ events, extrasOf, onSelectEvent, onPickPlace, place 
 
       {/* -------------------------------------------- le sagre del paese -- */}
       {chosen && (
-        <div className="mt-4 border-t-2 border-ink/20 pt-4">
+        <div className="mt-4 border-t border-ink/10 pt-4">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <h3 className="flex min-w-0 items-center gap-2 font-display text-xl font-black text-ink">
+            <h3 className="flex min-w-0 items-center gap-2 font-display text-xl font-extrabold text-ink">
               <MapPin size={16} className="shrink-0 text-vermiglio" />
               <span className="truncate">{chosen.name}</span>
             </h3>
@@ -239,7 +239,7 @@ export function PlacesMap({ events, extrasOf, onSelectEvent, onPickPlace, place 
             {normalizePlace(place) !== chosen.key && (
               <button
                 onClick={() => onPickPlace(chosen.name)}
-                className="stamp-btn tap tap-grow flex items-center gap-2 bg-paper-hi px-3 py-2 text-[0.6rem] font-bold tracking-[0.12em] uppercase text-ink"
+                className="stamp-btn tap tap-grow flex items-center gap-2 bg-paper-hi px-3.5 py-2 text-[0.82rem] font-bold text-ink"
               >
                 <Filter size={12} />
                 Solo {chosen.name}
@@ -247,7 +247,7 @@ export function PlacesMap({ events, extrasOf, onSelectEvent, onPickPlace, place 
             )}
           </div>
 
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-3 space-y-2.5">
             {chosen.events.map((event) => (
               <li key={event.id}>
                 <EventCard event={event} extras={extrasOf(event.id)} onSelect={onSelectEvent} />

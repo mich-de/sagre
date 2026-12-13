@@ -41,7 +41,7 @@ export function BulkActions({ ids, userEmail, onDone, onClear }: BulkActionsProp
     run(() => bulkSaveExtras(ids, changes, userEmail, (done, total) => setProgress({ done, total })))
 
   return (
-    <div className="safe-b fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-senape/95 p-3 shadow-[0_-3px_0_var(--color-ink)] backdrop-blur-sm sm:static sm:mb-4 sm:border-2 sm:p-3 sm:shadow-[3px_3px_0_var(--color-ink)]">
+    <div className="safe-b fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-senape/95 p-3 shadow-[0_-8px_24px_-12px_rgba(15,40,38,0.35)] backdrop-blur-sm sm:static sm:mb-4 sm:border sm:p-3 sm:shadow-[0_10px_28px_-14px_rgba(15,40,38,0.3)]">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2">
         <p className="flex-1 basis-full text-xs font-bold tracking-wide uppercase text-ink sm:basis-auto">
           {busy
@@ -89,7 +89,7 @@ export function BulkActions({ ids, userEmail, onDone, onClear }: BulkActionsProp
             <button
               onClick={onClear}
               disabled={busy}
-              className="tap tap-grow ml-auto flex items-center gap-1 px-2 text-[0.6rem] font-bold tracking-[0.12em] uppercase text-ink hover:underline"
+              className="tap tap-grow ml-auto flex items-center gap-1 px-2 text-[0.6rem] font-bold tracking-[0.04em] uppercase text-ink hover:underline"
             >
               <X size={12} />
               Deseleziona
@@ -123,7 +123,7 @@ function BulkBtn({
     <button
       onClick={onClick}
       disabled={busy}
-      className={`stamp-btn tap tap-grow flex items-center gap-1.5 px-2.5 py-2 text-[0.62rem] font-bold tracking-[0.1em] uppercase disabled:opacity-50 sm:py-1.5 ${
+      className={`stamp-btn tap tap-grow flex items-center gap-1.5 px-2.5 py-2 text-[0.62rem] font-bold tracking-[0.04em] uppercase disabled:opacity-50 sm:py-1.5 ${
         danger ? 'bg-vermiglio text-paper-hi' : 'bg-paper-hi text-ink'
       }`}
     >

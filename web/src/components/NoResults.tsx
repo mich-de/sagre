@@ -54,7 +54,7 @@ export function NoResults({ filters, onChange, onClear }: NoResultsProps) {
     <div className="flex flex-col items-center gap-4 px-2 py-12 text-center sm:py-16">
       <CalendarX size={28} className="text-ink-faint" />
       <div>
-        <p className="font-display text-2xl leading-tight font-black text-ink">Cartellone vuoto</p>
+        <p className="font-display text-2xl leading-tight font-extrabold text-ink">Cartellone vuoto</p>
         <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-ink-soft">
           {ways.length > 0
             ? 'Nessuna festa passa questi filtri. Prova ad allargare la ricerca.'
@@ -70,7 +70,7 @@ export function NoResults({ filters, onChange, onClear }: NoResultsProps) {
               onClick={way.apply}
               className="stamp-btn tap-grow flex items-center justify-between gap-3 bg-paper-hi px-3.5 py-2.5 text-left"
             >
-              <span className="min-w-0 truncate text-[0.7rem] font-bold tracking-[0.1em] uppercase text-ink">
+              <span className="min-w-0 truncate text-[0.85rem] font-bold text-ink">
                 {way.label}
               </span>
               <span className="shrink-0 text-[0.62rem] text-ink-faint">{way.hint}</span>
@@ -79,7 +79,7 @@ export function NoResults({ filters, onChange, onClear }: NoResultsProps) {
 
           <button
             onClick={onClear}
-            className="tap tap-grow mt-1 flex items-center justify-center gap-1.5 text-[0.65rem] font-bold tracking-[0.14em] uppercase text-vermiglio hover:underline"
+            className="tap tap-grow mt-1 flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-[0.85rem] font-bold text-vermiglio hover:bg-vermiglio/10"
           >
             <RotateCcw size={12} />
             Azzera tutti i filtri

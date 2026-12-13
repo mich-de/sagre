@@ -97,23 +97,23 @@ export function CopyFromDialog({
         onClick={(e) => e.stopPropagation()}
         className="ink-box flex max-h-[90dvh] w-full max-w-lg animate-sheet-up flex-col overflow-hidden bg-paper-hi sm:animate-stamp-in"
       >
-        <div className="flex items-start justify-between gap-3 border-b-2 border-ink p-4">
+        <div className="flex items-start justify-between gap-3 border-b border-ink/10 p-4">
           <div className="min-w-0">
             <p className="eyebrow">Copia scheda</p>
-            <h2 className="mt-1 truncate font-display text-lg leading-tight font-black text-ink">
+            <h2 className="mt-1 truncate font-display text-lg leading-tight font-extrabold text-ink">
               su “{target.title}”
             </h2>
           </div>
           <button
             onClick={onClose}
             aria-label="Chiudi"
-            className="tap shrink-0 border-2 border-ink bg-paper-hi p-2.5 text-ink transition-colors hover:bg-vermiglio hover:text-paper-hi sm:p-1.5"
+            className="tap shrink-0 border border-ink/10 bg-paper-hi p-2.5 text-ink transition-colors hover:bg-vermiglio hover:text-paper-hi sm:p-1.5"
           >
             <X size={15} />
           </button>
         </div>
 
-        <div className="border-b-2 border-ink/20 p-3">
+        <div className="border-b border-ink/20 p-3">
           <div className="relative">
             <Search size={14} className="absolute top-1/2 left-2.5 -translate-y-1/2 text-ink-faint" />
             <input
@@ -121,7 +121,7 @@ export function CopyFromDialog({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cerca l'edizione da copiare…"
-              className="w-full border-2 border-ink bg-paper py-2 pr-2 pl-8 text-base text-ink outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-vermiglio sm:py-1.5 sm:text-sm"
+              className="w-full border border-ink/10 bg-paper py-2 pr-2 pl-8 text-base text-ink outline-none placeholder:text-ink-faint focus:ring-2 focus:ring-vermiglio sm:py-1.5 sm:text-sm"
             />
           </div>
         </div>
@@ -164,7 +164,7 @@ export function CopyFromDialog({
           })}
         </div>
 
-        <div className="border-t-2 border-ink p-3">
+        <div className="border-t border-ink/10 p-3">
           <p className="eyebrow mb-2">Cosa copiare</p>
           <div className="flex flex-wrap gap-1.5">
             <PartToggle on={parts.photos} onClick={() => setParts((p) => ({ ...p, photos: !p.photos }))}>
@@ -203,7 +203,7 @@ export function CopyFromDialog({
           <button
             onClick={handleCopy}
             disabled={busy || !sourceId || nothingChosen}
-            className="stamp-btn tap mt-3 flex w-full items-center justify-center gap-2 bg-vermiglio px-4 py-3 text-[0.68rem] font-bold tracking-[0.12em] uppercase text-paper-hi disabled:opacity-40 sm:py-2.5"
+            className="stamp-btn tap mt-3 flex w-full items-center justify-center gap-2 bg-vermiglio px-4 py-3 text-[0.68rem] font-bold tracking-[0.04em] uppercase text-paper-hi disabled:opacity-40 sm:py-2.5"
           >
             <Copy size={14} />
             {busy ? 'Copia in corso…' : sourceId ? 'Copia qui' : 'Scegli un evento'}

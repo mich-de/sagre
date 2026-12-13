@@ -34,7 +34,7 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }:
 
   if (flat) {
     return (
-      <ul className="space-y-2">
+      <ul className="space-y-2.5">
         {events.map((event) => (
           <li key={event.id}>
             <EventCard event={event} extras={extrasOf(event.id)} onSelect={onSelectEvent} />
@@ -54,9 +54,9 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }:
           <div
             id={monthAnchorId(month.key)}
             style={{ scrollMarginTop: 'calc(var(--header-h) + var(--rail-h, 0px) + 0.75rem)' }}
-            className="sticky top-[calc(var(--header-h)+var(--rail-h,0px)+0.25rem)] z-10 -mx-1 flex items-baseline justify-between gap-3 border-b-2 border-ink bg-paper-hi px-1 pt-1 pb-1.5 backdrop-blur-sm"
+            className="sticky top-[calc(var(--header-h)+var(--rail-h,0px)+0.25rem)] z-10 -mx-1 flex items-baseline justify-between gap-3 rounded-xl bg-paper/85 px-2 py-2 backdrop-blur-md"
           >
-            <h3 className="font-display text-lg leading-none font-black text-ink sm:text-xl">
+            <h3 className="font-display text-xl leading-none font-extrabold capitalize text-ink sm:text-2xl">
               {month.label}
             </h3>
             <span className="eyebrow shrink-0">
@@ -64,7 +64,7 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }:
             </span>
           </div>
 
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-3 space-y-2.5">
             {month.events.map((event) => (
               <li key={event.id}>
                 <EventCard event={event} extras={extrasOf(event.id)} onSelect={onSelectEvent} />

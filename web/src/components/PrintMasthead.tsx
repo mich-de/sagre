@@ -53,16 +53,16 @@ export function PrintMasthead({
 }) {
   return (
     <div className="hidden print:block">
-      <h1 className="font-display text-4xl leading-none font-black tracking-[-0.02em]">
-        Eventi <span className="font-normal italic">&amp;</span> Sagre
+      <h1 className="font-display text-4xl leading-none font-extrabold tracking-[-0.02em]">
+        Eventi &amp; Sagre
         {/* Sulla carta il dove non si accorcia mai: chi trova il foglio appeso
             in una bacheca deve capire di quale pezzo di costa si parla senza
             chiedere a nessuno. */}
-        <span className="mt-1 block font-display text-lg font-normal italic">
+        <span className="mt-1 block font-display text-lg font-semibold">
           in {SITE_WHERE}
         </span>
       </h1>
-      <p className="mt-2 text-[0.7rem] font-semibold tracking-[0.14em] uppercase">
+      <p className="mt-2 text-[0.7rem] font-semibold tracking-[0.04em] uppercase">
         {describe(filters, shown, total)}
       </p>
       <div className="mt-2 mb-4 border-t-[3px] border-b border-black" />

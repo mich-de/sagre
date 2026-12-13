@@ -29,19 +29,11 @@ export function Header() {
   }, [])
 
   return (
-    <header ref={ref} className="safe-x sticky top-0 z-40 border-b-2 border-ink bg-paper/95 backdrop-blur-sm">
-      {/* Filetto di servizio: data a sinistra, dicitura a destra. */}
-      <div className="border-b border-ink/25">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-1 sm:px-6">
-          <span className="eyebrow truncate">{TODAY_LINE}</span>
-          <span className="eyebrow hidden sm:block">Affisso al muro dal 2026</span>
-        </div>
-      </div>
-
+    <header ref={ref} className="safe-x sticky top-0 z-40 border-b border-ink/10 bg-paper/80 backdrop-blur-xl">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <Link to="/" className="group flex min-w-0 items-center gap-2.5">
-          <span className="relative flex h-9 w-9 shrink-0 items-center justify-center border-2 border-ink bg-vermiglio text-paper-hi shadow-[2px_2px_0_var(--color-ink)] transition-transform group-hover:-rotate-3">
-            <span className="font-display text-lg font-black leading-none">S</span>
+          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-ottanio to-vermiglio text-white shadow-[0_8px_20px_-8px_rgba(214,79,38,0.7)] transition-transform group-hover:scale-105">
+            <span className="font-display text-lg font-extrabold leading-none">S</span>
           </span>
           {/* Insegna su due righe, come la testata di un giornale: il nome, e
               sotto di dove è. Il titolo è più piccolo di prima proprio per
@@ -50,8 +42,8 @@ export function Header() {
               il `ResizeObserver` qui sopra, quindi non c'è nessun numero
               scritto a mano da correggere. */}
           <span className="min-w-0">
-            <span className="block font-display text-xl leading-none font-black tracking-tight text-ink sm:text-2xl">
-              Eventi <span className="font-normal italic text-vermiglio">&amp;</span> Sagre
+            <span className="block font-display text-xl leading-none font-extrabold tracking-tight text-ink sm:text-2xl">
+              Eventi <span className="text-vermiglio">&amp;</span> Sagre
             </span>
             <span className="eyebrow mt-0.5 block truncate">
               {SITE_WHERE_SHORT}
@@ -62,7 +54,8 @@ export function Header() {
           </span>
         </Link>
 
-        <nav className="flex shrink-0 items-center gap-1.5">
+        <span className="hidden shrink-0 text-xs font-medium text-ink-faint capitalize lg:block">{TODAY_LINE}</span>
+        <nav className="flex shrink-0 items-center gap-1 rounded-full border border-ink/10 bg-paper-hi p-1 shadow-[0_6px_18px_-12px_rgba(15,40,38,0.4)]">
           <NavLink
             to="/"
             active={!isAdmin && !isAbout}
@@ -74,23 +67,6 @@ export function Header() {
         </nav>
       </div>
 
-      {/* Ticker: nastro d'inchiostro con le voci ricorrenti della sagra. */}
-      <div className="overflow-hidden border-t-2 border-ink bg-ink py-1 text-paper-hi">
-        <div className="marquee-track">
-          {[0, 1].map((copy) => (
-            <span key={copy} className="flex shrink-0 items-center" aria-hidden={copy === 1}>
-              {['Sagre', 'Feste patronali', 'Mercatini', 'Concerti in piazza', 'Fiere', 'Palii', 'Processioni', 'Street food'].map(
-                (word) => (
-                  <span key={word} className="flex items-center">
-                    <span className="px-4 text-[0.6rem] font-semibold tracking-[0.22em] uppercase">{word}</span>
-                    <span className="text-vermiglio">✳</span>
-                  </span>
-                )
-              )}
-            </span>
-          ))}
-        </div>
-      </div>
     </header>
   )
 }
@@ -112,8 +88,8 @@ function NavLink({
       /* Sul telefono la scritta non c'è: senza questo il bottone è un'icona
          muta per chi legge lo schermo con la voce. */
       aria-label={label}
-      className={`stamp-btn tap flex items-center gap-1.5 px-3 py-2 text-[0.65rem] font-bold tracking-[0.12em] uppercase ${
-        active ? 'bg-ink text-paper-hi' : 'bg-paper-hi text-ink hover:bg-paper-2'
+      className={`tap flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[0.8rem] font-bold transition-colors ${
+        active ? 'bg-ink text-white' : 'text-ink-soft hover:bg-paper-2 hover:text-ink'
       }`}
     >
       {icon}

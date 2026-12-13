@@ -46,7 +46,7 @@ export function ProgrammaEditor({ event, initial, onSave, busy }: ProgrammaEdito
     setRows((prev) => prev.map((r) => (r.date === date ? { ...r, text } : r)))
 
   return (
-    <div className="border-2 border-ink/25 bg-paper-2 p-2.5">
+    <div className="border border-ink/25 bg-paper-2 p-2.5">
       <div className="flex items-center justify-between gap-2">
         <p className="eyebrow flex items-center gap-1.5">
           <CalendarClock size={12} />
@@ -69,7 +69,7 @@ export function ProgrammaEditor({ event, initial, onSave, busy }: ProgrammaEdito
               maxLength={MAX_PROGRAMMA_TEXT}
               onChange={(e) => setText(row.date, e.target.value)}
               placeholder="Stand aperti dalle 19, musica dal vivo…"
-              className="min-w-0 flex-1 border-2 border-ink bg-paper px-2 py-2 text-base text-ink outline-none placeholder:text-ink-faint focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-1.5 sm:text-sm"
+              className="min-w-0 flex-1 border border-ink/10 bg-paper px-2 py-2 text-base text-ink outline-none placeholder:text-ink-faint focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-1.5 sm:text-sm"
             />
           </li>
         ))}
@@ -92,7 +92,7 @@ export function ProgrammaEditor({ event, initial, onSave, busy }: ProgrammaEdito
                   type="button"
                   onClick={() => setOrphans((prev) => prev.filter((r) => r.date !== row.date))}
                   aria-label={`Togli la riga del ${dayLabel(row.date)}`}
-                  className="tap shrink-0 border-2 border-ink bg-paper-hi p-1.5 text-ink transition-colors hover:bg-vermiglio hover:text-paper-hi"
+                  className="tap shrink-0 border border-ink/10 bg-paper-hi p-1.5 text-ink transition-colors hover:bg-vermiglio hover:text-paper-hi"
                 >
                   <Trash2 size={11} />
                 </button>
@@ -107,7 +107,7 @@ export function ProgrammaEditor({ event, initial, onSave, busy }: ProgrammaEdito
           type="button"
           onClick={() => onSave(next)}
           disabled={busy}
-          className="stamp-btn tap mt-2.5 flex w-full items-center justify-center gap-2 bg-vermiglio px-3 py-2.5 text-[0.62rem] font-bold tracking-[0.12em] uppercase text-paper-hi disabled:opacity-50 sm:py-2"
+          className="stamp-btn tap mt-2.5 flex w-full items-center justify-center gap-2 bg-vermiglio px-3 py-2.5 text-[0.62rem] font-bold tracking-[0.04em] uppercase text-paper-hi disabled:opacity-50 sm:py-2"
         >
           <Save size={12} />
           Salva il programma

@@ -116,7 +116,7 @@ export function TodoPanel({ events, extrasOf, onPick, loading }: TodoPanelProps)
       </button>
 
       {open && (
-        <div className="border-t-2 border-ink">
+        <div className="border-t border-ink/10">
           {rows.map(({ check, events: missing }) => {
             const isShown = shown === check.key
             return (
@@ -128,16 +128,16 @@ export function TodoPanel({ events, extrasOf, onPick, loading }: TodoPanelProps)
                   className="tap flex w-full items-center gap-2 px-3 py-2.5 text-left disabled:opacity-45"
                 >
                   <span
-                    className={`min-w-[2.2rem] shrink-0 border-2 px-1 py-0.5 text-center font-display text-sm leading-none font-black ${
+                    className={`min-w-[2.2rem] shrink-0 border px-1 py-0.5 text-center font-display text-sm leading-none font-extrabold ${
                       missing.length === 0
                         ? 'border-ink/20 text-ink-faint'
-                        : 'border-ink bg-senape/30 text-ink'
+                        : 'border-ink/10 bg-senape/30 text-ink'
                     }`}
                   >
                     {missing.length}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[0.68rem] font-bold tracking-[0.08em] uppercase text-ink">
+                    <span className="block text-[0.68rem] font-bold tracking-[0.04em] uppercase text-ink">
                       {check.label}
                     </span>
                     <span className="mt-0.5 block text-[0.62rem] leading-snug text-ink-faint">

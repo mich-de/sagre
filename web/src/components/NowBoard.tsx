@@ -29,12 +29,12 @@ export function NowBoard() {
     return (
       <section className="no-print mb-8">
         <Masthead />
-        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
           {/* Otto e non quattro: le schede vere sono una dozzina, e uno
               scheletro molto più corto di quel che arriva fa saltare la pagina
               sotto le mani nel momento in cui i numeri compaiono. */}
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-[7.5rem] animate-pulse border-2 border-ink/20 bg-paper-2" />
+            <div key={i} className="h-[7.5rem] animate-pulse rounded-2xl bg-paper-2" />
           ))}
         </div>
       </section>
@@ -51,13 +51,13 @@ export function NowBoard() {
     <section style={{ animationDelay: '30ms' }} className="no-print mb-8 animate-ink-rise">
       <Masthead measured={measured} onReload={reload} />
 
-      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
         {spots.map((spot) => (
           <SpotCard key={spot.place} spot={spot} />
         ))}
       </div>
 
-      <p className="mt-2 text-[0.6rem] leading-relaxed tracking-[0.06em] text-ink-faint">
+      <p className="mt-2.5 text-[0.72rem] leading-relaxed text-ink-faint">
         Rilevazioni Open-Meteo su una griglia di un paio di chilometri: è il tempo del paese, non
         quello della piazza. Si aggiorna da sé ogni dieci minuti.
         {/* Detto solo quando succede: spiegare un raggruppamento che non c'è
@@ -71,11 +71,11 @@ export function NowBoard() {
 
 function Masthead({ measured, onReload }: { measured?: string; onReload?: () => void }) {
   return (
-    <div className="flex items-end justify-between gap-3 border-b-2 border-ink pb-1.5">
+    <div className="flex items-end justify-between gap-3 pb-1">
       <div className="min-w-0">
         <p className="eyebrow">In questo momento</p>
-        <h2 className="font-display text-xl leading-none font-black text-ink sm:text-2xl">
-          Che tempo fa <span className="font-normal italic text-vermiglio">adesso</span>
+        <h2 className="font-display text-xl leading-none font-extrabold text-ink sm:text-2xl">
+          Che tempo fa <span className="text-vermiglio">adesso</span>
         </h2>
       </div>
 
@@ -86,7 +86,7 @@ function Masthead({ measured, onReload }: { measured?: string; onReload?: () => 
             onClick={onReload}
             aria-label="Richiedi il tempo di adesso"
             title="Richiedi il tempo di adesso"
-            className="tap group border-2 border-ink bg-paper-hi p-1.5 text-ink transition-colors hover:bg-paper-2"
+            className="tap group rounded-full border border-ink/10 bg-paper-hi p-2 text-ink shadow-[0_6px_18px_-10px_rgba(15,40,38,0.4)] transition hover:bg-paper-2"
           >
             <RefreshCw size={12} className="transition-transform group-hover:rotate-180" />
           </button>
@@ -104,15 +104,15 @@ function SpotCard({ spot }: { spot: NowWeather }) {
 
   return (
     <div
-      className={`ink-box-sm flex min-w-0 flex-col gap-1.5 p-2.5 ${
-        raining || gusty ? 'border-vermiglio' : ''
+      className={`ink-box-sm flex min-w-0 flex-col gap-1.5 p-3.5 ${
+        raining || gusty ? 'ring-1 ring-vermiglio/50' : ''
       }`}
     >
       {/* Il nome va a capo invece di finire nei tre puntini: qui trovare il
           proprio paese è tutto il punto della sezione, e «Castellammare di
           S…» lo si trova male. */}
       <div className="min-w-0">
-        <p className="font-display text-sm leading-tight font-black text-ink">{spot.place}</p>
+        <p className="font-display text-[0.95rem] leading-tight font-extrabold text-ink">{spot.place}</p>
         {/* I paesi che stanno nella stessa maglia del modello. Prima venivano
             scartati e non comparivano affatto; scritti qui, la misura è una
             sola e si sa per chi vale. */}
@@ -123,7 +123,7 @@ function SpotCard({ spot }: { spot: NowWeather }) {
         )}
       </div>
 
-      <div className="flex items-center gap-1.5 border-b border-ink/15 pb-1.5">
+      <div className="flex items-center gap-1.5 pb-0.5">
         <SkyIcon code={spot.code} size={18} className={raining ? 'text-vermiglio' : 'text-ink'} />
         <span className="truncate text-[0.62rem] font-semibold tracking-[0.04em] text-ink-soft">
           {sky.label}
@@ -131,7 +131,7 @@ function SpotCard({ spot }: { spot: NowWeather }) {
       </div>
 
       <p className="flex items-baseline gap-1.5">
-        <span className="font-display text-3xl leading-none font-black text-ink tabular-nums">
+        <span className="font-display text-3xl leading-none font-extrabold text-ink tabular-nums">
           {spot.temp}°
         </span>
         {/* La percepita si dice solo quando si discosta: ad agosto in costiera

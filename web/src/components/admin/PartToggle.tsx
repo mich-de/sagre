@@ -17,8 +17,8 @@ export function PartToggle({
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`tap-grow flex items-center border-2 px-2.5 py-1.5 text-[0.6rem] font-bold tracking-[0.1em] uppercase transition-colors ${
-        on ? 'border-ink bg-ink text-paper-hi' : 'border-ink/25 text-ink-soft hover:border-ink hover:text-ink'
+      className={`tap-grow flex items-center border px-2.5 py-1.5 text-[0.6rem] font-bold tracking-[0.04em] uppercase transition-colors ${
+        on ? 'border-ink/10 bg-ink text-paper-hi' : 'border-ink/25 text-ink-soft hover:border-ink/10 hover:text-ink'
       }`}
     >
       {children}

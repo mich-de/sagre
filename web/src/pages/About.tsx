@@ -30,18 +30,18 @@ export function About() {
   return (
     <main className="page-x mx-auto max-w-3xl pb-[max(4rem,env(safe-area-inset-bottom))]">
       {/* ------------------------------------------------------ manifesto -- */}
-      <section className="relative animate-ink-rise pt-10 pb-8">
-        <div className="halftone pointer-events-none absolute -top-2 right-0 h-40 w-40 sm:h-56 sm:w-56" aria-hidden />
+      <section className="relative animate-ink-rise pt-8 pb-6 sm:pt-12">
+        <div className="halftone pointer-events-none absolute -top-10 -right-10 h-64 w-64 sm:h-80 sm:w-80" aria-hidden />
 
         <p className="eyebrow">Le istruzioni · Edizione locale</p>
 
-        <h1 className="mt-3 font-display text-[2.75rem] leading-[0.88] font-black tracking-[-0.03em] text-ink sm:text-[4.25rem]">
+        <h1 className="mt-3 font-display text-[2.6rem] leading-[1.05] font-extrabold tracking-[-0.03em] text-ink sm:text-[3.8rem]">
           Cos’è questo
           <br />
-          <span className="font-normal italic text-vermiglio">cartellone</span>
+          <span className="text-vermiglio">cartellone</span>
         </h1>
 
-        <div className="rule-double mt-6" />
+        
 
         <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-soft">
           Un foglio appeso al muro, ma che si aggiorna da solo. Ci stanno le sagre, le feste
@@ -52,7 +52,7 @@ export function About() {
 
         <Link
           to="/"
-          className="stamp-btn tap tap-grow mt-6 inline-flex items-center gap-2 bg-vermiglio px-4 py-2.5 text-[0.68rem] font-bold tracking-[0.12em] uppercase text-paper-hi"
+          className="stamp-btn tap tap-grow mt-6 inline-flex items-center gap-2 border-vermiglio bg-vermiglio px-5 py-3 text-[0.9rem] font-bold text-white"
         >
           Vai al cartellone
           <ArrowRight size={14} />
@@ -74,10 +74,10 @@ export function About() {
           {CATEGORIES.map((c) => (
             <li
               key={c.key}
-              className="flex items-center gap-2 border-2 border-transparent px-2 py-1 text-xs font-medium text-ink-soft"
+              className="flex items-center gap-2 rounded-full border border-ink/10 bg-paper-hi px-3 py-1.5 text-[0.82rem] font-semibold text-ink-soft"
             >
               <span
-                className="h-3 w-3 shrink-0 border border-ink"
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
                 style={{ backgroundColor: c.color }}
                 aria-hidden
               />
@@ -158,7 +158,7 @@ export function About() {
           <p className="mt-1">
             <a
               href={webcal}
-              className="stamp-btn tap tap-grow inline-flex items-center gap-2 bg-senape px-3.5 py-2.5 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-ink"
+              className="stamp-btn tap tap-grow inline-flex items-center gap-2 bg-ink px-4 py-2.5 text-[0.85rem] font-bold text-white"
             >
               <CalendarCheck size={14} />
               Abbonati al cartellone
@@ -203,7 +203,7 @@ export function About() {
             Sito, pagina dell’evento, numero per prenotare. Finiscono in fondo alla scheda.
           </Need>
         </ul>
-        <p className="flex items-start gap-2 border-2 border-ink bg-senape/20 p-3 text-[0.8rem] leading-relaxed font-semibold text-ink">
+        <p className="flex items-start gap-2 rounded-2xl bg-senape/15 p-4 text-[0.85rem] leading-relaxed font-semibold text-ink">
           <Megaphone size={15} className="mt-0.5 shrink-0" />
           Una festa che si ripete ogni anno va detta una volta sola: dall’ufficio manifesti si
           rifà con un tocco, date spostate e locandina compresa.
@@ -247,12 +247,12 @@ export function About() {
         </p>
       </Block>
 
-      <footer className="mt-12 border-t-2 border-ink pt-4">
+      <footer className="mt-12 border-t border-ink/10 pt-5 pb-2">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-          <p className="eyebrow">Stampato in proprio · Affisso al muro dal 2026</p>
+          <p className="eyebrow">Calendario popolare · Edizione locale</p>
           <Link
             to="/"
-            className="group flex items-center gap-1.5 text-[0.65rem] font-bold tracking-[0.12em] uppercase text-ink-soft transition-colors hover:text-vermiglio"
+            className="group flex items-center gap-1.5 text-[0.85rem] font-bold text-ink-soft transition-colors hover:text-vermiglio"
           >
             Torna al cartellone
             <ArrowRight size={12} className="transition-transform group-hover:translate-x-1" />
@@ -280,10 +280,10 @@ function Block({
   return (
     <section className="mt-10 animate-ink-rise">
       <p className="eyebrow">{eyebrow}</p>
-      <h2 className="mt-1 font-display text-2xl leading-tight font-black text-ink sm:text-3xl">
+      <h2 className="mt-1 font-display text-2xl leading-tight font-extrabold text-ink sm:text-3xl">
         {title}
       </h2>
-      <div className="mt-2 border-t-2 border-ink/25 pt-4 space-y-3 text-sm leading-relaxed text-ink-soft">
+      <div className="mt-3 space-y-3 text-[0.92rem] leading-relaxed text-ink-soft">
         {children}
       </div>
     </section>
@@ -302,7 +302,7 @@ function Card({
 }) {
   return (
     <div className="ink-box-sm min-w-0 p-3">
-      <p className="flex items-center gap-2 font-display text-base leading-none font-black text-ink">
+      <p className="flex items-center gap-2 font-display text-base leading-none font-extrabold text-ink">
         <span className="text-vermiglio">{icon}</span>
         {title}
       </p>
@@ -314,8 +314,8 @@ function Card({
 /** Una voce dell'elenco delle cose da mandare, col nome in evidenza. */
 function Need({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <li className="border-l-2 border-vermiglio pl-3">
-      <strong className="font-display text-[0.95rem] font-black text-ink">{label}</strong>
+    <li className="rounded-r-2xl border-l-4 border-vermiglio/70 bg-paper-hi py-2 pr-3 pl-4">
+      <strong className="font-display text-[0.95rem] font-extrabold text-ink">{label}</strong>
       <span className="mt-0.5 block text-[0.8rem] leading-relaxed">{children}</span>
     </li>
   )
