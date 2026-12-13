@@ -8,6 +8,7 @@ import { Locandine } from './pages/Locandine'
 import { Meteo } from './pages/Meteo'
 import { Admin } from './pages/Admin'
 import { trackPageView } from './lib/analytics'
+import { InstallApp } from './components/InstallApp'
 
 function App() {
   return (
@@ -24,6 +25,7 @@ function App() {
           <Route path="/cosa-e" element={<About />} />
           <Route path="/admin" element={<Admin />} />
         </Routes>
+        <InstallApp />
       </div>
     </HashRouter>
   )
