@@ -197,6 +197,7 @@ export function Home() {
               [
                 ['tombolata', 'Tombolate scostumate', '#7A1F5C'],
                 ['presepe-vivente', 'Presepi viventi', '#6B4423'],
+                ['concerti', 'Concerti', '#3E3A8C'],
               ] as const
             ).map(([key, label, color]) => {
               const n = events.filter(

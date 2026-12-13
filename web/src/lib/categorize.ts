@@ -9,6 +9,7 @@ export interface EventCategory {
 export const CATEGORIES: EventCategory[] = [
   { key: 'tombolata', label: 'Tombolata scostumata', color: '#7A1F5C' },
   { key: 'presepe-vivente', label: 'Presepe vivente', color: '#6B4423' },
+  { key: 'concerti', label: 'Concerti', color: '#3E3A8C' },
   { key: 'sagra', label: 'Sagra', color: '#B83A1E' },
   { key: 'musica', label: 'Musica', color: '#6D2E46' },
   { key: 'mercato', label: 'Mercato', color: '#A96A08' },
@@ -21,16 +22,21 @@ export const CATEGORIES: EventCategory[] = [
 const BY_KEY = new Map(CATEGORIES.map((c) => [c.key, c]))
 const DEFAULT_CATEGORY = BY_KEY.get('evento') as EventCategory
 
-/* Ordine = priorità di riconoscimento. */
-const RULES: Array<{ match: RegExp; key: string }> = [
+/* Ordine = priorità di riconoscimento. titleOnly: la regola guarda solo
+   il titolo, così una sagra che in descrizione cita un concerto non
+   cambia sezione. */
+const RULES: Array<{ match: RegExp; key: string; titleOnly?: boolean }> = [
   /* Prima di tutto il resto: una tombolata scostumata è anche musica e
      cena, ma Michele la vuole in una sezione sua. */
   { match: /tombol(?:a|ata|ate|e)\s+scostumat/i, key: 'tombolata' },
   /* Subito dopo: un presepe vivente è anche Natale e spettacolo, ma
      Michele lo vuole in una sezione sua. */
   { match: /presep(?:e|i)\s+viventi?|['’]o\s+presepio/i, key: 'presepe-vivente' },
+  /* I concerti veri (nel titolo) hanno una sezione loro, chiesta da
+     Michele; DJ set e musica generica restano in Musica. */
+  { match: /concert[oi]|live music|musica dal vivo/i, key: 'concerti', titleOnly: true },
   { match: /sagra|gastronom|degustazion|cucina|street food/i, key: 'sagra' },
-  { match: /concerto|musica|live|dj set|band/i, key: 'musica' },
+  { match: /musica|live|dj set|band/i, key: 'musica' },
   { match: /mercat|fiera|expo|artigian/i, key: 'mercato' },
   { match: /natale|presepe|babbo natale|avvento/i, key: 'natale' },
   { match: /sport|torneo|corsa|maratona|gara/i, key: 'sport' },
@@ -48,7 +54,7 @@ export function categorize(title: string, description: string, override?: string
   if (forced) return forced
   const haystack = `${title} ${description}`
   for (const rule of RULES) {
-    if (rule.match.test(haystack)) return BY_KEY.get(rule.key) as EventCategory
+    if (rule.match.test(rule.titleOnly ? title : haystack)) return BY_KEY.get(rule.key) as EventCategory
   }
   return DEFAULT_CATEGORY
 }
