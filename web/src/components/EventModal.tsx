@@ -77,6 +77,8 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
   const panelRef = useRef<HTMLDivElement | null>(null)
   const touch = useRef<{ x: number; y: number; top: number } | null>(null)
   const swiped = useRef(false)
+  const zoomedRef = useRef(false)
+  const zoomPushed = useRef(false)
   const category = categorize(event.title, event.description, media?.category)
   const start = eventStart(event)
   const end = eventEndInclusive(event)
@@ -123,6 +125,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
     /* Passando alla sagra dopo, la pellicola riparte dalla prima foto: la
        terza dell'evento di prima qui potrebbe non esistere nemmeno. */
     setIndex(0)
+    zoomedRef.current = false
     setZoomed(false)
     setShared(false)
     setMediaLoading(true)
@@ -158,7 +161,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
     }
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        if (zoomed) setZoomed(false)
+        if (zoomed) closeZoom()
         else onClose()
         return
       }
@@ -220,7 +223,10 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
       step(dx < 0 ? 1 : -1)
       return
     }
-    if (dy > 90 && from.top <= 0 && Math.abs(dy) > Math.abs(dx) * 1.5) onClose()
+    if (dy > 90 && from.top <= 0 && Math.abs(dy) > Math.abs(dx) * 1.5) {
+      if (zoomedRef.current) closeZoom()
+      else onClose()
+    }
   }
 
   /* L'indirizzo porta già l'evento aperto (`?e=`), quindi si condivide quello
@@ -242,19 +248,47 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
     }
   }
 
+  /* L'ingrandimento aggiunge una tappa nella cronologia (stesso indirizzo,
+     routing hash intatto): il tasto indietro Android chiude la locandina
+     ingrandita invece di uscire dalla scheda o dal sito. Chiudendo a mano
+     si annulla quella tappa, così non resta un "indietro" a vuoto. */
   function openZoom() {
     if (swiped.current) {
       swiped.current = false
       return
     }
+    if (!zoomPushed.current) {
+      window.history.pushState({ sagreZoom: true }, '', window.location.href)
+      zoomPushed.current = true
+    }
+    zoomedRef.current = true
     setZoomed(true)
   }
+
+  function closeZoom(fromPopState = false) {
+    zoomedRef.current = false
+    setZoomed(false)
+    if (zoomPushed.current) {
+      zoomPushed.current = false
+      if (!fromPopState) window.history.back()
+    }
+  }
+
+  useEffect(() => {
+    function onPopState() {
+      if (zoomedRef.current) closeZoom(true)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-ink/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+        className="fixed inset-0 z-50 flex items-end justify-center bg-ink/55 p-0 pt-14 backdrop-blur-sm sm:items-center sm:p-4"
         onClick={onClose}
+        aria-label="Tocca fuori dalla scheda per chiuderla"
       >
         <div
           ref={panelRef}
@@ -266,14 +300,16 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
              `vh` misura uno schermo che non c'è e il fondo resta tagliato.
              `overscroll-contain` tiene lo scorrimento dentro la scheda invece
              di trascinarsi dietro la pagina. */
-          className="ink-box relative max-h-[94dvh] w-full max-w-xl animate-sheet-up overflow-y-auto overscroll-contain rounded-b-none outline-none sm:max-h-[94vh] sm:animate-stamp-in"
+          className="ink-box relative max-h-[calc(100dvh-3.5rem)] w-full max-w-xl animate-sheet-up overflow-y-auto overscroll-contain rounded-b-none outline-none sm:max-h-[94vh] sm:animate-stamp-in"
           onClick={(e) => e.stopPropagation()}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
           {/* Barra sopra la locandina: categoria e chiusura stanno fuori
-              dall'immagine, che non va coperta da badge e pulsanti. */}
-          <div className="flex items-center justify-between gap-3 bg-[#2b1d12] px-4 pt-3">
+              dall'immagine, che non va coperta da badge e pulsanti. È
+              `sticky`: scorrendo la scheda la X resta sempre in vista —
+              prima spariva in cima e sul telefono non si usciva più. */}
+          <div className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-[#2b1d12] px-4 py-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.35)]">
             <span
               className="px-2.5 py-1 text-[0.72rem] font-extrabold tracking-[0.12em] uppercase text-white"
               style={{ backgroundColor: category.color }}
@@ -281,11 +317,13 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
               {category.label}
             </span>
             <button
+              type="button"
               onClick={onClose}
-              className="tap shrink-0 rounded-full border border-paper-hi/40 p-2 text-paper-hi transition hover:bg-paper-hi hover:text-ink"
-              aria-label="Chiudi"
+              className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-vermiglio px-4 py-2 text-[0.9rem] font-extrabold text-white shadow-md transition hover:bg-paper-hi hover:text-ink"
+              aria-label="Chiudi la scheda"
             >
-              <X size={16} />
+              <X size={20} strokeWidth={2.75} />
+              Chiudi
             </button>
           </div>
 
@@ -618,6 +656,17 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                 </button>
               </div>
             )}
+
+            {/* Uscita anche in fondo: chi ha letto tutta la scheda non deve
+                risalire in cima per chiuderla. */}
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-vermiglio px-5 py-3 text-[0.95rem] font-extrabold text-white shadow-md transition hover:bg-ink"
+            >
+              <X size={19} strokeWidth={2.75} />
+              Chiudi la scheda
+            </button>
           </div>
         </div>
       </div>
@@ -626,16 +675,21 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
       {zoomed && current && (
         <div
           className="fixed inset-0 z-[60] flex touch-none items-center justify-center overscroll-contain bg-ink/95 px-4 pt-[max(3.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-10"
-          onClick={() => setZoomed(false)}
+          onClick={() => closeZoom()}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
           <button
-            onClick={() => setZoomed(false)}
-            className="tap absolute right-4 top-4 rounded-full border border-paper-hi/60 bg-transparent p-2.5 text-paper-hi transition hover:bg-paper-hi hover:text-ink"
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              closeZoom()
+            }}
+            className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 flex min-h-12 items-center gap-1.5 rounded-full bg-vermiglio px-4 py-2.5 text-[0.95rem] font-extrabold text-white shadow-lg transition hover:bg-paper-hi hover:text-ink"
             aria-label="Chiudi ingrandimento"
           >
-            <X size={20} />
+            <X size={22} strokeWidth={2.75} />
+            Chiudi
           </button>
 
           {images.length > 1 && (
@@ -664,15 +718,17 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
           )}
 
           <figure className="flex max-h-full min-h-0 max-w-full flex-col items-center gap-3">
+            {/* Toccare la locandina ingrandita la richiude: prima il tocco
+                sull'immagine era bloccato e restava solo la X piccola. */}
             <img referrerPolicy="no-referrer"
               src={current}
               alt={`Locandina di ${event.title}`}
-              onClick={(e) => e.stopPropagation()}
               className="min-h-0 max-h-[calc(100dvh-11rem)] w-auto max-w-full cursor-zoom-out border-4 border-paper-hi object-contain shadow-2xl sm:max-h-[calc(100vh-11rem)]"
             />
-            <figcaption className="text-center text-[0.8rem] font-semibold text-paper-hi/80">
+            <figcaption className="text-center text-[0.85rem] font-semibold text-paper-hi/85">
               {event.title}
               {images.length > 1 && ` · ${index + 1} di ${images.length}`}
+              <span className="block text-paper-hi/60">Tocca la locandina o Chiudi per uscire</span>
             </figcaption>
           </figure>
         </div>
