@@ -169,6 +169,10 @@ export function Home() {
           </Link>
         </p>
 
+        {/* Firma del creatore nella hero, su richiesta di Michele:
+            visibile ma elegante, stessa riga del footer. */}
+        <CreatorCredit className="mt-3" />
+
         {/* Una riga sola per tutto il resto: quanti appuntamenti, il meteo
             nella sua sezione, e l'aggiornamento del cartellone. */}
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t-2 border-ink/70 pt-3 text-[0.9rem] text-ink-soft">
