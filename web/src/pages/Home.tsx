@@ -140,11 +140,11 @@ export function Home() {
           dito e da schermo, e il titolo cubitale due volte sarebbe uno spreco
           di mezza pagina. */}
       <section className="no-print relative animate-ink-rise pt-6 pb-4 sm:pt-8">
-        <p className="eyebrow leading-relaxed">Sagre · feste patronali · mercatini · concerti in piazza</p>
+        <p className="eyebrow ribbon leading-relaxed">Sagre · presepi viventi · tombolate scostumate · concerti</p>
         <div className="mt-1.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <h1 className="font-display text-[2.2rem] leading-[1.02] font-black tracking-tight text-ink sm:text-6xl">
+          <h1 className="font-display text-[2.2rem] leading-[1.02] font-black tracking-tight text-vermiglio uppercase sm:text-6xl">
             Eventi <span className="italic text-vermiglio">&amp;</span> <span className="italic">Sagre</span>
-            <span className="mt-1 block font-display text-[1.2rem] leading-tight font-semibold tracking-normal text-ink-soft italic sm:text-2xl">
+            <span className="mt-1 block font-display text-[1.2rem] leading-tight font-semibold tracking-normal text-ottanio italic normal-case sm:text-2xl">
               in {SITE_WHERE}
             </span>
           </h1>
@@ -159,7 +159,7 @@ export function Home() {
             cartellone: payoff in grassetto, due righe di spiegazione e il
             rimando a Cos'è per chi vuole il resto. Niente pannelli nuovi:
             la home era già stata alleggerita per eccesso di roba. */}
-        <p className="mt-3 max-w-2xl text-[0.95rem] leading-relaxed text-ink-soft">
+        <p className="payoff-frame mt-4 max-w-2xl text-[0.95rem] leading-relaxed text-ink-soft">
           <strong className="font-display text-[1.05rem] font-extrabold text-ink">
             {SITE_PAYOFF}
           </strong>{' '}
@@ -212,7 +212,7 @@ export function Home() {
                       : set({ categories: [key], range: 'tutti', view: 'list' })
                   }
                   aria-pressed={on}
-                  className={`tap inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 font-bold ${
+                  className={`tap tile-chip inline-flex items-center gap-1.5 border-2 px-3 py-1 font-bold ${
                     on ? 'border-transparent text-white' : 'border-ink/60 text-ink hover:text-vermiglio'
                   }`}
                   style={on ? { backgroundColor: color } : undefined}
@@ -430,7 +430,8 @@ export function Home() {
 
       <SegnalaFesta />
 
-      <footer className="mt-10 border-t-[3px] border-double border-ink/40 pt-5 pb-2">
+      <footer className="mt-10 pt-2 pb-2">
+        <div className="tile-strip mb-5" aria-hidden />
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
           <p className="max-w-md text-[0.85rem] leading-relaxed text-ink-soft">
             <span className="hand text-[1.25rem] text-ottanio">stampato in proprio,</span>{' '}

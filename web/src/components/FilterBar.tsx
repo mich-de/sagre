@@ -176,7 +176,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
               <button
                 key={r.key}
                 onClick={() => onChange({ range: r.key })}
-                className={`tap-grow flex items-center border px-3.5 py-1.5 text-[0.82rem] font-bold transition ${
+                className={`tap-grow tile-chip flex items-center border px-3.5 py-1.5 text-[0.82rem] font-bold transition ${
                   range === r.key
                     ? 'border-vermiglio bg-vermiglio text-white'
                     : 'border-ink/30 bg-paper-hi text-ink-soft hover:border-ink hover:text-ink'
@@ -213,7 +213,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
               key={c.key}
               onClick={() => onChange({ categories: toggleCategory(categories, c.key) })}
               aria-pressed={on}
-              className={`tap-grow flex items-center gap-1.5 border px-3 py-1.5 text-[0.82rem] font-bold transition ${on ? 'border-transparent text-white' : 'border-ink/30 bg-paper-hi text-ink-soft hover:border-ink hover:text-ink'}`}
+              className={`tap-grow tile-chip flex items-center gap-1.5 border px-3 py-1.5 text-[0.82rem] font-bold transition ${on ? 'border-transparent text-white' : 'border-ink/30 bg-paper-hi text-ink-soft hover:border-ink hover:text-ink'}`}
               style={on ? { backgroundColor: c.color } : undefined}
             >
               <span

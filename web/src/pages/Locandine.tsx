@@ -184,7 +184,7 @@ function CategoryChip({
     <button
       onClick={onClick}
       aria-pressed={on}
-      className={`tap-grow flex items-center gap-1.5 border px-3 py-1.5 text-[0.82rem] font-bold transition ${
+      className={`tap-grow tile-chip flex items-center gap-1.5 border px-3 py-1.5 text-[0.82rem] font-bold transition ${
         on
           ? 'border-transparent text-white'
           : 'border-ink/30 bg-paper-hi text-ink-soft hover:border-ink hover:text-ink'
@@ -230,7 +230,7 @@ function Wall({
       )}
       {/* Griglia in ordine di lettura: la cronologia si segue da sinistra a
           destra, riga per riga. Le colonne masonry la spezzavano. */}
-      <div className="grid grid-cols-2 items-start gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-5">
+      <div className="poster-wall grid grid-cols-2 items-start gap-x-4 gap-y-8 pt-2 sm:grid-cols-3 sm:gap-x-5">
         {items.map(({ event, poster, dates }) => {
           const place = placeOf(event.location)
           return (

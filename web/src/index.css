@@ -27,14 +27,17 @@
   --color-ink-faint: #7d6750;
 
   /* Accenti del posto: pomodoro, limone, foglia, maiolica */
-  --color-vermiglio: #b83a1e;
+  --color-vermiglio: #c02b18;
   --color-vino: #6d2e46;
   --color-oliva: #55702c;
-  --color-ottanio: #1d5c6e;
+  --color-ottanio: #1a4f9c;
+  --color-maiolica: #1a4f9c;
+  --color-maiolica-deep: #123a75;
+  --color-foglia: #3f7a2e;
   --color-senape: #c98a12;
   --color-prugna: #9c3d54;
   --color-terracotta: #2e5a88;
-  --color-limone: #e9b81c;
+  --color-limone: #f0bd1e;
 }
 
 /* ---------------------------------------------------------------- base -- */
@@ -168,8 +171,8 @@ button:not(:disabled) {
 /* Foglio sul muro: angoli quasi vivi, bordo d'inchiostro sottile, ombra
    calda e corta — carta, non vetro. */
 .ink-box {
-  border: 1px solid rgba(38, 25, 15, 0.22);
-  border-radius: 6px;
+  border: 1.5px solid rgba(26, 79, 156, 0.38);
+  border-radius: 4px;
   background-color: var(--color-paper-hi);
   box-shadow:
     0 1px 0 rgba(38, 25, 15, 0.06),
@@ -227,26 +230,96 @@ button:not(:disabled) {
    dipinto di un piatto — il segno del posto, non decorazione a caso. */
 .bunting,
 .tile-strip {
-  height: 10px;
-  background-color: var(--color-paper-hi);
+  height: 18px;
+  background-color: #fffdf7;
   background-image:
-    linear-gradient(45deg, transparent 42%, var(--color-ottanio) 42%, var(--color-ottanio) 58%, transparent 58%),
-    linear-gradient(-45deg, transparent 42%, var(--color-limone) 42%, var(--color-limone) 58%, transparent 58%),
-    radial-gradient(circle at center, var(--color-vermiglio) 1.6px, transparent 2.2px);
-  background-size: 20px 10px, 20px 10px, 20px 10px;
-  background-position: 0 0, 10px 0, 5px 0;
-  border-bottom: 1px solid rgba(38, 25, 15, 0.25);
+    radial-gradient(circle at 9px 9px, var(--color-vermiglio) 2px, transparent 2.8px),
+    radial-gradient(circle at 27px 9px, var(--color-limone) 2.6px, transparent 3.4px),
+    linear-gradient(45deg, transparent 40%, var(--color-maiolica) 40%, var(--color-maiolica) 60%, transparent 60%),
+    linear-gradient(-45deg, transparent 40%, var(--color-maiolica) 40%, var(--color-maiolica) 60%, transparent 60%),
+    repeating-linear-gradient(90deg, rgba(26,79,156,.55) 0 1px, transparent 1px 18px);
+  background-size: 36px 18px, 36px 18px, 18px 18px, 18px 18px, 18px 18px;
+  border-top: 2px solid var(--color-maiolica-deep);
+  border-bottom: 2px solid var(--color-maiolica-deep);
 }
+
+/* Nastro rosso cucito della locandina promo: occhiello/categorie. */
+.ribbon {
+  display: inline-block;
+  background: var(--color-vermiglio);
+  color: #fff8ea;
+  padding: .38rem .8rem;
+  box-shadow: inset 0 0 0 1px rgba(255,248,234,.0), inset 0 0 0 3px var(--color-vermiglio), inset 0 0 0 4px rgba(255,248,234,.75);
+  clip-path: polygon(0 0,100% 0,calc(100% - 8px) 50%,100% 100%,0 100%,8px 50%);
+}
+.ribbon .eyebrow, .eyebrow.ribbon { color:#fff8ea; }
+
+/* Payoff incorniciato come nella promo, senza pannello pesante. */
+.payoff-frame {
+  border: 1.5px solid rgba(192,43,24,.55);
+  outline: 1px dashed rgba(192,43,24,.45);
+  outline-offset: -6px;
+  background: rgba(255,253,247,.72);
+  padding: .85rem 1rem;
+}
+
+/* Chip categoria: piastrella bianca, bordo maiolica, rombo colorato. */
+.tile-chip {
+  border-radius: 3px;
+  box-shadow: 2px 2px 0 rgba(18,58,117,.18);
+}
+.tile-chip:hover { transform: translateY(-1px); }
 
 /* Locandina affissa: cornice bianca sottile e ombra da foglio vero.
    La leggera rotazione la mette il componente, non questa classe. */
 .poster-pin {
+  position: relative;
   background: #fff;
   padding: 4px;
   border: 1px solid rgba(38, 25, 15, 0.18);
   box-shadow:
     0 2px 4px rgba(84, 52, 20, 0.18),
     0 22px 34px -20px rgba(84, 52, 20, 0.6);
+}
+
+.poster-pin::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -7px;
+  left: 50%;
+  width: 42%;
+  max-width: 64px;
+  height: 14px;
+  transform: translateX(-50%) rotate(-3deg);
+  background: rgba(240,189,30,.55);
+  border-left: 1px dashed rgba(38,25,15,.18);
+  border-right: 1px dashed rgba(38,25,15,.18);
+  pointer-events: none;
+}
+.poster-pin::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  top: -5px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #ffd9d2, var(--color-vermiglio) 62%, #7d170c);
+  box-shadow: 0 2px 3px rgba(84,52,20,.45);
+  pointer-events: none;
+}
+/* Muro locandine: fogli appuntati, appena storti, dritti al passaggio. */
+.poster-wall > a:nth-child(odd) .poster-pin { transform: rotate(-.7deg); }
+.poster-wall > a:nth-child(even) .poster-pin { transform: rotate(.7deg); }
+.poster-wall > a:hover .poster-pin,
+.poster-wall > a:focus-visible .poster-pin { transform: rotate(0); }
+.poster-wall .poster-pin { transition: transform 160ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .poster-wall > a .poster-pin { transform: none; }
+  .tile-chip:hover { transform: none; }
 }
 
 /* Timbro di stato: rettangolo, maiuscolo, appena storto. */

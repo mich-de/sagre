@@ -43,10 +43,10 @@ export function Header() {
             <span className="absolute inset-[13px] rounded-full bg-vermiglio" />
           </span>
           <span className="min-w-0">
-            <span className="block font-display text-[1.4rem] leading-none font-black tracking-tight text-ink sm:text-3xl">
+            <span className="block font-display text-[1.4rem] leading-none font-black tracking-tight text-vermiglio uppercase sm:text-3xl">
               Eventi <span className="font-display italic text-vermiglio">&amp;</span> Sagre
             </span>
-            <span className="mt-1 block truncate text-[0.68rem] font-bold tracking-[0.16em] uppercase text-ink-soft">
+            <span className="mt-1 block truncate text-[0.68rem] font-bold tracking-[0.16em] uppercase text-ottanio">
               {SITE_WHERE_SHORT}
               <span className="hidden sm:inline">{SITE_WHERE_REST}</span>
             </span>
