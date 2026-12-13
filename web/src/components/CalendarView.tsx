@@ -122,7 +122,7 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
           </span>
         )}
         {arg.isStart && thumb && (
-          <img src={thumb} alt="" className="h-3.5 w-3.5 shrink-0 border border-ink/40 object-cover" />
+          <img referrerPolicy="no-referrer" src={thumb} alt="" className="h-3.5 w-3.5 shrink-0 border border-ink/40 object-cover" />
         )}
         {arg.isStart && featured && <Star size={9} className="shrink-0" fill="currentColor" />}
         {arg.isStart && !arg.event.allDay && arg.timeText && (

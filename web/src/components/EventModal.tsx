@@ -278,13 +278,13 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
               >
                 {/* La locandina va vista intera: sfocata a riempire lo sfondo,
                     nitida e completa in primo piano. */}
-                <img
+                <img referrerPolicy="no-referrer"
                   src={current}
                   alt=""
                   aria-hidden
                   className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl brightness-90"
                 />
-                <img
+                <img referrerPolicy="no-referrer"
                   src={current}
                   alt={`Locandina di ${event.title}`}
                   className="relative h-full w-full object-contain"
@@ -345,7 +345,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                       : 'border-ink/40 opacity-70 hover:opacity-100'
                   }`}
                 >
-                  <img src={src} alt="" className="h-full w-full object-cover" />
+                  <img referrerPolicy="no-referrer" src={src} alt="" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>
@@ -614,7 +614,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
           )}
 
           <figure className="flex max-h-full max-w-full flex-col items-center gap-3">
-            <img
+            <img referrerPolicy="no-referrer"
               src={current}
               alt={`Locandina di ${event.title}`}
               onClick={(e) => e.stopPropagation()}

@@ -53,7 +53,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
 
       {thumb && (
         <span className="hidden w-16 shrink-0 overflow-hidden border-r-2 border-ink/15 sm:block">
-          <img src={thumb} alt="" className="h-full w-full object-cover" />
+          <img referrerPolicy="no-referrer" src={thumb} alt="" className="h-full w-full object-cover" />
         </span>
       )}
 
