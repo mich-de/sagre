@@ -25,3 +25,16 @@ export const SITE_WHERE_REST = ' e dintorni'
 /** Tutto in fila, per dove non si può andare a capo: il nome del calendario che
  *  finisce nell'agenda del telefono, la firma dentro il file .ics. */
 export const SITE_TITLE = `${SITE_NAME} in ${SITE_WHERE}`
+
+/** Lo spirito, in una riga. Michele, 2026-12-13: tante feste belle qui
+ *  intorno non sono ben pubblicizzate e restano tra pochi; il portale le
+ *  raccoglie perché anche chi è giovane — e vive di storie che scadono in
+ *  un giorno — le trovi in tempo per andarci. Sta sotto il titolo in home
+ *  e apre la pagina Cos'è: stessa frase, non due versioni che divergono. */
+export const SITE_PAYOFF = 'Le feste belle ci sono. A volte manca solo chi le racconta.'
+
+/** Il payoff spiegato in due righe, per chi arriva la prima volta. */
+export const SITE_SPIRIT =
+  'Una locandina al bar, una storia Instagram che scade domani, un passaparola tra vicini: ' +
+  'così tante serate qui intorno restano tra pochi, e gli altri le scoprono a festa finita. ' +
+  'Qui le raccogliamo tutte in un cartellone solo, perché la prossima la trovi prima — e ci vai.'

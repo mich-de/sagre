@@ -577,7 +577,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                   className="stamp-btn flex items-center justify-center gap-2 bg-paper-hi px-5 py-3 text-[0.9rem] font-bold text-ink sm:justify-start sm:py-2.5"
                 >
                   {shared ? <Check size={15} className="text-oliva" /> : <Share2 size={15} />}
-                  {shared ? 'Copiato' : 'Condividi'}
+                  {shared ? 'Copiato' : 'Mandala a qualcuno'}
                 </button>
               </div>
               <a

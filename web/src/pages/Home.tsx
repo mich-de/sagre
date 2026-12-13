@@ -20,7 +20,7 @@ import { AgendaList } from '../components/AgendaList'
 import { EventCard } from '../components/EventCard'
 import { DayWeatherTag } from '../components/DayWeatherTag'
 import { SegnalaFesta } from '../components/SegnalaFesta'
-import { SITE_TITLE, SITE_WHERE } from '../lib/site'
+import { SITE_PAYOFF, SITE_SPIRIT, SITE_TITLE, SITE_WHERE } from '../lib/site'
 import { EventModal } from '../components/EventModal'
 import { FilterBar } from '../components/FilterBar'
 import { MonthRail } from '../components/MonthRail'
@@ -154,6 +154,23 @@ export function Home() {
             ma si aggiorna da solo
           </p>
         </div>
+
+        {/* Lo spirito, detto una volta sola e senza rubare spazio al
+            cartellone: payoff in grassetto, due righe di spiegazione e il
+            rimando a Cos'è per chi vuole il resto. Niente pannelli nuovi:
+            la home era già stata alleggerita per eccesso di roba. */}
+        <p className="mt-3 max-w-2xl text-[0.95rem] leading-relaxed text-ink-soft">
+          <strong className="font-display text-[1.05rem] font-extrabold text-ink">
+            {SITE_PAYOFF}
+          </strong>{' '}
+          {SITE_SPIRIT}{' '}
+          <Link
+            to="/cosa-e"
+            className="font-bold whitespace-nowrap text-ink underline decoration-limone decoration-[3px] underline-offset-4 hover:text-vermiglio"
+          >
+            Perché esiste
+          </Link>
+        </p>
 
         {/* Una riga sola per tutto il resto: quanti appuntamenti, il meteo
             nella sua sezione, e l'aggiornamento del cartellone. */}
@@ -417,7 +434,8 @@ export function Home() {
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
           <p className="max-w-md text-[0.85rem] leading-relaxed text-ink-soft">
             <span className="hand text-[1.25rem] text-ottanio">stampato in proprio,</span>{' '}
-            appeso qui e aggiornato da solo. Le locandine sono quelle degli organizzatori.
+            appeso qui e aggiornato da solo. Le locandine sono quelle degli organizzatori: se
+            una festa ti piace, mandane la scheda a chi vuoi portare con te.
           </p>
           {/* Chi è appena arrivato non sa cos'è questo foglio, e chi organizza
               una festa non sa come farla mettere. La risposta a entrambi sta

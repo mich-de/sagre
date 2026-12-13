@@ -13,9 +13,13 @@ import {
   Map,
   Megaphone,
   Printer,
+  Share2,
+  Sparkles,
+  Users,
 } from 'lucide-react'
 import { CATEGORIES } from '../lib/categorize'
 import { subscriptionUrl, webcalUrl } from '../lib/ics'
+import { SITE_PAYOFF, SITE_SPIRIT } from '../lib/site'
 
 /** La pagina che spiega il sito: cos'è, come si usa, come far mettere la
  *  propria festa e da dove arrivano i dati.
@@ -32,7 +36,7 @@ export function About() {
       {/* ------------------------------------------------------ manifesto -- */}
       <section className="relative animate-ink-rise pt-8 pb-6 sm:pt-12">
 
-        <p className="eyebrow">Le istruzioni · Edizione locale</p>
+        <p className="eyebrow">Lo spirito · Edizione locale</p>
 
         <h1 className="mt-3 font-display text-[2.6rem] leading-[1.05] font-black tracking-tight text-ink sm:text-[3.8rem]">
           Cos’è questo
@@ -40,13 +44,21 @@ export function About() {
           <span className="italic text-vermiglio">cartellone</span>
         </h1>
 
-        
+        <p className="mt-5 max-w-xl font-display text-[1.35rem] leading-snug font-extrabold text-ink">
+          {SITE_PAYOFF}
+        </p>
 
-        <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-soft">
-          Un foglio appeso al muro, ma che si aggiorna da solo. Ci stanno le sagre, le feste
-          patronali, i mercatini e i concerti in piazza dei paesi qui intorno: quando sono, dove
-          sono e cosa c’è da mangiare. Niente iscrizione, niente applicazione da installare, niente
-          pubblicità.
+        <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-soft">{SITE_SPIRIT}</p>
+
+        <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-soft">
+          È un foglio appeso al muro, ma che si aggiorna da solo: sagre, feste patronali,
+          presepi viventi, tombolate, mercatini e concerti in piazza dei paesi qui intorno —
+          quando sono, dove sono e cosa c’è da mangiare. Niente iscrizione, niente applicazione
+          da installare, niente pubblicità.
+        </p>
+
+        <p className="hand mt-4 text-[1.4rem] leading-tight text-ottanio">
+          non serve conoscere qualcuno del paese: basta aprire questa pagina
         </p>
 
         <Link
@@ -57,6 +69,36 @@ export function About() {
           <ArrowRight size={14} />
         </Link>
       </section>
+
+      {/* ------------------------------------------------------ spirito -- */}
+      <Block eyebrow="Perché esiste" title="Le feste ci sono, vanno solo fatte trovare">
+        <p>
+          Qui intorno si fa festa tutto l’anno, ma spesso lo sa solo chi abita in quel paese:
+          la locandina resta attaccata al bar, l’annuncio gira in una storia che dopo un giorno
+          sparisce, il resto è passaparola. Risultato: serate bellissime con poca gente, e
+          ragazzi a due paesi di distanza che il lunedì dicono «ma perché non me l’hai detto?».
+        </p>
+        <p>
+          Questo portale è un aggregatore fatto a mano: raccoglie le locandine dai social, dai
+          comuni, dalle pro loco e dai locali, e le mette tutte in fila, con data, luogo,
+          programma e profili di chi organizza. Così una festa piccola ha la stessa vetrina di
+          una grande — e chi vuole uscire stasera non deve già sapere dove guardare.
+        </p>
+        <div className="mt-2 grid gap-3 sm:grid-cols-3">
+          <Card icon={<Sparkles size={15} />} title="Non solo le grandi">
+            La sagra di frazione, la tombolata al circolo, il presepe vivente in collina: se è
+            bello da frequentare, qui ci sta. La pubblicità non è un requisito.
+          </Card>
+          <Card icon={<Users size={15} />} title="Per chi ha vent’anni">
+            E per chi non li ha più. Filtri per paese e per serata, scheda da mandare in chat,
+            agenda del telefono: si decide in un minuto, come si fa con tutto il resto.
+          </Card>
+          <Card icon={<Share2 size={15} />} title="Dai social alla piazza">
+            Le storie scadono, il cartellone resta. Vedi una locandina in giro? Segnalala. Vai a
+            una festa? Mandane la scheda a chi vuoi portare, e tagga chi organizza.
+          </Card>
+        </div>
+      </Block>
 
       {/* ------------------------------------------------- a cosa serve -- */}
       <Block eyebrow="A cosa serve" title="Sapere cosa si fa stasera">

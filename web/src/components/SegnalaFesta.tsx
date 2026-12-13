@@ -23,6 +23,11 @@ export function SegnalaFesta() {
             scritti per esteso. Se c’è un programma sera per sera, manda anche quello — è la cosa
             che la gente guarda per decidere quale sera venire.
           </p>
+          <p className="mt-2 max-w-xl text-[0.95rem] leading-relaxed text-ink-soft">
+            Non organizzi niente, ma hai visto una locandina appesa in giro o una storia
+            Instagram di una festa che qui manca? Segnala anche quella: tante serate belle
+            restano tra pochi solo perché nessuno le ha raccontate in tempo.
+          </p>
           <p className="hand mt-3 text-[1.3rem] leading-tight text-ottanio">
             la locandina vera, mi raccomando — niente foto di repertorio
           </p>
