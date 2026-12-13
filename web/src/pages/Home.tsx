@@ -170,6 +170,33 @@ export function Home() {
               </>
             )}
           </span>
+          {/* Sezione chiesta da Michele: le tombolate scostumate hanno una
+              categoria loro; questo è solo l'accesso rapido, il filtro vero
+              sta nel cassetto Filtri. Mostra anche le passate (storico). */}
+          {!loading &&
+            (() => {
+              const n = events.filter(
+                (e) => categorize(e.title, e.description, extrasOf(e.id).category).key === 'tombolata'
+              ).length
+              if (n === 0) return null
+              const on = categories.includes('tombolata')
+              return (
+                <button
+                  onClick={() =>
+                    on
+                      ? set({ categories: categories.filter((c) => c !== 'tombolata') })
+                      : set({ categories: ['tombolata'], range: 'tutti', view: 'list' })
+                  }
+                  aria-pressed={on}
+                  className={`tap inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 font-bold ${
+                    on ? 'border-transparent text-white' : 'border-ink/60 text-ink hover:text-vermiglio'
+                  }`}
+                  style={on ? { backgroundColor: '#7A1F5C' } : undefined}
+                >
+                  Tombolate scostumate · {n}
+                </button>
+              )
+            })()}
           <Link
             to="/meteo"
             className="group inline-flex items-center gap-1.5 font-bold text-ink underline decoration-limone decoration-[3px] underline-offset-4 hover:text-vermiglio"

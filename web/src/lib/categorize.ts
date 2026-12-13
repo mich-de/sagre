@@ -7,6 +7,7 @@ export interface EventCategory {
 /* Colori da tavolozza di stampa: tutti abbastanza scuri da reggere il
    testo chiaro sopra. L'ultima è la categoria di riserva. */
 export const CATEGORIES: EventCategory[] = [
+  { key: 'tombolata', label: 'Tombolata scostumata', color: '#7A1F5C' },
   { key: 'sagra', label: 'Sagra', color: '#B83A1E' },
   { key: 'musica', label: 'Musica', color: '#6D2E46' },
   { key: 'mercato', label: 'Mercato', color: '#A96A08' },
@@ -21,6 +22,9 @@ const DEFAULT_CATEGORY = BY_KEY.get('evento') as EventCategory
 
 /* Ordine = priorità di riconoscimento. */
 const RULES: Array<{ match: RegExp; key: string }> = [
+  /* Prima di tutto il resto: una tombolata scostumata è anche musica e
+     cena, ma Michele la vuole in una sezione sua. */
+  { match: /tombol(?:a|ata|ate|e)\s+scostumat/i, key: 'tombolata' },
   { match: /sagra|gastronom|degustazion|cucina|street food/i, key: 'sagra' },
   { match: /concerto|musica|live|dj set|band/i, key: 'musica' },
   { match: /mercat|fiera|expo|artigian/i, key: 'mercato' },
