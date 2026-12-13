@@ -19,6 +19,7 @@ import { AgendaList } from '../components/AgendaList'
 import { ChronoSections } from '../components/ChronoSections'
 import { chronoCounts } from '../lib/chrono'
 import { SegnalaFesta } from '../components/SegnalaFesta'
+import { CreatorCredit } from '../components/CreatorCredit'
 import { SITE_PAYOFF, SITE_SPIRIT, SITE_TITLE, SITE_WHERE } from '../lib/site'
 import { EventModal } from '../components/EventModal'
 import { FilterBar } from '../components/FilterBar'
@@ -426,6 +427,7 @@ export function Home() {
             <ArrowRight size={12} className="transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
+        <CreatorCredit className="mt-4" />
       </footer>
 
       {!selected && <BackToTop />}

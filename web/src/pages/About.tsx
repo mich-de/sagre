@@ -20,6 +20,7 @@ import {
 import { CATEGORIES } from '../lib/categorize'
 import { subscriptionUrl, webcalUrl } from '../lib/ics'
 import { SITE_PAYOFF, SITE_SPIRIT } from '../lib/site'
+import { CreatorCredit } from '../components/CreatorCredit'
 
 /** La pagina che spiega il sito: cos'è, come si usa, come far mettere la
  *  propria festa e da dove arrivano i dati.
@@ -289,6 +290,8 @@ export function About() {
       </Block>
 
       <footer className="mt-12 border-t border-ink/10 pt-5 pb-2">
+        <div className="tile-strip mb-5" aria-hidden />
+        <CreatorCredit className="mb-4" />
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
           <p className="eyebrow">Calendario popolare · Edizione locale</p>
           <Link
