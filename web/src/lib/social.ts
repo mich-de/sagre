@@ -19,6 +19,8 @@ export interface EventContact {
   /** Secondo indirizzo dello stesso profilo: il post da cui viene la locandina. */
   extraHref?: string
   extraLabel?: string
+  /** Citato nella riga Fonte: va mostrato per primo e come fonte. */
+  isSource?: boolean
 }
 
 const URL_RE = /https?:\/\/[^\s<>"')]+/gi
@@ -78,6 +80,8 @@ export function instagramHandle(description: string): string | null {
 
 export function extractContacts(description: string): {
   contacts: EventContact[]
+  /** Citazione testuale della fonte quando non c'è un link diretto. */
+  sourceText: string | null
   /** La descrizione senza la riga Fonte e senza le righe di solo URL. */
   text: string
 } {
@@ -85,12 +89,26 @@ export function extractContacts(description: string): {
   const seen = new Set<string>()
   const add = (contact: EventContact) => {
     const key = `${contact.kind}:${contact.detail.toLowerCase()}`
-    if (seen.has(key)) return
+    if (seen.has(key)) {
+      const existing = contacts.find((c) => `${c.kind}:${c.detail.toLowerCase()}` === key)
+      if (existing && contact.isSource && !existing.isSource) {
+        existing.isSource = true
+        if (!existing.label.startsWith('Fonte')) existing.label = `Fonte · ${existing.label}`
+      }
+      return
+    }
     seen.add(key)
     contacts.push(contact)
   }
 
   const source = description ?? ''
+  const sourceLines = source.split('\n').filter((line) => /\bFonte\s*:/i.test(line))
+  const sourceBlob = sourceLines.join('\n')
+  const sourceTextRaw = sourceLines
+    .map((line) => line.replace(/^.*?\bFonte\s*:\s*/i, '').trim())
+    .filter(Boolean)
+    .join(' · ')
+  const inSource = (value: string) => sourceBlob.toLowerCase().includes(value.toLowerCase())
 
   /* 1. Il profilo Instagram dichiarato: handle + eventuale post. */
   const handle = instagramHandle(source)
@@ -102,7 +120,8 @@ export function extractContacts(description: string): {
       label: 'Instagram',
       detail: `@${handle}`,
       href: `https://www.instagram.com/${handle}/`,
-      ...(igPost ? { extraHref: igPost, extraLabel: 'il post' } : {}),
+      ...(igPost ? { extraHref: igPost, extraLabel: 'Apri il post originale' } : {}),
+      isSource: inSource(`@${handle}`) || (!!igPost && inSource(igPost)),
     })
   }
 
@@ -114,26 +133,28 @@ export function extractContacts(description: string): {
     if (kind === 'instagram') {
       const profile = url.match(/instagram\.com\/([A-Za-z0-9._]+)\/?(?:\?.*)?$/i)?.[1]
       if (profile && !/^(p|reel|tv|explore|stories)$/i.test(profile)) {
-        add({ kind, label: 'Instagram', detail: `@${profile}`, href: `https://www.instagram.com/${profile}/` })
+        add({ kind, label: inSource(url) ? 'Fonte · Instagram' : 'Instagram', detail: `@${profile}`, href: `https://www.instagram.com/${profile}/`, isSource: inSource(url) })
         continue
       }
-      add({ kind, label: 'Instagram', detail: 'il post', href: url })
+      add({ kind, label: inSource(url) ? 'Fonte · Instagram' : 'Instagram', detail: 'Apri il post originale', href: url, isSource: inSource(url) })
       continue
     }
     if (kind === 'tiktok') {
       const profile = url.match(/tiktok\.com\/@([A-Za-z0-9._]+)/i)?.[1]
       add({
         kind,
-        label: 'TikTok',
-        detail: profile ? `@${profile}` : 'il video',
+        label: inSource(url) ? 'Fonte · TikTok' : 'TikTok',
+        detail: profile ? `@${profile}` : 'Apri il video originale',
         href: url,
+        isSource: inSource(url),
       })
       continue
     }
     const page = url.match(/\/(?:@|channel\/|c\/|user\/)?([A-Za-z0-9._-]+)\/?(?:\?.*)?$/)?.[1]
     add({
       kind,
-      label: KIND_LABEL[kind],
+      label: inSource(url) ? `Fonte · ${KIND_LABEL[kind]}` : KIND_LABEL[kind],
+      isSource: inSource(url),
       detail:
         kind === 'web'
           ? hostOf(url)
@@ -151,7 +172,8 @@ export function extractContacts(description: string): {
     const name = match[2]
     add({
       kind,
-      label: KIND_LABEL[kind],
+      label: inSource(`@${name}`) ? `Fonte · ${KIND_LABEL[kind]}` : KIND_LABEL[kind],
+      isSource: inSource(`@${name}`),
       detail: `@${name}`,
       href:
         kind === 'facebook'
@@ -191,7 +213,8 @@ export function extractContacts(description: string): {
     const page = domain.match(/\/(@?[A-Za-z0-9._-]+)\/?$/)?.[1]
     add({
       kind,
-      label: KIND_LABEL[kind],
+      label: inSource(domain) ? `Fonte · ${KIND_LABEL[kind]}` : KIND_LABEL[kind],
+      isSource: inSource(domain),
       detail:
         kind === 'web'
           ? domain.replace(/^www\./i, '')
@@ -207,7 +230,7 @@ export function extractContacts(description: string): {
   /* Ordine da cartellone: prima i social dell'evento, poi il sito, poi i
      contatti diretti per prenotare. */
   const order: ContactKind[] = ['instagram', 'facebook', 'tiktok', 'youtube', 'web', 'phone', 'email']
-  contacts.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
+  contacts.sort((a, b) => Number(b.isSource ?? false) - Number(a.isSource ?? false) || order.indexOf(a.kind) - order.indexOf(b.kind))
 
   /* Il testo mostrato: via la riga Fonte (ora è nella sezione profili) e le
      righe fatte di un solo URL. Il resto resta com'era, menù e prezzi inclusi. */
@@ -219,5 +242,6 @@ export function extractContacts(description: string): {
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 
-  return { contacts, text }
+  const hasClickableSource = contacts.some((c) => c.isSource)
+  return { contacts, text, sourceText: hasClickableSource ? null : sourceTextRaw || null }
 }

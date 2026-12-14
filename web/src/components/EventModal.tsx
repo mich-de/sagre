@@ -130,7 +130,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
      telefoni) più quelli caricati dall'ufficio manifesti, senza doppioni.
      La descrizione mostrata è quella ripulita: la riga Fonte grezza non si
      legge più in mezzo al testo, sta qui sotto in forma di pulsante. */
-  const { contacts: describedContacts, text: descriptionText } = useMemo(
+  const { contacts: describedContacts, text: descriptionText, sourceText } = useMemo(
     () => extractContacts(event.description),
     [event.description]
   )
@@ -547,16 +547,17 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                 il post da cui viene la locandina, il sito e il telefono per
                 prenotare. Stanno subito dopo la descrizione perché è lì che
                 uno decide se andarci — e da chi farsi dire il resto. */}
-            {contacts.length > 0 && (
+            {(contacts.length > 0 || sourceText) && (
               <div>
-                <p className="eyebrow">Profili e contatti</p>
+                <p className="eyebrow">Fonte e contatti</p>
+                {sourceText && <p className="mt-2 text-[0.85rem] font-semibold text-ink/75">Fonte: {sourceText}</p>}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {contacts.map((contact) => {
                     const Icon = CONTACT_ICON[contact.kind]
                     return (
                       <span
                         key={`${contact.kind}-${contact.href}`}
-                        className="inline-flex max-w-full items-stretch border border-ink/30 bg-paper"
+                        className={`inline-flex max-w-full items-stretch border bg-paper ${contact.isSource ? 'border-vermiglio shadow-[2px_2px_0_#d6452c]' : 'border-ink/30'}`}
                       >
                         <a
                           href={contact.href}
