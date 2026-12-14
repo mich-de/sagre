@@ -16,6 +16,8 @@ export interface CalendarEvent {
    *  serve all'ordinamento "ultimi aggiunti". */
   created: string
   updated: string
+  /** Timestamp ISO ultimo controllo/caricamento automatico AI (colonna CSV auto_ai). */
+  autoAi?: string
 }
 
 interface GCalDateTime {
@@ -84,6 +86,7 @@ export function toCalendarEvent(raw: GCalEvent): CalendarEvent {
     photoUrl,
     created: raw.created ?? '',
     updated: raw.updated ?? '',
+    autoAi: '',
   }
 }
 

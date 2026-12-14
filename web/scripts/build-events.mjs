@@ -43,6 +43,8 @@ for (const file of readdirSync(dataDir).filter((f) => /^eventi-\d{4}-\d{2}\.csv$
       id: o.id, title: o.titolo, description: o.descrizione || '', location: o.luogo || '',
       start: o.inizio, end: o.fine || o.inizio, allDay: (o.tutto_giorno || '').toLowerCase() === 'si',
       htmlLink: '', photoUrl: o.locandina || null, created: o.creato || '', updated: o.aggiornato || '',
+      // auto_ai: timestamp ISO dell'ultimo controllo/caricamento automatico AI; vuoto = manuale/non marcato.
+      autoAi: o.auto_ai || '',
     })
   }
 }

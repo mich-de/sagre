@@ -26,6 +26,8 @@ export interface HomeFilters {
   place: string
   sort: SortKey
   view: CalendarViewMode
+  /** Solo eventi caricati/controllati automaticamente da AI: per controllo. */
+  ai: boolean
 }
 
 const RANGE_KEYS: TimeRange[] = ['futuri', 'weekend', 'settimana', 'intervallo']
@@ -77,6 +79,7 @@ export function useHomeFilters(): UseHomeFiltersResult {
       place: params.get('luogo') ?? '',
       sort: pick(params.get('ordine'), SORT_KEYS, 'prossimi'),
       view: pick(params.get('vista'), VIEW_KEYS, preferredView()),
+      ai: params.get('ai') === '1',
     }),
     [params]
   )
@@ -98,6 +101,7 @@ export function useHomeFilters(): UseHomeFiltersResult {
       if (patch.place !== undefined) put('luogo', patch.place)
       if (patch.sort !== undefined) put('ordine', patch.sort, 'prossimi')
       if (patch.view !== undefined) put('vista', patch.view)
+      if (patch.ai !== undefined) put('ai', patch.ai ? '1' : '')
       if (patch.range !== undefined) {
         put('quando', patch.range, 'futuri')
         /* Uscendo dall'intervallo su misura le due date non servono più, e
@@ -184,7 +188,8 @@ export function useHomeFilters(): UseHomeFiltersResult {
     filters.categories.length > 0 ||
     filters.range !== 'futuri' ||
     filters.place.length > 0 ||
-    filters.sort !== 'prossimi'
+    filters.sort !== 'prossimi' ||
+    filters.ai
 
   return { filters, set, clear, filtering, eventId, openEvent, closeEvent }
 }

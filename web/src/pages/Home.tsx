@@ -44,7 +44,7 @@ export function Home() {
   /* Filtri, vista e scheda aperta stanno nell'indirizzo: il link è
      condivisibile e il tasto indietro torna a quel che c'era prima. */
   const { filters, set, clear, filtering, eventId, openEvent, closeEvent } = useHomeFilters()
-  const { query, categories, range, from, to, place, sort, view } = filters
+  const { query, categories, range, from, to, place, sort, view, ai } = filters
   const setSelected = useCallback((event: CalendarEvent) => openEvent(event), [openEvent])
 
   /* Cartellone pubblico: solo eventi in corso o futuri. I passati restano
@@ -65,6 +65,7 @@ export function Home() {
       if (q && !`${event.title} ${event.location} ${event.description}`.toLowerCase().includes(q)) {
         return false
       }
+      if (ai && !event.autoAi) return false
       if (place && !inPlace(event, place)) return false
       /* La finestra temporale non vale nella griglia: lì il mese che si sta
          guardando è già la finestra. Sulla mappa invece serve, o i pallini
@@ -73,7 +74,7 @@ export function Home() {
       return true
     })
     return view === 'grid' ? kept : sortEvents(kept, sort)
-  }, [currentEvents, extrasOf, categories, query, place, range, from, to, sort, view])
+  }, [currentEvents, extrasOf, categories, query, place, range, from, to, sort, view, ai])
 
 
   /* La scheda aperta arriva dall'indirizzo, non da uno stato a parte: così un
@@ -103,10 +104,10 @@ export function Home() {
      duplicazioni. Appena l'utente filtra/cerca, si passa all'elenco
      raggruppato per giorno. */
   const isDefaultList =
-    view === 'list' && range === 'futuri' && sort === 'prossimi' && !query && categories.length === 0 && !place
+    view === 'list' && range === 'futuri' && sort === 'prossimi' && !query && categories.length === 0 && !place && !ai
   const counts = useMemo(() => chronoCounts(filtered), [filtered])
   const goSection = useCallback((id: string) => {
-    set({ view: 'list', range: 'futuri', sort: 'prossimi', query: '', categories: [], place: '' })
+    set({ view: 'list', range: 'futuri', sort: 'prossimi', query: '', categories: [], place: '', ai: false })
     window.setTimeout(() => {
       ;(document.getElementById(id) ?? document.getElementById('oggi'))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }, 80)

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 /* `Map` si chiama come il tipo di JavaScript: rinominata, perché un giorno
    qualcuno scriverà `new Map()` in questo file e non capirà l'errore. */
-import { Search, X, LayoutGrid, Rows3, Map as MapIcon, MapPin, ArrowDownWideNarrow, SlidersHorizontal, ChevronDown } from 'lucide-react'
+import { Search, X, LayoutGrid, Rows3, Map as MapIcon, MapPin, ArrowDownWideNarrow, SlidersHorizontal, ChevronDown, Bot } from 'lucide-react'
 import { CATEGORIES } from '../lib/categorize'
 import {
   RANGES,
@@ -28,7 +28,7 @@ interface FilterBarProps {
  *  griglia o elenco. I filtri valgono per entrambe le viste, così passando
  *  dall'una all'altra non si perde quello che si stava cercando. */
 export function FilterBar({ filters, onChange, onClear, places, filtering, shown, total }: FilterBarProps) {
-  const { query, categories, range, from, to, place, sort, view } = filters
+  const { query, categories, range, from, to, place, sort, view, ai } = filters
   const list = view === 'list'
   const todayIso = new Date().toLocaleDateString('en-CA')
   /* La finestra temporale vale dove non c'è già un mese sotto gli occhi: nella
@@ -40,7 +40,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
      con un filtro già attivo (un link condiviso, il «vedi tutto oggi»). */
   const [drawerOpen, setDrawerOpen] = useState(filtering)
   const activeCount =
-    categories.length + (place ? 1 : 0) + (range !== 'futuri' ? 1 : 0) + (sort !== 'prossimi' ? 1 : 0)
+    categories.length + (place ? 1 : 0) + (range !== 'futuri' ? 1 : 0) + (sort !== 'prossimi' ? 1 : 0) + (ai ? 1 : 0)
 
   /* "/" porta il cursore nella ricerca, come su ogni sito che si sfoglia
      davvero. Non mentre si sta già scrivendo da qualche parte, ovviamente. */
@@ -207,6 +207,15 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => onChange({ ai: !ai })}
+          aria-pressed={ai}
+          title="Mostra solo gli eventi caricati o aggiornati automaticamente da AI, per controllarli"
+          className={`tap-grow tile-chip flex items-center gap-1.5 border px-3 py-1.5 text-[0.82rem] font-extrabold transition ${ai ? 'border-ottanio bg-ottanio text-white' : 'border-ottanio/60 bg-limone/25 text-ink hover:border-ottanio'}`}
+        >
+          <Bot size={14} aria-hidden /> Auto AI
+        </button>
         {CATEGORIES.map((c) => {
           const on = categories.includes(c.key)
           return (

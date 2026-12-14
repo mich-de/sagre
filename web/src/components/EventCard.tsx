@@ -4,6 +4,7 @@ import { resolvePoster, type EventExtras } from '../lib/postersPure'
 import { categorize } from '../lib/categorize'
 import { instagramHandle } from '../lib/social'
 import { DateRange } from './DateRange'
+import { AiAutoBadge } from './AiAutoBadge'
 import { PosterImg } from './PosterImg'
 import { eventStart, formatDuration, isMultiDay, isOngoing, isOver, startTime } from '../lib/dates'
 
@@ -93,6 +94,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
           >
             {category.label}
           </span>
+          <AiAutoBadge autoAi={event.autoAi} />
           {ongoing && !cancelled && <span className="stamp-label text-vermiglio">In corso</span>}
           {cancelled && <span className="stamp-label text-ink">Annullato</span>}
           {extras.status === 'rinviato' && <span className="stamp-label text-ink-soft">Rinviato</span>}

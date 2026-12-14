@@ -43,6 +43,7 @@ import { downloadIcs, icsFileName } from '../lib/ics'
 import { eventCanonicalUrl } from '../lib/eventUrl'
 import { dayLabel } from '../lib/programma'
 import { WeatherStrip } from './WeatherStrip'
+import { AiAutoBadge } from './AiAutoBadge'
 import {
   formatDateRange,
   formatDuration,
@@ -485,6 +486,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                 {event.title}
               </h2>
               <p className="hand mt-1 text-[1.3rem] leading-tight sm:mt-1.5 sm:text-[1.45rem] text-ottanio">{formatDateRange(event)}</p>
+              <AiAutoBadge autoAi={event.autoAi} detailed />
 
               {(multiDay || ongoing || status !== 'confermato') && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
