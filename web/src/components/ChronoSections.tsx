@@ -1,8 +1,7 @@
 import { CalendarX } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import type { EventExtras } from '../lib/postersPure'
-import { EventCard } from './EventCard'
-import { DayWeatherTag } from './DayWeatherTag'
+import { DayPartGroups } from './DayPartGroups'
 import { addDays, eventStart, isoDay, startOfDay, weekendWindow } from '../lib/dates'
 import { relevantDay } from '../lib/chrono'
 
@@ -31,14 +30,14 @@ function Section({
   accent?: boolean; emptyText?: string; groupByDay?: boolean; weatherDay?: string
 }) {
   const today = startOfDay(new Date())
-  const days: Array<{ key: string; label: string; events: CalendarEvent[] }> = []
+  const days: Array<{ key: string; label: string; date: Date; events: CalendarEvent[] }> = []
   if (groupByDay) {
     for (const e of events) {
       const d = relevantDay(e, today)
       const key = isoDay(d)
       const last = days[days.length - 1]
       if (last?.key === key) last.events.push(e)
-      else days.push({ key, label: fullDay(d), events: [e] })
+      else days.push({ key, label: fullDay(d), date: d, events: [e] })
     }
   }
   return (
@@ -62,22 +61,12 @@ function Section({
               <span className="font-display text-[1.05rem] font-black text-ink capitalize sm:text-lg">{day.label}</span>
               <span className="eyebrow shrink-0">{day.events.length} {day.events.length === 1 ? 'appuntamento' : 'appuntamenti'}</span>
             </h3>
-            <ul>
-              {day.events.map((e) => (
-                <li key={e.id}><EventCard event={e} extras={extrasOf(e.id)} onSelect={onSelectEvent} hideDate /></li>
-              ))}
-            </ul>
+            <DayPartGroups events={day.events} shownDay={day.date} extrasOf={extrasOf} onSelectEvent={onSelectEvent} />
           </div>
         ))
       ) : (
-        <ul>
-          {events.map((e) => (
-            <li key={e.id}>
-              <EventCard event={e} extras={extrasOf(e.id)} onSelect={onSelectEvent} hideDate
-                weather={weatherDay && <DayWeatherTag event={e} day={weatherDay} />} />
-            </li>
-          ))}
-        </ul>
+        <DayPartGroups events={events} shownDay={weatherDay ? new Date(weatherDay + 'T12:00:00') : today}
+          extrasOf={extrasOf} onSelectEvent={onSelectEvent} weatherDay={weatherDay} />
       )}
     </section>
   )

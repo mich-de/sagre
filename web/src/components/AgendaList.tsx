@@ -3,6 +3,7 @@ import { CalendarX } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import type { EventExtras } from '../lib/postersPure'
 import { EventCard } from './EventCard'
+import { DayPartGroups } from './DayPartGroups'
 import { addDays, eventStart, isoDay, startOfDay } from '../lib/dates'
 
 interface AgendaListProps {
@@ -25,7 +26,7 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }:
     if (flat) return []
     const today = startOfDay(new Date())
     const tomorrow = addDays(today, 1)
-    const groups: Array<{ key: string; label: string; events: CalendarEvent[] }> = []
+    const groups: Array<{ key: string; label: string; date: Date; events: CalendarEvent[] }> = []
     for (const event of events) {
       const d = startOfDay(eventStart(event))
       const key = isoDay(d)
@@ -33,7 +34,7 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }:
       const label = rel + d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
       const last = groups[groups.length - 1]
       if (last?.key === key) last.events.push(event)
-      else groups.push({ key, label, events: [event] })
+      else groups.push({ key, label, date: d, events: [event] })
     }
     return groups
   }, [events, flat])
@@ -76,13 +77,9 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }:
               {day.events.length} {day.events.length === 1 ? 'appuntamento' : 'appuntamenti'}
             </span>
           </div>
-          <ul className="mt-1">
-            {day.events.map((event) => (
-              <li key={event.id}>
-                <EventCard event={event} extras={extrasOf(event.id)} onSelect={onSelectEvent} hideDate />
-              </li>
-            ))}
-          </ul>
+          <div className="mt-1">
+            <DayPartGroups events={day.events} shownDay={day.date} extrasOf={extrasOf} onSelectEvent={onSelectEvent} />
+          </div>
         </section>
       ))}
     </div>
