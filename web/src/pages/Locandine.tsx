@@ -32,7 +32,11 @@ export function Locandine() {
   const rawCategory = params.get('categoria')
   const active =
     categoryByKey(rawCategory)?.key ??
-    (rawCategory === 'tombolata-scostumata' ? 'tombolata' : null)
+    (rawCategory === 'tombolata-scostumata'
+      ? 'tombolata'
+      : rawCategory === 'sagre' || rawCategory === 'culinari'
+        ? 'sagra'
+        : null)
   const setCategory = (key: string | null) => {
     const next = new URLSearchParams(params)
     if (key) next.set('categoria', key)
