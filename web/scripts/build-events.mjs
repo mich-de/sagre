@@ -137,7 +137,37 @@ function slugOf(e) {
 function eventUrl(e) { return `${ORIGIN}/evento/${slugOf(e)}/` }
 const escHtml = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const plain = (t) => String(t || '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim()
-const fmtDate = (e) => new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...(e.allDay ? {} : { hour: '2-digit', minute: '2-digit' }), timeZone: 'Europe/Rome' }).format(new Date(e.start))
+const romeHM = (iso) => {
+  const parts = new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Rome' }).formatToParts(new Date(iso))
+  return { h: Number(parts.find((x) => x.type === 'hour').value) % 24, m: Number(parts.find((x) => x.type === 'minute').value) }
+}
+// Fine mostrata solo se dichiarata in locandina/post e trascritta in
+// descrizione ("10:00-22:00", "dalle 10 alle 22", "fino alle 22:00") e
+// coincidente con l'archivio: le durate di comodo non sono chiusure vere.
+function explicitEnd(e) {
+  if (e.allDay || !e.end || !(new Date(e.end) > new Date(e.start))) return null
+  const text = ` ${e.description || ''} `.replace(/\s+/g, ' ')
+  const from = romeHM(e.start), until = romeHM(e.end)
+  const same = (d, h, m) => d.h === Number(h) && d.m === Number(m || 0)
+  const ranges = [
+    /\b(\d{1,2})[:.](\d{2})\s*(?:-|–|—|\/|alle|a)\s*(\d{1,2})[:.](\d{2})\b/gi,
+    /\bdalle\s+(?:ore\s+)?(\d{1,2})(?:[:.](\d{2}))?\s+alle\s+(?:ore\s+)?(\d{1,2})(?:[:.](\d{2}))?\b/gi,
+    /\bore\s+(\d{1,2})(?:[:.](\d{2}))?\s*(?:-|–|—)\s*(\d{1,2})(?:[:.](\d{2}))?\b/gi,
+  ]
+  for (const re of ranges) for (const m of text.matchAll(re)) {
+    if (same(from, m[1], m[2]) && same(until, m[3], m[4])) return `${String(until.h).padStart(2, '0')}:${String(until.m).padStart(2, '0')}`
+  }
+  const endOnly = /\b(?:fino\s+alle|termina\s+alle|finisce\s+alle|chiude\s+alle|chiusura\s+(?:alle|ore)|fine\s+(?:alle|ore)|orario\s+di\s+fine\s*:?\s*(?:ore\s+)?)(\d{1,2})(?:[:.](\d{2}))?\b/gi
+  for (const m of text.matchAll(endOnly)) {
+    if (same(until, m[1], m[2])) return `${String(until.h).padStart(2, '0')}:${String(until.m).padStart(2, '0')}`
+  }
+  return null
+}
+const fmtDate = (e) => {
+  const base = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...(e.allDay ? {} : { hour: '2-digit', minute: '2-digit' }), timeZone: 'Europe/Rome' }).format(new Date(e.start))
+  const end = explicitEnd(e)
+  return end ? `${base}–${end}` : base
+}
 function posterAbs(e) {
   if (!e.photoUrl) return `${ORIGIN}/og-image.svg`
   if (/^https?:\/\//.test(e.photoUrl)) return e.photoUrl

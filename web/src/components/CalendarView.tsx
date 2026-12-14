@@ -13,6 +13,7 @@ import {
   NEXT_DAY_THRESHOLD,
   eventEndInclusive,
   eventStart,
+  eventTimeLabel,
   formatDateRange,
   monthKey,
   monthLabel,
@@ -54,7 +55,7 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
           borderColor: category.color,
           textColor: '#FBF6EA',
           classNames: extras.status === 'annullato' ? ['is-cancelled'] : [],
-          extendedProps: { thumb: resolvePoster(e, extras), featured: extras.featured, status: extras.status },
+          extendedProps: { thumb: resolvePoster(e, extras), featured: extras.featured, status: extras.status, timeLabel: eventTimeLabel(e) },
         }
       }),
     [events, extrasOf]
@@ -119,7 +120,7 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
      da che parte il blocco continua, così una festa di quattro giorni non
      sembra quattro feste diverse. */
   function renderEventContent(arg: EventContentArg) {
-    const { thumb, featured } = arg.event.extendedProps as { thumb: string | null; featured: boolean }
+    const { thumb, featured, timeLabel } = arg.event.extendedProps as { thumb: string | null; featured: boolean; timeLabel: string | null }
     return (
       <div className="flex w-full min-w-0 items-center gap-1 overflow-hidden px-1 py-0.5 text-[0.68rem] leading-tight font-semibold">
         {!arg.isStart && (
@@ -131,8 +132,8 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
           <img referrerPolicy="no-referrer" src={thumb} alt="" className="h-4 w-4 shrink-0 rounded object-cover" />
         )}
         {arg.isStart && featured && <Star size={9} className="shrink-0" fill="currentColor" />}
-        {arg.isStart && !arg.event.allDay && arg.timeText && (
-          <span className="shrink-0 tabular-nums opacity-75">{arg.timeText}</span>
+        {arg.isStart && !arg.event.allDay && (timeLabel || arg.timeText) && (
+          <span className="shrink-0 tabular-nums opacity-75">{timeLabel || arg.timeText}</span>
         )}
         <span className="min-w-0 flex-1 truncate">{arg.event.title}</span>
         {!arg.isEnd && (

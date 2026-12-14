@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import type { CalendarEvent } from '../lib/googleCalendar'
-import { eventEndExclusive, eventStart } from '../lib/dates'
+import { eventEndExclusive, eventStart, eventTimeLabel } from '../lib/dates'
 import { normalizePlace, placeOf } from '../lib/places'
 import { extractContacts, type ContactKind } from '../lib/social'
 import { useSearchStats } from '../lib/searchStats'
@@ -944,7 +944,7 @@ function SourceCard({ source }: { source: SourceProfile }) {
                     <span className="min-w-0 flex-1">
                       <span className="block text-[0.72rem] font-extrabold tracking-wide text-vermiglio uppercase">
                         {start.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
-                        {!event.allDay && ` · ${start.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`}
+                        {!event.allDay && ` · ${eventTimeLabel(event)}`}
                         {isPast && ' · storico'}
                       </span>
                       <span className="mt-0.5 block leading-snug font-bold text-ink group-hover:text-vermiglio">{event.title}</span>

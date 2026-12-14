@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { Check, ChevronDown, ChevronUp, Megaphone, Send, Share2, Square, Volume2, X } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { answerQuery, greeting, todayCount, todayShareText, type BotAnswer } from '../lib/oggiBot'
-import { eventStart, isOngoing, startOfDay } from '../lib/dates'
+import { eventStart, eventTimeLabel, isOngoing, startOfDay } from '../lib/dates'
 import { categorize } from '../lib/categorize'
 import { eventCanonicalUrl } from '../lib/eventUrl'
 import type { CalendarEvent } from '../lib/googleCalendar'
@@ -300,7 +300,7 @@ function BotEventRow({ event, day }: { event: CalendarEvent; day: Date }) {
   const startedBefore = startOfDay(eventStart(event)).getTime() < startOfDay(day).getTime()
   const time = event.allDay || startedBefore
     ? 'tutto il giorno'
-    : eventStart(event).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+    : eventTimeLabel(event)
   /* Weekend e prossimi giorni: la data è quella vera dell'evento, non
      quella del primo giorno della finestra. */
   const relevant = startOfDay(eventStart(event)).getTime() > startOfDay(day).getTime()

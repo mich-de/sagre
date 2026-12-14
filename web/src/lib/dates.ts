@@ -169,22 +169,62 @@ export function formatDateRange(event: CalendarEvent): string {
     return `Da ${fromStr} a ${toStr}`
   }
 
-  /* Il giorno si legge sulla fine inclusiva, l'ora sulla fine reale:
-     l'inclusiva di una festa che chiude a mezzanotte è le 23:59:59.999. */
-  const until = eventEndExclusive(event)
+  /* La fine si mostra solo se locandina/post la dicono davvero e la
+     descrizione la riporta: in archivio molte durate sono di comodo
+     (1-2 ore) e stamparle come orario di chiusura sarebbe inventarle. */
+  const end = explicitEndTime(event)
   if (sameDay) {
-    return `${cap(fmt(from, { weekday: 'long', day: 'numeric', month: 'long' }))} · ${time(from)}–${time(until)}`
+    return `${cap(fmt(from, { weekday: 'long', day: 'numeric', month: 'long' }))} · ${time(from)}${end ? `–${end}` : ''}`
   }
   return `${cap(fmt(from, { weekday: 'short', day: 'numeric', month: 'short' }))} ${time(from)} → ${fmt(to, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-  })} ${time(until)}`
+  })}${end ? ` ${end}` : ''}`
+}
+
+/** Orario di fine dichiarato in locandina/post e trascritto in descrizione.
+ *  Riconosce "10:00-22:00", "dalle 10 alle 22", "ore 10-22",
+ *  "fino alle 22:00", "chiude alle 22". Il valore deve coincidere con la
+ *  fine in archivio (e, negli intervalli, anche l'inizio): così un orario
+ *  di un sotto-appuntamento nel programma non diventa la chiusura. */
+export function explicitEndTime(event: CalendarEvent): string | null {
+  if (event.allDay) return null
+  const from = eventStart(event)
+  const until = eventEndExclusive(event)
+  if (!(until > from)) return null
+  const text = ` ${event.description || ''} `.replace(/\s+/g, ' ')
+  const same = (d: Date, h: string, m?: string) =>
+    d.getHours() === Number(h) && d.getMinutes() === Number(m || 0)
+  const ranges = [
+    /\b(\d{1,2})[:.](\d{2})\s*(?:-|–|—|\/|alle|a)\s*(\d{1,2})[:.](\d{2})\b/gi,
+    /\bdalle\s+(?:ore\s+)?(\d{1,2})(?:[:.](\d{2}))?\s+alle\s+(?:ore\s+)?(\d{1,2})(?:[:.](\d{2}))?\b/gi,
+    /\bore\s+(\d{1,2})(?:[:.](\d{2}))?\s*(?:-|–|—)\s*(\d{1,2})(?:[:.](\d{2}))?\b/gi,
+  ]
+  for (const re of ranges) {
+    for (const m of text.matchAll(re)) {
+      if (same(from, m[1], m[2]) && same(until, m[3], m[4])) return time(until)
+    }
+  }
+  const endOnly =
+    /\b(?:fino\s+alle|termina\s+alle|finisce\s+alle|chiude\s+alle|chiusura\s+(?:alle|ore)|fine\s+(?:alle|ore)|orario\s+di\s+fine\s*:?\s*(?:ore\s+)?)(\d{1,2})(?:[:.](\d{2}))?\b/gi
+  for (const m of text.matchAll(endOnly)) {
+    if (same(until, m[1], m[2])) return time(until)
+  }
+  return null
 }
 
 /** Solo l'orario d'inizio, per le righe d'elenco. */
 export function startTime(event: CalendarEvent): string | null {
   return event.allDay ? null : time(eventStart(event))
+}
+
+/** "10:00–22:00" se la fine è dichiarata, altrimenti solo "10:00". */
+export function eventTimeLabel(event: CalendarEvent): string | null {
+  const start = startTime(event)
+  if (!start) return null
+  const end = explicitEndTime(event)
+  return end ? `${start}–${end}` : start
 }
 
 /** "oggi", "ieri", "3 giorni fa", poi la data secca. Per la riga "ultima

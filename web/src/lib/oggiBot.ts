@@ -1,5 +1,5 @@
 import type { CalendarEvent } from './googleCalendar'
-import { addDays, eventStart, isOngoing, isOver, occursOn, startOfDay, weekendWindow } from './dates'
+import { addDays, eventStart, eventTimeLabel, isOngoing, isOver, occursOn, startOfDay, weekendWindow } from './dates'
 import { dayPartOf, DAY_PARTS, type DayPartId } from './dayparts'
 import { categorize } from './categorize'
 
@@ -228,7 +228,7 @@ export function todayShareText(all: CalendarEvent[], now = new Date()): string {
   const lines = [...found].sort((a, b) => Number(a.allDay) - Number(b.allDay)).slice(0, 15).map((e) => {
     const time = e.allDay || startOfDay(eventStart(e)).getTime() < startOfDay(now).getTime()
       ? 'tutto il giorno'
-      : eventStart(e).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+      : eventTimeLabel(e)
     return `• ${time} — ${e.title}${e.location ? ` (${e.location})` : ''}`
   })
   return [`Cosa c'è oggi in penisola sorrentina e dintorni — ${date}`, ...lines, '', 'Cartellone completo: https://eventi-penisola-sorrentina-e-dintorni.vercel.app/'].join('\n')

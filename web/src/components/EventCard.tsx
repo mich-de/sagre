@@ -6,7 +6,7 @@ import { instagramHandle } from '../lib/social'
 import { DateRange } from './DateRange'
 import { AiAutoBadge } from './AiAutoBadge'
 import { PosterImg } from './PosterImg'
-import { eventStart, formatDuration, isMultiDay, isOngoing, isOver, startTime } from '../lib/dates'
+import { eventStart, formatDuration, isMultiDay, isOngoing, isOver, eventTimeLabel } from '../lib/dates'
 
 interface EventCardProps {
   event: CalendarEvent
@@ -32,7 +32,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
   const ongoing = isOngoing(event)
   const over = isOver(event)
   const cancelled = extras.status === 'annullato'
-  const time = startTime(event)
+  const time = eventTimeLabel(event)
   /* Locandina dell'ufficio manifesti, o in mancanza la foto del calendario. */
   const thumb = resolvePoster(event, extras)
   /* Il profilo Instagram dell'evento, in piccolo sotto il luogo: dice da
@@ -116,7 +116,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
 
         <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.88rem] text-ink-soft sm:text-[0.92rem]">
           {time ? (
-            <span className="inline-flex items-center border border-ink/25 bg-paper-hi px-2 py-0.5 font-display text-[0.95rem] font-black text-vermiglio tabular-nums">
+            <span className="inline-flex items-center whitespace-nowrap border border-ink/25 bg-paper-hi px-2 py-0.5 font-display text-[0.95rem] font-black text-vermiglio tabular-nums">
               {time}
             </span>
           ) : (
