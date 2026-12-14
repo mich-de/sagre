@@ -6,6 +6,7 @@ const About = lazy(() => import('./pages/About').then(m => ({ default: m.About }
 const Paesi = lazy(() => import('./pages/Paesi').then(m => ({ default: m.Paesi })))
 const Locandine = lazy(() => import('./pages/Locandine').then(m => ({ default: m.Locandine })))
 const Meteo = lazy(() => import('./pages/Meteo').then(m => ({ default: m.Meteo })))
+const Fonti = lazy(() => import('./pages/Fonti').then(m => ({ default: m.Fonti })))
 const Admin = lazy(() => import('./pages/Admin').then(m => ({ default: m.Admin })))
 import { InstallApp } from './components/InstallApp'
 
@@ -21,6 +22,7 @@ function App() {
           <Route path="/paesi" element={<Paesi />} />
           <Route path="/locandine" element={<Locandine />} />
           <Route path="/meteo" element={<Meteo />} />
+          <Route path="/fonti" element={<Fonti />} />
           <Route path="/cosa-e" element={<About />} />
           <Route path="/admin" element={<Admin />} />
         </Routes>
