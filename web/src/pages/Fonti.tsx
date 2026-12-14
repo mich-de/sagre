@@ -204,6 +204,51 @@ export function Fonti() {
       }
     }
 
+    /* Tutte le Pro Loco di penisola sorrentina e dintorni con profilo
+       ufficiale verificato (14/12/2026): presenti anche se non hanno
+       ancora una festa collegata nel cartellone. Se il profilo è già
+       arrivato da una scheda evento, si arricchisce senza doppioni. */
+    const PRO_LOCO: Array<[string, string, string]> = [
+      // [nome, handle Instagram, paese]
+      ['Pro Loco Sorrento', 'prolocosorrentoofficial', 'Sorrento'],
+      ["Pro Loco Sant'Agnello", 'prolocosantagnello', "Sant'Agnello"],
+      ['Pro Loco Piano di Sorrento', 'prolocopianodisorrento', 'Piano di Sorrento'],
+      ['Pro Loco Terra delle Sirene · Meta', 'prolocometaofficial', 'Meta'],
+      ['Pro Loco Vico Equense', 'official_pro_loco_vico', 'Vico Equense'],
+      ['Pro Loco Massa Lubrense', 'prolocomassalubrense', 'Massa Lubrense'],
+      ['Pro Loco Due Golfi · Sant’Agata', 'proloco2golfi', 'Sant’Agata sui Due Golfi'],
+      ['Pro Loco Agerola', 'prolocoagerola', 'Agerola'],
+      ['Pro Loco Castellammare di Stabia', 'proloco_castellammaredistabia', 'Castellammare di Stabia'],
+      ['Pro Loco Pompei', 'prolocopompei', 'Pompei'],
+      ['Pro Loco Gragnano', 'proloco_gragnano', 'Gragnano'],
+      ['Pro Loco Pimonte', 'proloco_pimonte', 'Pimonte'],
+      ['Pro Loco Lettere', 'prolocolettere', 'Lettere'],
+      ['Pro Loco Casola di Napoli', 'proloco_casoladinapoli', 'Casola di Napoli'],
+      ['Pro Loco Furore', 'prolocofurore2026', 'Furore'],
+      ['Pro Loco Minori', 'prolocominori', 'Minori'],
+      ['Pro Loco Cetara', 'prolococetara', 'Cetara'],
+      ['Pro Loco Tramonti', 'prolocotramonti', 'Tramonti'],
+      ['Pro Loco Vietri sul Mare', 'prolocovietrisulmare', 'Vietri sul Mare'],
+    ]
+    for (const [name, handle, town] of PRO_LOCO) {
+      const existing = [...byKey.values()].find(
+        (s) => normalizePlace(s.detail).replace(/[^a-z0-9]/g, '') === handle.replace(/[^a-z0-9]/g, '')
+      )
+      if (existing) {
+        existing.detail = name
+        existing.category = 'comunita'
+        if (!existing.towns.includes(town)) existing.towns.push(town)
+        existing.searchText += ` ${normalizePlace(`${name} @${handle} ${town} pro loco`)}`
+      } else {
+        byKey.set(`instagram:${handle}`, {
+          key: `instagram:${handle}`, kind: 'instagram', label: 'Instagram · Pro Loco',
+          detail: name, href: `https://www.instagram.com/${handle}/`,
+          category: 'comunita', events: [], upcoming: [], towns: [town],
+          searchText: normalizePlace(`${name} @${handle} ${town} pro loco`),
+        })
+      }
+    }
+
     if (![...byKey.values()].some((s) => /sorrentoweb/i.test(s.detail))) {
       byKey.set('web:sorrentoweb.com', {
         key: 'web:sorrentoweb.com', kind: 'web', label: 'Sito web', detail: 'sorrentoweb.com',
@@ -215,10 +260,14 @@ export function Fonti() {
       source.events.sort((a, b) => eventStart(a).getTime() - eventStart(b).getTime())
       source.upcoming = source.events.filter((e) => eventEndExclusive(e) > now)
       source.towns = [
-        ...new Set(source.events.map((e) => placeOf(e.location)).filter((t): t is string => !!t)),
+        ...new Set([
+          ...source.towns,
+          ...source.events.map((e) => placeOf(e.location)).filter((t): t is string => !!t),
+        ]),
       ].sort((a, b) => a.localeCompare(b, 'it'))
       source.searchText = normalizePlace(
         [
+          source.searchText,
           source.detail,
           source.label,
           source.href,
@@ -469,13 +518,17 @@ function SourceCard({ source }: { source: SourceProfile }) {
               month: 'long',
             })}
           </>
+        ) : source.events.length === 0 ? (
+          <>Fonte del territorio da seguire: le sue feste entreranno nel cartellone appena annunciate.</>
         ) : (
           <>Nessuna festa in arrivo collegata; resta nello storico del cartellone.</>
         )}
         <span className="mt-1 block text-[0.8rem] text-ink-faint">
-          {source.events.length === 1
-            ? '1 scheda collegata in totale'
-            : `${source.events.length} schede collegate in totale`}
+          {source.events.length === 0
+            ? 'Nessuna scheda collegata per ora'
+            : source.events.length === 1
+              ? '1 scheda collegata in totale'
+              : `${source.events.length} schede collegate in totale`}
         </span>
       </p>
 
