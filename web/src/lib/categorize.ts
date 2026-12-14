@@ -43,7 +43,7 @@ const RULES: Array<{ match: RegExp; key: string; titleOnly?: boolean }> = [
   },
   /* Brunch del periodo natalizio: sezione loro chiesta da Michele,
      prima delle sagre culinarie generiche. Solo titolo. */
-  { match: /\bbrunch\b/i, key: 'brunch-natalizi', titleOnly: true },
+  { match: /\bbrunch\b|\bbranch\b|christmas breakfast|babbo natale a colazione/i, key: 'brunch-natalizi', titleOnly: true },
   /* Sagre ed eventi culinari (filtro chiesto da Michele): nel titolo
      zeppolate, sapori, street food, cenoni, feste di prodotti.
      Es. la zeppolata solidale dell'Excelsior Vittoria sta qui, non in
