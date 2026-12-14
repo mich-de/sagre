@@ -28,7 +28,7 @@ export const FORECAST_DAYS = 16
    cartellone si ricordano l'errore e non richiedono più niente. */
 const GEO_KEY = 'sagre.geo.v2.'
 const GEO_KEY_OLD = 'sagre.geo.'
-const FORECAST_TTL_MS = 60 * 60 * 1000
+const FORECAST_TTL_MS = 3 * 60 * 60 * 1000
 
 export interface DayWeather {
   /** aaaa-mm-gg, nel fuso di Roma come lo restituisce il servizio. */
@@ -100,6 +100,27 @@ function writeStore(key: string, value: string): void {
   } catch {
     /* Vedi sopra. */
   }
+}
+
+
+/* Proxy Vercel con cache condivisa; diretto solo sul mirror GitHub Pages.
+   Su 429 si annota una pausa e si serve la cache locale, senza martellare. */
+async function fetchWeather(query: string): Promise<unknown | null> {
+  const pauseUntil = Number(readStore('sagre.weather.pause') || 0)
+  const urls = location.hostname.endsWith('github.io')
+    ? [`${FORECAST_URL}?${query}`]
+    : [`/api/weather?${query}`]
+  if (Date.now() < pauseUntil && urls[0].startsWith('https')) return null
+  try {
+    const res = await fetch(urls[0])
+    if (res.status === 429) writeStore('sagre.weather.pause', String(Date.now() + 30*60*1000))
+    if (!res.ok) return null
+    const data = await res.json() as { unavailable?: boolean }
+    return data?.unavailable ? null : data
+  } catch { return null }
+}
+function readJson<T>(key: string): T | null {
+  try { const v = readStore(key); return v ? JSON.parse(v) as T : null } catch { return null }
 }
 
 /* Le coordinate sbagliate della prima versione vanno buttate, non solo
@@ -200,48 +221,24 @@ function coordKey({ lat, lon }: Coords): string {
 
 export async function forecast(coords: Coords): Promise<DayWeather[]> {
   const key = coordKey(coords)
-  const cached = forecasts.get(key)
+  const cached = forecasts.get(key) ?? readJson<CachedForecast>('sagre.forecast.'+key)
+  if (cached?.days?.length) forecasts.set(key, cached)
   if (cached && Date.now() - cached.at < FORECAST_TTL_MS) return cached.days
-
   const existing = forecastPending.get(key)
   if (existing) return existing
-
-  const url =
-    `${FORECAST_URL}?latitude=${coords.lat}&longitude=${coords.lon}` +
+  const query =
+    `latitude=${coords.lat.toFixed(2)}&longitude=${coords.lon.toFixed(2)}` +
     '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
     `&timezone=Europe%2FRome&forecast_days=${FORECAST_DAYS}`
-
   const request = (async () => {
-    try {
-      const res = await fetch(url)
-      if (!res.ok) return []
-      const data = (await res.json()) as {
-        daily?: {
-          time: string[]
-          weather_code: number[]
-          temperature_2m_max: number[]
-          temperature_2m_min: number[]
-          precipitation_probability_max: Array<number | null>
-        }
-      }
-      const daily = data.daily
-      if (!daily?.time) return []
-      const days = daily.time.map((date, i) => ({
-        date,
-        code: daily.weather_code[i] ?? 0,
-        max: Math.round(daily.temperature_2m_max[i] ?? 0),
-        min: Math.round(daily.temperature_2m_min[i] ?? 0),
-        rain: daily.precipitation_probability_max?.[i] ?? null,
-      }))
-      forecasts.set(key, { at: Date.now(), days })
-      return days
-    } catch {
-      return []
-    }
-  })().finally(() => forecastPending.delete(key))
-
-  forecastPending.set(key, request)
-  return request
+    const data = await fetchWeather(query) as { daily?: { time: string[]; weather_code: number[]; temperature_2m_max: number[]; temperature_2m_min: number[]; precipitation_probability_max: Array<number|null> } } | null
+    const daily = data?.daily
+    if (!daily?.time) return cached?.days ?? []
+    const days = daily.time.map((date,i)=>({date,code:daily.weather_code[i]??0,max:Math.round(daily.temperature_2m_max[i]??0),min:Math.round(daily.temperature_2m_min[i]??0),rain:daily.precipitation_probability_max?.[i]??null}))
+    const entry={at:Date.now(),days}; forecasts.set(key,entry); writeStore('sagre.forecast.'+key,JSON.stringify(entry))
+    return days
+  })().finally(()=>forecastPending.delete(key))
+  forecastPending.set(key,request); return request
 }
 
 /* --------------------------------------------------- il tempo di adesso -- */
@@ -336,7 +333,7 @@ export const GUSTY_KMH = 50
 /** Il tempo di adesso invecchia in fretta, ma non tanto quanto sembra: il
  *  servizio ricalcola ogni quarto d'ora, e chiederglielo più spesso è solo
  *  traffico che restituisce lo stesso numero. */
-const NOW_TTL_MS = 10 * 60 * 1000
+const NOW_TTL_MS = 15 * 60 * 1000
 
 /** Il modello a maglia fine, e la ragione per cui non si usa il predefinito.
  *
@@ -397,9 +394,9 @@ interface NowResponse {
   }
 }
 
-function nowUrl(model: string | null): string {
+function nowQuery(model: string | null): string {
   return (
-    `${FORECAST_URL}?latitude=${NOW_SPOTS.map((s) => s.lat).join(',')}` +
+    `latitude=${NOW_SPOTS.map((s) => s.lat).join(',')}` +
     `&longitude=${NOW_SPOTS.map((s) => s.lon).join(',')}` +
     `&current=${NOW_FIELDS}&timezone=Europe%2FRome` +
     (model ? `&models=${model}` : '')
@@ -448,9 +445,8 @@ function groupByCell(list: NowResponse[]): NowWeather[] {
 }
 
 async function askNow(model: string | null): Promise<NowWeather[]> {
-  const res = await fetch(nowUrl(model))
-  if (!res.ok) return []
-  const data = (await res.json()) as NowResponse[] | NowResponse
+  const data = await fetchWeather(nowQuery(model)) as NowResponse[] | NowResponse | null
+  if (!data) return []
   /* Con una coordinata sola il servizio risponde con l'oggetto nudo invece
      dell'elenco: oggi sono quattordici, ma la giornata in cui `NOW_SPOTS` si
      riduce a uno non deve essere la giornata in cui la sezione sparisce senza
@@ -471,6 +467,7 @@ async function askNow(model: string | null): Promise<NowWeather[]> {
  *  Elenco vuoto solo se falliscono tutti e due: una sezione che non compare è
  *  meglio di una sezione con dentro dei buchi. */
 export async function nowAround(force = false): Promise<NowWeather[]> {
+  if (!nowCache) nowCache = readJson('sagre.now')
   if (!force && nowCache && Date.now() - nowCache.at < NOW_TTL_MS) return nowCache.spots
   if (nowPending) return nowPending
 
@@ -479,7 +476,7 @@ export async function nowAround(force = false): Promise<NowWeather[]> {
       try {
         const spots = await askNow(model)
         if (spots.length > 0) {
-          nowCache = { at: Date.now(), spots }
+          nowCache = { at: Date.now(), spots }; writeStore('sagre.now', JSON.stringify(nowCache))
           return spots
         }
       } catch {
@@ -487,7 +484,7 @@ export async function nowAround(force = false): Promise<NowWeather[]> {
            anche quello si torna con l'elenco vuoto. */
       }
     }
-    return []
+    return nowCache?.spots ?? []
   })().finally(() => {
     nowPending = null
   })

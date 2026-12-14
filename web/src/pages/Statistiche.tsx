@@ -7,6 +7,7 @@ interface Stats {
   devices: { desktop: number; mobile: number; bot: number }
   days: Array<{ day: string; count: number }>
   periodDays: number
+  unavailable?: boolean
 }
 
 const regionNames =
@@ -41,13 +42,17 @@ export function Statistiche() {
 
   useEffect(() => {
     let alive = true
+    try { const c = localStorage.getItem('sagre.stats'); if (c) setStats(JSON.parse(c)) } catch { /* cache assente */ }
     fetch('/api/stats')
       .then(async (response) => {
         if (!response.ok) throw new Error(String(response.status))
         return (await response.json()) as Stats
       })
       .then((data) => {
-        if (alive) setStats(data)
+        if (!alive) return
+        if (data.unavailable) { setError(true); return }
+        setStats(data)
+        try { localStorage.setItem('sagre.stats', JSON.stringify(data)) } catch { /* archivio pieno */ }
       })
       .catch(() => {
         if (alive) setError(true)
@@ -95,7 +100,7 @@ export function Statistiche() {
         niente nomi, niente indirizzi IP salvati e niente cookie di tracciamento.
       </p>
 
-      {error ? (
+      {error && !stats ? (
         <section className="ink-box mt-8 p-5">
           <h2 className="font-display text-2xl font-extrabold">Contatori in attivazione</h2>
           <p className="mt-2 text-ink-soft">
