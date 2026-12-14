@@ -83,6 +83,36 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Statistiche pubbliche aggregate: un documento per
+    // giorno + Paese + desktop/mobile/bot. Nessun IP, città o identificativo.
+    // Chiunque può leggere i totali e incrementare un contatore di 1.
+    match /public_stats_daily/{statId} {
+      allow read: if true;
+
+      allow create: if request.resource.data.keys().hasOnly(
+             ['day', 'country', 'device', 'count'])
+        && request.resource.data.day is string
+        && request.resource.data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.country is string
+        && request.resource.data.country.matches('^[A-Z]{2}$')
+        && request.resource.data.device in ['desktop', 'mobile', 'bot']
+        && request.resource.data.count is int
+        && request.resource.data.count == 1
+        && statId == request.resource.data.day + '_'
+             + request.resource.data.country + '_'
+             + request.resource.data.device;
+
+      allow update: if request.resource.data.keys().hasOnly(
+             ['day', 'country', 'device', 'count'])
+        && request.resource.data.day == resource.data.day
+        && request.resource.data.country == resource.data.country
+        && request.resource.data.device == resource.data.device
+        && request.resource.data.count is int
+        && request.resource.data.count == resource.data.count + 1;
+
+      allow delete: if isAdmin();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

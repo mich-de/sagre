@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { AtSign, CalendarDays, CloudSun, Images, Info, MapPin, ShieldCheck } from 'lucide-react'
+import { AtSign, BarChart3, CalendarDays, CloudSun, Images, Info, MapPin, ShieldCheck } from 'lucide-react'
 import { SITE_WHERE_SHORT, SITE_WHERE_REST } from '../lib/site'
 
 const TODAY_LINE = new Date().toLocaleDateString('it-IT', {
@@ -18,6 +18,7 @@ export function Header() {
   const isLocandine = pathname.startsWith('/locandine')
   const isMeteo = pathname.startsWith('/meteo')
   const isFonti = pathname.startsWith('/fonti')
+  const isStatistiche = pathname.startsWith('/statistiche')
   const ref = useRef<HTMLElement | null>(null)
 
   /* La testata è alta quanto è alta: chi ci si appoggia in `sticky` legge la
@@ -62,6 +63,7 @@ export function Header() {
             <NavLink to="/locandine" active={isLocandine} icon={<Images size={14} />} label="Locandine" />
             <NavLink to="/meteo" active={isMeteo} icon={<CloudSun size={14} />} label="Meteo" />
             <NavLink to="/fonti" active={isFonti} icon={<AtSign size={14} />} label="Fonti" />
+            <NavLink to="/statistiche" active={isStatistiche} icon={<BarChart3 size={14} />} label="Statistiche" />
             <NavLink to="/cosa-e" active={isAbout} icon={<Info size={14} />} label="Cos’è" />
             <NavLink to="/admin" active={isAdmin} icon={<ShieldCheck size={14} />} label="Admin" />
           </nav>
