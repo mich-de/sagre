@@ -4,7 +4,7 @@ import { ArrowRight, MapPin, Search, X } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { groupByPlace } from '../lib/places'
 import { eventEndExclusive, eventStart } from '../lib/dates'
-import { normalizePlace } from '../lib/places'
+import { normalizePlace, placeSegments } from '../lib/places'
 
 /** Voci che non sono paesi: il campo luogo a volte finisce col nome del
  *  posto o dell'ente («Hotel Cesare Augusto», «Parrocchia…», «Villa
@@ -28,7 +28,24 @@ export function Paesi() {
         const upcoming = group.events
           .filter((e) => eventEndExclusive(e) > now)
           .sort((a, b) => eventStart(a).getTime() - eventStart(b).getTime())
-        return { ...group, upcoming, next: upcoming[0] ?? null }
+        /* Le frazioni (Casarlano, Seiano, Sant'Agata…): i segmenti del
+           luogo prima del comune, tolte le insegne. Servono a cercare e
+           a filtrare la frazione, non solo il paese. */
+        const counts = new Map<string, { name: string; n: number }>()
+        for (const e of upcoming) {
+          for (const seg of placeSegments(e.location).slice(1)) {
+            const key = normalizePlace(seg)
+            if (key.length < 3 || key === group.key || NOT_A_TOWN.test(key)) continue
+            const hit = counts.get(key)
+            if (hit) hit.n++
+            else counts.set(key, { name: seg, n: 1 })
+          }
+        }
+        const frazioni = [...counts.values()]
+          .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'it'))
+          .slice(0, 10)
+          .map((f) => f.name)
+        return { ...group, upcoming, next: upcoming[0] ?? null, frazioni }
       })
       /* Solo paesi veri con feste in arrivo: le voci a zero e i non-paesi
          (luoghi, enti, insegne) qui non servono a nessuno. */
@@ -39,15 +56,20 @@ export function Paesi() {
       )
   }, [events])
 
-  /* Ricerca sul nome del paese (senza accenti/maiuscole) e, in più, sul
-     titolo della prossima festa: chi cerca «zeppolata» trova il paese. */
+  /* Ricerca su paese, frazioni (Casarlano, Seiano…) e titoli delle feste
+     in arrivo: chi cerca «casarlano» o «zeppolata» trova il paese. */
   const filtered = useMemo(() => {
     const q = normalizePlace(query)
     if (!q) return paesi
     return paesi.filter(
       (p) =>
         normalizePlace(p.name).includes(q) ||
-        (p.next ? normalizePlace(p.next.title).includes(q) : false)
+        p.frazioni.some((f) => normalizePlace(f).includes(q)) ||
+        p.upcoming.some(
+          (e) =>
+            normalizePlace(e.title).includes(q) ||
+            normalizePlace(e.location).includes(q)
+        )
     )
   }, [paesi, query])
 
@@ -68,8 +90,8 @@ export function Paesi() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cerca un paese…"
-            aria-label="Cerca un paese"
+            placeholder="Cerca paese o frazione… es. Casarlano"
+            aria-label="Cerca paese o frazione"
             /* 16px pieni: sotto quella misura Safari su iPhone ingrandisce la pagina. */
             className="w-full rounded-[4px] border border-ink/30 bg-paper-hi py-2.5 pr-10 pl-9 text-base text-ink outline-none transition placeholder:text-ink-faint focus:border-ottanio focus:ring-2 focus:ring-limone/60 sm:py-2 sm:text-sm"
           />
@@ -159,6 +181,26 @@ export function Paesi() {
                   className="shrink-0 text-ink-faint transition-transform group-hover:translate-x-1"
                 />
               </Link>
+              {paese.frazioni.length > 0 && (
+                <p className="flex flex-wrap items-center gap-1.5 pb-4 pl-6 sm:pl-8">
+                  <span className="text-[0.65rem] font-extrabold tracking-[0.12em] uppercase text-ink-faint">
+                    Frazioni
+                  </span>
+                  {paese.frazioni.map((f) => (
+                    <Link
+                      key={f}
+                      to={`/?luogo=${encodeURIComponent(f)}&vista=list`}
+                      className={`rounded-full border px-2.5 py-0.5 text-[0.8rem] font-bold transition ${
+                        query && normalizePlace(f).includes(normalizePlace(query))
+                          ? 'border-vermiglio bg-vermiglio text-paper-hi'
+                          : 'border-ink/25 text-ink-soft hover:border-vermiglio hover:text-vermiglio'
+                      }`}
+                    >
+                      {f}
+                    </Link>
+                  ))}
+                </p>
+              )}
             </li>
           ))}
         </ul>
