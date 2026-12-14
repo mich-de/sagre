@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Check, Megaphone, Send, Share2, Square, Volume2, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Megaphone, Send, Share2, Square, Volume2, X } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { answerQuery, greeting, todayCount, todayShareText, type BotAnswer } from '../lib/oggiBot'
 import { eventStart, isOngoing, startOfDay } from '../lib/dates'
@@ -25,6 +25,8 @@ interface Message {
   day?: Date
 }
 
+const PAGE = 8
+
 const CHIPS = ['Cosa c’è oggi?', 'Stasera', 'In corso ora', 'Domani', 'Weekend', 'Tombolate', 'Presepi viventi', 'Concerti', 'Sagre', 'Gratis']
 
 let nextId = 1
@@ -38,6 +40,7 @@ export function OggiBot() {
   const [typing, setTyping] = useState(false)
   const [speaking, setSpeaking] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set())
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const greeted = useRef(false)
@@ -198,15 +201,30 @@ export function OggiBot() {
                   </p>
                   {!!m.events?.length && (
                     <ul className="mt-2 space-y-1.5">
-                      {m.events.map((e) => (
+                      {(expanded.has(m.id) ? m.events : m.events.slice(0, PAGE)).map((e) => (
                         <BotEventRow key={e.id} event={e} day={m.day ?? new Date()} />
                       ))}
                     </ul>
                   )}
-                  {m.total != null && m.events && m.total > m.events.length && (
-                    <a href="#/" className="mt-2 inline-block text-[0.85rem] font-bold text-vermiglio underline decoration-limone decoration-[3px] underline-offset-4">
-                      E altri {m.total - m.events.length} nel cartellone
-                    </a>
+                  {m.events && m.events.length > PAGE && (
+                    <button
+                      type="button"
+                      aria-expanded={expanded.has(m.id)}
+                      onClick={() =>
+                        setExpanded((prev) => {
+                          const next = new Set(prev)
+                          if (next.has(m.id)) next.delete(m.id)
+                          else next.add(m.id)
+                          return next
+                        })
+                      }
+                      className="tap mt-2 flex min-h-11 items-center gap-1.5 rounded-md border-2 border-vermiglio/60 bg-paper-hi px-3 py-2 text-[0.88rem] font-extrabold text-vermiglio hover:bg-vermiglio hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vermiglio"
+                    >
+                      {expanded.has(m.id) ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
+                      {expanded.has(m.id)
+                        ? 'Mostra meno'
+                        : `E altri ${m.events.length - PAGE} nel cartellone — mostrali tutti`}
+                    </button>
                   )}
                 </div>
               ),

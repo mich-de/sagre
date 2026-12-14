@@ -13,7 +13,7 @@ import { categorize } from './categorize'
 export interface BotAnswer {
   /** Frase del banditore, già pronta da leggere/ascoltare. */
   text: string
-  /** Eventi da mostrare come schede sotto la frase (già limitati). */
+  /** Tutti gli eventi trovati: la chat ne mostra 8 e gli altri si aprono col pulsante «altri». */
   events: CalendarEvent[]
   /** Totale trovato, anche oltre il limite mostrato. */
   total: number
@@ -195,7 +195,7 @@ export function answerQuery(all: CalendarEvent[], rawQuery: string, now = new Da
       const firstDay = startOfDay(eventStart(upcoming[0])) < addDays(today, 1) ? addDays(today, 1) : startOfDay(eventStart(upcoming[0]))
       return {
         text: `Per ${label} non ho niente in cartellone, ma nei prossimi giorni arrivano ${cat.label}: te li mostro qui sotto, dal primo in poi.`,
-        events: upcoming.slice(0, 8), total: upcoming.length, day: firstDay,
+        events: upcoming, total: upcoming.length, day: firstDay,
       }
     }
   }
@@ -204,11 +204,11 @@ export function answerQuery(all: CalendarEvent[], rawQuery: string, now = new Da
     const tomorrow = eventsOnDay(all, addDays(today, 1), now)
     return {
       text: `Oggi in cartellone non resta niente${tomorrow.length ? `, ma domani ho ${plural(tomorrow.length, 'appuntamento', 'appuntamenti')}. Te li mostro qui sotto.` : '.'}`,
-      events: tomorrow.slice(0, 8), total: tomorrow.length, day: addDays(today, 1),
+      events: tomorrow, total: tomorrow.length, day: addDays(today, 1),
     }
   }
 
-  return { text: describe(label, found, day, now), events: found.slice(0, 8), total: found.length, day }
+  return { text: describe(label, found, day, now), events: found, total: found.length, day }
 }
 
 /** Saluto d'apertura: il riassunto di oggi, senza che nessuno chieda. */
