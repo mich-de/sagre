@@ -41,8 +41,11 @@ export default App
 
 /** Cambiando tab si riparte dalla cima, come sfogliando un giornale:
  *  solo al cambio di pagina, non ai parametri (scheda aperta, filtri). */
-/** Una sola apertura per sessione: il server conserva soltanto
- *  giorno + Paese + desktop/mobile/bot, mai IP o identificativi. */
+/** Una sola apertura per sessione: il server conserva soltanto giorno +
+ *  Paese + desktop/mobile/bot + fonte classificata (Google, Instagram,
+ *  WhatsApp, diretto...). Il referrer grezzo non viene salvato; le etichette
+ *  utm_source/ref sul link servono a distinguere le app (WhatsApp/Instagram)
+ *  che non passano il referrer. */
 function VisitCounter() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -54,7 +57,20 @@ function VisitCounter() {
     } catch {
       return
     }
-    fetch('/api/stats', { method: 'POST', keepalive: true }).catch(() => {})
+    const params = new URLSearchParams(window.location.search)
+    const hashParams = new URLSearchParams(window.location.hash.split('?')[1] || '')
+    const label = (name: string) => params.get(name) || hashParams.get(name) || ''
+    fetch('/api/stats', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        referrer: document.referrer || '',
+        utmSource: label('utm_source'),
+        utmMedium: label('utm_medium'),
+        ref: label('ref') || label('src'),
+      }),
+    }).catch(() => {})
   }, [pathname])
   return null
 }
