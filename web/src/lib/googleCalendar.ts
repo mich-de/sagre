@@ -1,5 +1,12 @@
 import { eventsJsonUrls, isValidEvents, posterUrl } from './dataSource'
 
+export interface EventTranslation {
+  title: string
+  description: string
+  location: string
+  posterText?: string
+}
+
 export interface CalendarEvent {
   id: string
   title: string
@@ -20,6 +27,8 @@ export interface CalendarEvent {
   updated: string
   /** Timestamp ISO ultimo controllo/caricamento automatico AI (colonna CSV auto_ai). */
   autoAi?: string
+  /** Traduzioni contenuti EN/ES/PT generate da data/event-translations.json. */
+  i18n?: Partial<Record<'en' | 'es' | 'pt', EventTranslation>>
 }
 
 interface GCalDateTime {

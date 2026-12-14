@@ -3,6 +3,7 @@ import {
   addDays,
   eventEndInclusive,
   eventStart,
+  isOngoing,
   isOver,
   parseEventDate,
   startOfDay,
@@ -74,5 +75,14 @@ export function sortEvents(events: CalendarEvent[], sort: SortKey): CalendarEven
   const list = [...events]
   if (sort === 'alfabetico') return list.sort((a, b) => a.title.localeCompare(b.title, 'it'))
   if (sort === 'recenti') return list.sort((a, b) => (b.created ?? '').localeCompare(a.created ?? ''))
-  return list.sort((a, b) => eventStart(a).getTime() - eventStart(b).getTime())
+  /* In corso prima (per data di fine: chi chiude prima va visto prima),
+     poi futuri per inizio crescente. Senza, un evento iniziato a novembre
+     e ancora aperto sembrava passato in testa all'elenco. */
+  const now = new Date()
+  return list.sort((a, b) => {
+    const ao = isOngoing(a, now), bo = isOngoing(b, now)
+    if (ao !== bo) return ao ? -1 : 1
+    if (ao && bo) return eventEndInclusive(a).getTime() - eventEndInclusive(b).getTime()
+    return eventStart(a).getTime() - eventStart(b).getTime()
+  })
 }

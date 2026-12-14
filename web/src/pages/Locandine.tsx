@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { currentLocale } from '../lib/i18n'
+import { localizedTitle } from '../lib/eventI18n'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useEventExtras } from '../hooks/useEventExtras'
@@ -7,7 +8,8 @@ import { CATEGORIES, categorize, categoryByKey } from '../lib/categorize'
 import { placeOf } from '../lib/places'
 import { resolvePoster } from '../lib/postersPure'
 import { PosterImg } from '../components/PosterImg'
-import { eventEndExclusive, eventStart } from '../lib/dates'
+import { eventEndExclusive, eventEndInclusive, eventStart, isOngoing } from '../lib/dates'
+import { OngoingBadge } from '../components/OngoingBadge'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { eventSlug } from '../lib/eventUrl'
 
@@ -69,12 +71,16 @@ export function Locandine() {
        da eventi di categorie diverse: raggruppare solo per immagine
        nascondeva i concerti sotto la categoria del primo evento.
        La chiave include quindi la categoria. */
-    const dedupe = (items: typeof withPoster, ascending: boolean) => {
+    /* Solo in corso/futuri, ordinati da oggi in avanti: prima gli eventi
+       plurigiorno già iniziati (per data di fine, con badge IN CORSO),
+       poi i futuri per inizio crescente. Causa del bug segnalato: le
+       locandine di eventi lunghi iniziati settimane prima (es. Luci
+       d'Artista dal 7 novembre) stavano in testa con la sola data di
+       inizio passata e sembravano eventi finiti. */
+    const dedupe = (items: typeof withPoster) => {
       const byPoster = new Map<string, PosterItem>()
-      const sorted = [...items].sort((a, b) =>
-        ascending
-          ? eventStart(a.event).getTime() - eventStart(b.event).getTime()
-          : eventStart(b.event).getTime() - eventStart(a.event).getTime()
+      const sorted = [...items].sort(
+        (a, b) => eventStart(a.event).getTime() - eventStart(b.event).getTime()
       )
       for (const item of sorted) {
         const key = `${item.poster.split('?')[0]}|${item.category}`
@@ -82,13 +88,22 @@ export function Locandine() {
         if (group) group.dates.push(item.event)
         else byPoster.set(key, { ...item, dates: [item.event] })
       }
-      return [...byPoster.values()]
+      const groups = [...byPoster.values()]
+      for (const group of groups) {
+        group.dates.sort((a, b) => eventStart(a).getTime() - eventStart(b).getTime())
+        /* Scheda rappresentativa: la prima data in corso o futura. */
+        group.event = group.dates[0]
+      }
+      return groups.sort((a, b) => {
+        const ao = isOngoing(a.event, now), bo = isOngoing(b.event, now)
+        if (ao !== bo) return ao ? -1 : 1
+        if (ao && bo)
+          return eventEndInclusive(a.event).getTime() - eventEndInclusive(b.event).getTime()
+        return eventStart(a.event).getTime() - eventStart(b.event).getTime()
+      })
     }
     return {
-      upcoming: dedupe(
-        withPoster.filter((x) => eventEndExclusive(x.event) > now),
-        true
-      ),
+      upcoming: dedupe(withPoster.filter((x) => eventEndExclusive(x.event) > now)),
     }
   }, [events, extrasOf])
 
@@ -244,25 +259,30 @@ function Wall({
                 <PosterImg
                   src={poster}
                   fallback={poster === event.photoUrl ? null : event.photoUrl}
-                  alt={`Locandina di ${event.title}`}
+                  alt={`Locandina di ${localizedTitle(event)}`}
                   className="aspect-[4/5] w-full bg-white object-contain"
                 />
               </span>
               <span className="mt-2.5 block px-0.5">
+                {isOngoing(event) && (
+                  <span className="mb-1 block"><OngoingBadge event={event} compact /></span>
+                )}
                 <span className="hand block text-[1.1rem] leading-tight text-ottanio">
-                  {dates
-                    .map((d) =>
-                      eventStart(d).toLocaleDateString(currentLocale(), {
-                        weekday: 'short',
-                        day: 'numeric',
-                        month: 'short',
-                      })
-                    )
-                    .join(' · ')}
+                  {isOngoing(event) && dates.length === 1
+                    ? `${eventStart(event).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' })} – ${eventEndInclusive(event).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' })} · In corso`
+                    : dates
+                        .map((d) =>
+                          eventStart(d).toLocaleDateString(currentLocale(), {
+                            weekday: 'short',
+                            day: 'numeric',
+                            month: 'short',
+                          })
+                        )
+                        .join(' · ')}
                   {place ? ` — ${place}` : ''}
                 </span>
                 <span className="mt-0.5 block font-display text-[1.05rem] leading-snug font-bold text-ink group-hover:underline group-hover:decoration-limone group-hover:decoration-[3px] group-hover:underline-offset-4">
-                  {event.title}
+                  {localizedTitle(event)}
                 </span>
               </span>
             </Link>

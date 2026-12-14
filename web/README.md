@@ -30,3 +30,11 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## YammIT! — dati, traduzioni, retention
+
+- Eventi sorgente: CSV mensili `data/eventi-AAAA-MM.csv` (separatore `;`), editabili a mano. Italiano è la sorgente.
+- Traduzioni contenuti EN/ES/PT: JSON separati per lingua e mese in `data/i18n/<lingua>/<AAAA-MM>.json`, pubblicati su GitHub Pages e scaricati a runtime solo per lingua selezionata e mesi in corso/futuri. Nessun deploy Vercel per sole traduzioni/dati.
+- Rigenerare traduzioni (incrementale, solo eventi nuovi/modificati): `python3 scripts/translate-events.py` — modelli Argos Translate locali in `~/.cache/yammit-argos/` (vedi docstring dello script), nessun servizio a pagamento. L'automazione fonti 12h deve eseguirlo dopo aver aggiunto eventi e committare i file lingua/mese toccati.
+- Changelog novità sito/app: `data/changelog.json` (pagina Ultimi aggiornamenti, insieme a nuovi eventi/schede aggiornate dai campi CSV `creato`/`aggiornato`/`auto_ai`).
+- Retention storico massimo 24 mesi: `python3 scripts/retention-24-mesi.py` (controllo a secco) / `--apply` per eliminare CSV, traduzioni e locandine solo degli eventi con fine oltre soglia. Controllo periodico nell'automazione, con report dei conteggi.

@@ -1,8 +1,9 @@
 // CSV (data/eventi-AAAA-MM.csv, separatore ;) -> public/data/events.json + eventi.ics
 // Fonte principale eventi: GitHub. Modifica a mano in Excel, poi build.
-import { readdirSync, readFileSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs'
+import { readdirSync, readFileSync, mkdirSync, writeFileSync, rmSync, existsSync, cpSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createHash } from 'node:crypto'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dataDir = join(root, 'data')
@@ -55,6 +56,35 @@ for (const e of events) {
   ids.add(k)
 }
 events.sort((a, b) => a.start.localeCompare(b.start))
+
+// Traduzioni contenuti EN/ES/PT: file separati per lingua+mese in
+// data/i18n/<lingua>/<AAAA-MM>.json, generati localmente con
+// scripts/translate-events.py (Argos Translate, nessun servizio a
+// pagamento). NON vengono incorporate in events.json: il sito scarica a
+// runtime da GitHub Pages solo la lingua selezionata e i mesi necessari,
+// così events.json resta leggero e una traduzione nuova non richiede
+// deploy Vercel. Qui validiamo solo copertura e hash sorgente.
+const i18nDir = join(dataDir, 'i18n')
+const translatedByLang = { en: 0, es: 0, pt: 0 }
+if (existsSync(i18nDir)) {
+  const hashes = new Map(events.map((e) => [
+    `${e.id}|${e.start}`,
+    createHash('sha256').update(`${e.title}\n${e.description}\n${e.location}`).digest('hex').slice(0, 16),
+  ]))
+  for (const lang of Object.keys(translatedByLang)) {
+    const langDir = join(i18nDir, lang)
+    if (!existsSync(langDir)) continue
+    const seen = new Set()
+    for (const file of readdirSync(langDir).filter((f) => /^\d{4}-\d{2}\.json$/.test(f))) {
+      const store = JSON.parse(readFileSync(join(langDir, file), 'utf8'))
+      for (const [key, entry] of Object.entries(store.events || {})) {
+        if (hashes.get(key) === entry.sourceHash && entry.translation?.title) seen.add(key)
+      }
+    }
+    translatedByLang[lang] = seen.size
+  }
+}
+console.log(`traduzioni eventi EN ${translatedByLang.en}/${events.length}, ES ${translatedByLang.es}/${events.length}, PT ${translatedByLang.pt}/${events.length} (file lingua/mese, runtime)`)
 
 const esc = (s) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n')
 const fmt = (iso, allDay) => allDay
@@ -236,4 +266,14 @@ console.log(`pagine SEO evento: ${events.length}, sitemap: ${future.length + 1} 
 mkdirSync(join(root, 'public', 'data'), { recursive: true })
 writeFileSync(join(root, 'public', 'data', 'events.json'), JSON.stringify(events))
 writeFileSync(join(root, 'public', 'data', 'eventi.ics'), ics)
+// Traduzioni lingua/mese + changelog: copiati come file statici, letti a
+// runtime da GitHub Pages (nessun deploy Vercel per soli dati).
+if (existsSync(i18nDir)) {
+  rmSync(join(root, 'public', 'data', 'i18n'), { recursive: true, force: true })
+  cpSync(i18nDir, join(root, 'public', 'data', 'i18n'), { recursive: true })
+}
+const changelogPath = join(dataDir, 'changelog.json')
+if (existsSync(changelogPath)) {
+  writeFileSync(join(root, 'public', 'data', 'changelog.json'), readFileSync(changelogPath))
+}
 console.log(`events.json + eventi.ics: ${events.length} eventi, ${events.filter((e) => e.photoUrl).length} con locandina`)

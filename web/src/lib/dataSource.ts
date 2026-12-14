@@ -67,3 +67,25 @@ export function isValidEvents(data: unknown): boolean {
     )
   )
 }
+
+/** Traduzioni contenuti per lingua+mese: il sito scarica solo la lingua
+ *  selezionata e i mesi degli eventi in corso/futuri. GitHub prima. */
+export function translationUrls(
+  lang: string,
+  month: string,
+  baseUrl: string = import.meta.env.BASE_URL,
+  hostname: string = window.location.hostname,
+): string[] {
+  const path = `data/i18n/${lang}/${month}.json`
+  const local = `${baseUrl}${path}`
+  return readsGithubData(hostname) ? [`${GITHUB_SITE}${path}`, local] : [local]
+}
+
+/** Changelog novità sito/app, stessa logica dati da GitHub. */
+export function changelogUrl(
+  baseUrl: string = import.meta.env.BASE_URL,
+  hostname: string = window.location.hostname,
+): string[] {
+  const local = `${baseUrl}data/changelog.json`
+  return readsGithubData(hostname) ? [`${GITHUB_SITE}data/changelog.json`, local] : [local]
+}

@@ -1,6 +1,7 @@
 import { Component, Suspense, lazy, useEffect, type ReactNode } from 'react'
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { Header } from './components/Header'
+import { BottomNav } from './components/BottomNav'
 import { Home } from './pages/Home'
 const About = lazy(() => import('./pages/About').then(m => ({ default: m.About })))
 const Paesi = lazy(() => import('./pages/Paesi').then(m => ({ default: m.Paesi })))
@@ -8,6 +9,7 @@ const Locandine = lazy(() => import('./pages/Locandine').then(m => ({ default: m
 const Meteo = lazy(() => import('./pages/Meteo').then(m => ({ default: m.Meteo })))
 const Fonti = lazy(() => import('./pages/Fonti').then(m => ({ default: m.Fonti })))
 const Statistiche = lazy(() => import('./pages/Statistiche').then(m => ({ default: m.Statistiche })))
+const Aggiornamenti = lazy(() => import('./pages/Aggiornamenti').then(m => ({ default: m.Aggiornamenti })))
 const Admin = lazy(() => import('./pages/Admin').then(m => ({ default: m.Admin })))
 import { InstallApp } from './components/InstallApp'
 import { OggiBot } from './components/OggiBot'
@@ -17,7 +19,7 @@ import { LanguageProvider } from './components/LanguageProvider'
 function App() {
   return (
     <HashRouter><LanguageProvider><ErrorBoundary>
-      <div className="min-h-screen">
+      <div className="min-h-screen pb-16 md:pb-0">
         <ScrollToTop />
         <VisitCounter />
         <Header />
@@ -31,11 +33,13 @@ function App() {
           <Route path="/fonti" element={<Fonti />} />
           <Route path="/statistiche" element={<Statistiche />} />
           <Route path="/cosa-e" element={<About />} />
+          <Route path="/aggiornamenti" element={<Aggiornamenti />} />
           <Route path="/admin" element={<Admin />} />
         </Routes>
         </Suspense>
         <InstallApp />
         <OggiBot />
+        <BottomNav />
       </div>
     </ErrorBoundary></LanguageProvider></HashRouter>
   )

@@ -1,6 +1,7 @@
 import { TRANSLATIONS, type TranslationEntry } from './translations'
 import { TRANSLATIONS_EXTRA } from './translations-extra'
 import { TRANSLATIONS_PAGES } from './translations-pages'
+import { TRANSLATIONS_CORRECTIONS } from './translations-corrections'
 
 export type Lang = 'it' | 'en' | 'es' | 'pt'
 export const LANGS: Lang[] = ['it', 'en', 'es', 'pt']
@@ -72,7 +73,7 @@ export function syncLangUrl(lang: Lang) {
 
 const normalize = (value: string) => value.replace(/\s+/g, ' ').trim()
 const byNormalized = new Map<string, TranslationEntry>()
-for (const [italian, entry] of Object.entries({ ...TRANSLATIONS, ...TRANSLATIONS_EXTRA, ...TRANSLATIONS_PAGES })) byNormalized.set(normalize(italian), entry)
+for (const [italian, entry] of Object.entries({ ...TRANSLATIONS, ...TRANSLATIONS_EXTRA, ...TRANSLATIONS_PAGES, ...TRANSLATIONS_CORRECTIONS })) byNormalized.set(normalize(italian), entry)
 
 type Pattern = { re: RegExp; make: (m: RegExpMatchArray, lang: Exclude<Lang, 'it'>) => string }
 const P = (
@@ -86,7 +87,7 @@ const P = (
 })
 
 /* Frasi con numeri, date o nomi: il dizionario esatto non basta. I contenuti
-   evento (titoli/descrizioni CSV) non passano di qui: restano in italiano. */
+   evento arrivano tradotti dai JSON per lingua/mese (lib/eventTranslations). */
 const PATTERNS: Pattern[] = [
   P(/^(\d+) eventi?$/, '$1 events', '$1 eventos', '$1 eventos'),
   P(/^(\d+) appuntamenti?$/, '$1 events', '$1 eventos', '$1 eventos'),
@@ -176,6 +177,13 @@ const PATTERNS: Pattern[] = [
   P(/^(\d+) aperture · (\d+) giorni$/, '$1 openings · $2 days', '$1 aperturas · $2 días', '$1 aberturas · $2 dias'),
   P(/^(\d+) ricerche · (\d+) giorni$/, '$1 searches · $2 days', '$1 búsquedas · $2 días', '$1 pesquisas · $2 dias'),
   P(/^— da (.+)$/, '— from $1', '— desde $1', '— de $1'),
+  P(/^fino al (.+)$/, 'until $1', 'hasta el $1', 'até $1'),
+  P(/^IN CORSO · fino al (.+)$/, 'ON NOW · until $1', 'EN CURSO · hasta el $1', 'A DECORRER · até $1'),
+  P(/^(.+) · In corso$/, '$1 · On now', '$1 · En curso', '$1 · A decorrer'),
+  P(/^(\d+) locandina$/, '$1 poster', '$1 cartel', '$1 cartaz'),
+  P(/^· storico$/, '· archive', '· histórico', '· histórico'),
+  P(/^Mostra meno$/, 'Show less', 'Mostrar menos', 'Mostrar menos'),
+  P(/^Mostra tutti$/, 'Show all', 'Mostrar todos', 'Mostrar todos'),
 ]
 
 export function translatePhrase(value: string, lang: Lang = activeLang): string {

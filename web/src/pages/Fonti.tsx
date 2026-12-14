@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react'
 import { currentLocale } from '../lib/i18n'
+import { localizedLocation, localizedTitle } from '../lib/eventI18n'
 import { Link } from 'react-router-dom'
 import {
   AtSign,
@@ -194,6 +195,8 @@ const ENTITY_ALIASES: Array<{
   { tokens: ['comunepositano'], name: 'Comune di Positano', category: 'comuni', town: 'Positano', query: 'comunepositanoofficial' },
   { tokens: ['cittapianodisorrento', 'cittadipianodisorrento', 'comunepianodisorrento'], name: 'Comune di Piano di Sorrento', category: 'comuni', town: 'Piano di Sorrento', query: 'citta.di.pianodisorrento' },
   { tokens: ['comunepompei'], name: 'Comune di Pompei', category: 'comuni', town: 'Pompei', query: 'comunepompeiofficial' },
+  { tokens: ['prositsorrento', 'prositsorrentoit'], name: 'Prosit Sorrento', category: 'hotel-locali', town: 'Sorrento', query: 'prosit_sorrento' },
+  { tokens: ['francescopollio'], name: 'Francesco Pollio', category: 'organizzatori', town: 'Sorrento', query: 'francesco.pollio.5' },
   { tokens: ['comunevicoequense'], name: 'Comune di Vico Equense', category: 'comuni', town: 'Vico Equense', query: 'comunevicoequense.it' },
 ]
 
@@ -439,6 +442,8 @@ export function Fonti() {
        ristoranti, lidi e beach club da seguire per serate ed eventi,
        presenti anche senza una festa collegata. Deduplica per handle. */
     const LOCALI: Array<[string, string, string, string]> = [
+      ["Music on the Rocks", 'musicontherocksofficial', "Positano", 'club discoteca grotta Cosmic Love DJ house serate'],
+      ["Prosit Sorrento", 'prosit_sorrento', "Sorrento", 'prosciutteria wine bar ristorante musica dal vivo Corso Italia'],
       ["Bar Ercolano", 'bar_ercolano', "Sorrento", 'bar pasticceria bistrot cocktail Piazza Tasso'],
       ["Fauno Bar", 'fauno.bar', "Sorrento", 'bar'],
       ["Fauno Notte Club", 'faunoclubsorrento', "Sorrento", 'club'],
@@ -569,6 +574,58 @@ export function Fonti() {
       }
     }
 
+    /* Artisti/organizzatori segnalati: categoria organizzatori, non locali.
+       Gli eventi collegati si agganciano anche per nome in titolo/descrizione
+       (le locandine li annunciano senza sempre taggare il profilo). */
+    const ARTISTI: Array<[string, string, string, string]> = [
+      ['Francesco Pollio', 'francesco.pollio.5', 'Sorrento', 'piano bar live show musica dal vivo prosit'],
+    ]
+    for (const [name, handle, town, kindLabel] of ARTISTI) {
+      const linked = events.filter((e) =>
+        normalizePlace(`${e.title} ${e.description}`).includes(normalizePlace(name))
+      )
+      const existing = [...byKey.values()].find(
+        (src) => normalizePlace(src.detail).replace(/[^a-z0-9]/g, '') === handle.replace(/[^a-z0-9]/g, '')
+      )
+      if (existing) {
+        existing.detail = name
+        existing.category = 'organizzatori'
+        if (!existing.towns.includes(town)) existing.towns.push(town)
+        for (const e of linked) if (!existing.events.some((x) => x.id === e.id)) existing.events.push(e)
+        existing.searchText += ` ${normalizePlace(`${name} @${handle} ${town} artista ${kindLabel}`)}`
+      } else {
+        byKey.set(`instagram:${handle}`, {
+          key: `instagram:${handle}`, kind: 'instagram', label: 'Instagram · Artista',
+          detail: name, href: `https://www.instagram.com/${handle}/`,
+          category: 'organizzatori', events: linked, upcoming: [], towns: [town],
+          searchText: normalizePlace(`${name} @${handle} ${town} artista ${kindLabel}`),
+        })
+      }
+    }
+    if (!byKey.has('web:villaggiomusicale.com/francesco-pollio')) {
+      byKey.set('web:villaggiomusicale.com/francesco-pollio', {
+        key: 'web:villaggiomusicale.com/francesco-pollio', kind: 'web', label: 'Scheda artista',
+        detail: 'villaggiomusicale.com/francesco-pollio',
+        href: 'https://www.villaggiomusicale.com/servizio/francesco-pollio',
+        category: 'organizzatori', events: [], upcoming: [], towns: ['Sorrento'],
+        searchText: 'francesco pollio piano bar live show sorrento',
+      })
+    }
+
+    if (!byKey.has('web:musicontherocks.it')) {
+      byKey.set('web:musicontherocks.it', {
+        key: 'web:musicontherocks.it', kind: 'web', label: 'Sito web', detail: 'musicontherocks.it',
+        href: 'https://www.musicontherocks.it/', category: 'hotel-locali', events: [], upcoming: [],
+        towns: ['Positano'], searchText: 'music on the rocks positano club discoteca grotta cosmic love',
+      })
+    }
+    if (!byKey.has('web:prositsorrento.it')) {
+      byKey.set('web:prositsorrento.it', {
+        key: 'web:prositsorrento.it', kind: 'web', label: 'Sito web', detail: 'prositsorrento.it',
+        href: 'https://www.prositsorrento.it/', category: 'hotel-locali', events: [], upcoming: [],
+        towns: ['Sorrento'], searchText: 'prosit sorrento prosciutteria wine bar corso italia',
+      })
+    }
     if (![...byKey.values()].some((s) => /sorrentoweb/i.test(s.detail))) {
       byKey.set('web:sorrentoweb.com', {
         key: 'web:sorrentoweb.com', kind: 'web', label: 'Sito web', detail: 'sorrentoweb.com',
@@ -949,8 +1006,8 @@ function SourceCard({ source }: { source: SourceProfile }) {
                         {!event.allDay && ` · ${eventTimeLabel(event)}`}
                         {isPast && ' · storico'}
                       </span>
-                      <span className="mt-0.5 block leading-snug font-bold text-ink group-hover:text-vermiglio">{event.title}</span>
-                      {event.location && <span className="mt-0.5 block truncate text-[0.8rem] text-ink-soft">{event.location}</span>}
+                      <span className="mt-0.5 block leading-snug font-bold text-ink group-hover:text-vermiglio">{localizedTitle(event)}</span>
+                      {event.location && <span className="mt-0.5 block truncate text-[0.8rem] text-ink-soft">{localizedLocation(event)}</span>}
                     </span>
                     <span aria-hidden className="shrink-0 font-black text-vermiglio">›</span>
                   </Link>

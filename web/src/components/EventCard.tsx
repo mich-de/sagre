@@ -1,11 +1,13 @@
 import { MapPin, Star, CalendarRange, ChevronRight, Camera } from 'lucide-react'
 import { currentLocale } from '../lib/i18n'
+import { localizedLocation, localizedTitle } from '../lib/eventI18n'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { resolvePoster, type EventExtras } from '../lib/postersPure'
 import { categorize } from '../lib/categorize'
 import { instagramHandle } from '../lib/social'
 import { DateRange } from './DateRange'
 import { AiAutoBadge } from './AiAutoBadge'
+import { OngoingBadge } from './OngoingBadge'
 import { PosterImg } from './PosterImg'
 import { eventStart, formatDuration, isMultiDay, isOngoing, isOver, eventTimeLabel } from '../lib/dates'
 
@@ -96,7 +98,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
             {category.label}
           </span>
           <AiAutoBadge autoAi={event.autoAi} />
-          {ongoing && !cancelled && <span className="stamp-label text-vermiglio">In corso</span>}
+          {ongoing && !cancelled && <OngoingBadge event={event} compact />}
           {cancelled && <span className="stamp-label text-ink">Annullato</span>}
           {extras.status === 'rinviato' && <span className="stamp-label text-ink-soft">Rinviato</span>}
           {extras.featured && (
@@ -112,7 +114,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
             cancelled ? 'line-through decoration-vermiglio decoration-2' : ''
           }`}
         >
-          <span data-no-translate>{event.title}</span>
+          <span data-no-translate>{localizedTitle(event)}</span>
         </span>
 
         <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.88rem] text-ink-soft sm:text-[0.92rem]">
@@ -133,7 +135,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
           {event.location && (
             <span className="flex min-w-0 items-start gap-1">
               <MapPin size={12} className="mt-1 shrink-0 text-vermiglio" />
-              <span className="font-medium break-words" data-no-translate>{event.location}</span>
+              <span className="font-medium break-words" data-no-translate>{localizedLocation(event)}</span>
             </span>
           )}
           {handle && (

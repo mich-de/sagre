@@ -14,6 +14,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchUpcomingEvents, type CalendarEvent } from '../lib/googleCalendar'
 import { eventStart } from '../lib/dates'
+import { useLanguage } from './useLanguage'
+import { applyEventTranslations } from '../lib/eventTranslations'
 
 interface UseCalendarEventsResult {
   events: CalendarEvent[]
@@ -27,6 +29,7 @@ interface UseCalendarEventsResult {
 }
 
 export function useCalendarEvents(): UseCalendarEventsResult {
+  const { lang } = useLanguage()
   const [fetched, setFetched] = useState<CalendarEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -41,6 +44,7 @@ export function useCalendarEvents(): UseCalendarEventsResult {
     setLoading(true)
     setError(null)
     fetchUpcomingEvents()
+      .then((raw) => applyEventTranslations(raw, lang))
       .then((data) => {
         if (cancelled) return
         setFetched(data)
@@ -78,7 +82,7 @@ export function useCalendarEvents(): UseCalendarEventsResult {
     return () => {
       cancelled = true
     }
-  }, [reloadKey])
+  }, [reloadKey, lang])
 
   const events = useMemo(() => {
     const merged = fetched.filter((e) => !erased[e.id]).map((e) => written[e.id] ?? e)

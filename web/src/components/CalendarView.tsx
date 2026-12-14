@@ -7,7 +7,8 @@ import itLocale from '@fullcalendar/core/locales/it'
 import enLocale from '@fullcalendar/core/locales/en-gb'
 import esLocale from '@fullcalendar/core/locales/es'
 import ptLocale from '@fullcalendar/core/locales/pt'
-import { currentLang } from '../lib/i18n'
+import { currentLang, translatePhrase } from '../lib/i18n'
+import { localizedLocation, localizedTitle, translateEventText } from '../lib/eventI18n'
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { resolvePoster, type EventExtras } from '../lib/postersPure'
@@ -51,7 +52,7 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
           ? new Date(startMs + (e.allDay ? DAY_MS : 3600000)).toISOString() : e.end
         return {
           id: e.id,
-          title: e.title,
+          title: localizedTitle(e),
           start: e.start,
           end: safeEnd,
           allDay: e.allDay,
@@ -113,10 +114,10 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
     const source = events.find((e) => e.id === arg.event.id)
     if (!source) return
     const extras = extrasOf(source.id)
-    const lines = [source.title, formatDateRange(source)]
-    if (source.location) lines.push(`📍 ${source.location}`)
-    if (extras.status !== 'confermato') lines.push(extras.status.toUpperCase())
-    if (extras.note) lines.push(extras.note.slice(0, 140))
+    const lines = [localizedTitle(source), formatDateRange(source)]
+    if (source.location) lines.push(`📍 ${localizedLocation(source)}`)
+    if (extras.status !== 'confermato') lines.push(translatePhrase(extras.status === 'annullato' ? 'Annullato' : 'Rinviato').toUpperCase())
+    if (extras.note) lines.push(translateEventText(extras.note.slice(0, 140), currentLang()))
     arg.el.title = lines.join('\n')
   }
 

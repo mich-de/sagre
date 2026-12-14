@@ -1,0 +1,183 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { History, Megaphone, Sparkles, RefreshCw } from 'lucide-react'
+import { useCalendarEvents } from '../hooks/useCalendarEvents'
+import { useEventExtras } from '../hooks/useEventExtras'
+import { currentLang, currentLocale, type Lang } from '../lib/i18n'
+import { localizedLocation, localizedTitle } from '../lib/eventI18n'
+import { resolvePoster } from '../lib/postersPure'
+import { PosterImg } from '../components/PosterImg'
+import { AiAutoBadge } from '../components/AiAutoBadge'
+import { eventSlug } from '../lib/eventUrl'
+import { changelogUrl } from '../lib/dataSource'
+import type { CalendarEvent } from '../lib/googleCalendar'
+
+interface ChangelogEntry {
+  date: string
+  type: 'novita'
+  title: Partial<Record<Lang, string>>
+  text: Partial<Record<Lang, string>>
+}
+
+type Item =
+  | { kind: 'novita'; date: Date; entry: ChangelogEntry }
+  | { kind: 'nuovo' | 'aggiornato'; date: Date; event: CalendarEvent }
+
+/** Ultimi aggiornamenti: cosa è cambiato sul cartellone, in ordine
+ *  cronologico decrescente. Nuovi eventi e schede aggiornate vengono dai
+ *  campi creato/aggiornato/auto_ai dei CSV; le novità del sito stanno in
+ *  data/changelog.json, un file semplice da curare a mano. */
+export function Aggiornamenti() {
+  const { events, loading, error } = useCalendarEvents()
+  const { extrasOf } = useEventExtras()
+  const [changelog, setChangelog] = useState<ChangelogEntry[]>([])
+  const lang = currentLang()
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      for (const url of changelogUrl()) {
+        try {
+          const res = await fetch(url)
+          if (!res.ok) continue
+          const data = (await res.json()) as ChangelogEntry[]
+          if (!cancelled && Array.isArray(data)) setChangelog(data)
+          return
+        } catch {
+          /* prova la copia locale */
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const items = useMemo<Item[]>(() => {
+    const fromEvents: Item[] = events
+      .map((event) => {
+        const created = event.created ? new Date(event.created) : null
+        const updated = event.updated ? new Date(event.updated) : null
+        const auto = event.autoAi ? new Date(event.autoAi) : null
+        const date = auto && updated ? (auto > updated ? auto : updated) : updated || created
+        if (!date || Number.isNaN(date.getTime())) return null
+        const isNew = !created || !updated || updated.getTime() - created.getTime() < 3_600_000
+        return { kind: isNew ? ('nuovo' as const) : ('aggiornato' as const), date, event }
+      })
+      .filter((x): x is Extract<Item, { event: CalendarEvent }> => Boolean(x))
+    const fromChangelog: Item[] = changelog.map((entry) => ({
+      kind: 'novita' as const,
+      date: new Date(entry.date),
+      entry,
+    }))
+    return [...fromEvents, ...fromChangelog]
+      .sort((a, b) => b.date.getTime() - a.date.getTime())
+      .slice(0, 80)
+  }, [events, changelog])
+
+  const dayLabel = (d: Date) =>
+    d.toLocaleDateString(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const timeLabel = (d: Date) =>
+    d.toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' })
+
+  let lastDay = ''
+
+  return (
+    <main className="page-x mx-auto max-w-3xl pb-[max(4rem,env(safe-area-inset-bottom))]">
+      <section className="animate-ink-rise pt-8 pb-6 sm:pt-12">
+        <p className="eyebrow">Il cartellone, giorno per giorno</p>
+        <h1 className="mt-2 font-display text-[2.6rem] leading-[1.02] font-black tracking-tight text-ink sm:text-[3.8rem]">
+          Ultimi <span className="italic text-vermiglio">aggiornamenti</span>
+        </h1>
+        <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-soft">
+          Nuovi eventi aggiunti, schede aggiornate e novità del sito e dell’app, dal più recente.
+        </p>
+      </section>
+
+      {loading ? (
+        <p className="py-10 text-center font-display text-xl font-bold">Un attimo…</p>
+      ) : error ? (
+        <p className="border border-vermiglio/30 bg-vermiglio/10 p-4 text-sm text-ink">{error}</p>
+      ) : (
+        <ol className="relative border-l-2 border-ink/20 pl-5 sm:pl-7">
+          {items.map((item, index) => {
+            const day = dayLabel(item.date)
+            const showDay = day !== lastDay
+            lastDay = day
+            return (
+              <li key={index} className="relative pb-6">
+                {showDay && (
+                  <h2 className="eyebrow -ml-5 mb-3 bg-paper py-1 pl-5 capitalize sm:-ml-7 sm:pl-7">
+                    {day}
+                  </h2>
+                )}
+                <span
+                  className="absolute top-1.5 -left-[1.72rem] h-3 w-3 rotate-45 border-2 border-ink bg-limone sm:-left-[2.22rem]"
+                  aria-hidden
+                />
+                {item.kind === 'novita' ? (
+                  <article className="border-2 border-ink bg-paper-hi p-4 shadow-[4px_4px_0_#1b2340]">
+                    <p className="flex flex-wrap items-center gap-2 text-[0.72rem] font-extrabold tracking-[0.12em] text-vermiglio uppercase">
+                      <Megaphone size={13} aria-hidden /> Novità
+                      <span className="font-bold text-ink-faint normal-case">{timeLabel(item.date)}</span>
+                    </p>
+                    <h3 className="mt-1.5 font-display text-xl leading-snug font-black text-ink" data-no-translate>
+                      {item.entry.title[lang] || item.entry.title.it}
+                    </h3>
+                    <p className="mt-1.5 text-[0.95rem] leading-relaxed text-ink-soft" data-no-translate>
+                      {item.entry.text[lang] || item.entry.text.it}
+                    </p>
+                  </article>
+                ) : (
+                  <Link
+                    to={`/evento/${eventSlug(item.event)}?vista=list`}
+                    className="group flex gap-3.5 border border-ink/25 bg-paper-hi/70 p-3 transition hover:border-ink hover:bg-paper-hi sm:gap-4 sm:p-4"
+                  >
+                    {resolvePoster(item.event, extrasOf(item.event.id)) ? (
+                      <span className="poster-pin aspect-[3/4] w-14 shrink-0 self-start sm:w-16">
+                        <PosterImg
+                          src={resolvePoster(item.event, extrasOf(item.event.id)) as string}
+                          fallback={item.event.photoUrl}
+                          alt=""
+                          className="h-full w-full bg-paper-2 object-contain"
+                        />
+                      </span>
+                    ) : (
+                      <span className="flex aspect-[3/4] w-14 shrink-0 items-center justify-center border border-ink/20 bg-paper-2 text-vermiglio sm:w-16" aria-hidden>
+                        <History size={20} />
+                      </span>
+                    )}
+                    <span className="min-w-0">
+                      <span className="flex flex-wrap items-center gap-2 text-[0.72rem] font-extrabold tracking-[0.12em] uppercase">
+                        <span className={item.kind === 'nuovo' ? 'text-ottanio' : 'text-vermiglio'}>
+                          {item.kind === 'nuovo' ? (
+                            <span className="inline-flex items-center gap-1"><Sparkles size={12} aria-hidden /> Nuovo evento</span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1"><RefreshCw size={12} aria-hidden /> Aggiornato</span>
+                          )}
+                        </span>
+                        <AiAutoBadge autoAi={item.event.autoAi} />
+                        <span className="font-bold text-ink-faint normal-case">{timeLabel(item.date)}</span>
+                      </span>
+                      <span className="mt-1 block font-display text-[1.08rem] leading-snug font-bold text-ink group-hover:underline group-hover:decoration-limone group-hover:decoration-[3px] group-hover:underline-offset-4" data-no-translate>
+                        {localizedTitle(item.event)}
+                      </span>
+                      <span className="mt-0.5 block text-[0.88rem] text-ink-soft">
+                        {new Date(item.event.start).toLocaleDateString(currentLocale(), {
+                          weekday: 'short', day: 'numeric', month: 'short',
+                        })}
+                        {item.event.location ? (
+                          <> · <span data-no-translate>{localizedLocation(item.event)}</span></>
+                        ) : null}
+                      </span>
+                    </span>
+                  </Link>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      )}
+    </main>
+  )
+}

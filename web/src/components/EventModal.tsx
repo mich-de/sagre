@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { currentLocale } from '../lib/i18n'
+import { currentLang, currentLocale } from '../lib/i18n'
+import { localizedDescription, localizedLocation, localizedPosterText, localizedTitle, translateEventText } from '../lib/eventI18n'
 import {
   X,
   MapPin,
@@ -45,6 +46,7 @@ import { eventCanonicalUrl } from '../lib/eventUrl'
 import { dayLabel } from '../lib/programma'
 import { WeatherStrip } from './WeatherStrip'
 import { AiAutoBadge } from './AiAutoBadge'
+import { OngoingBadge } from './OngoingBadge'
 import {
   formatDateRange,
   formatDuration,
@@ -95,6 +97,10 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
   const zoomedRef = useRef(false)
   const zoomPushed = useRef(false)
   const category = categorize(event.title, event.description, media?.category)
+  const lang = currentLang()
+  const displayTitle = localizedTitle(event, lang)
+  const displayLocation = localizedLocation(event, lang)
+  const posterText = localizedPosterText(event, lang)
   const start = eventStart(event)
   const end = eventEndInclusive(event)
   const multiDay = isMultiDay(event)
@@ -133,10 +139,15 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
      telefoni) più quelli caricati dall'ufficio manifesti, senza doppioni.
      La descrizione mostrata è quella ripulita: la riga Fonte grezza non si
      legge più in mezzo al testo, sta qui sotto in forma di pulsante. */
-  const { contacts: describedContacts, text: descriptionText, sourceText } = useMemo(
+  const { contacts: describedContacts, text: originalDescriptionText, sourceText } = useMemo(
     () => extractContacts(event.description),
     [event.description]
   )
+  const descriptionText = useMemo(() => {
+    if (lang === 'it') return originalDescriptionText
+    const translated = localizedDescription(event, lang)
+    return extractContacts(translated).text || translateEventText(originalDescriptionText, lang)
+  }, [event, lang, originalDescriptionText])
   const contacts: EventContact[] = useMemo(() => {
     const merged = [...describedContacts]
     for (const link of media?.links ?? []) {
@@ -151,7 +162,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
   /* Il luogo si legge come un indirizzo sul biglietto: prima il posto,
      poi via e paese. La virgola separa quasi sempre le due cose nei dati;
      senza virgola resta il solo nome della località, senza inventare vie. */
-  const locationParts = (event.location ?? '').split(',').map((part) => part.trim()).filter(Boolean)
+  const locationParts = (displayLocation ?? '').split(',').map((part) => part.trim()).filter(Boolean)
   const venueName = locationParts[0] ?? ''
   const venueAddress = locationParts.slice(1).join(', ')
   const mapsSearchUrl = event.location
@@ -165,18 +176,18 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
      statica /evento/<slug>--<id>/ porta gli stessi meta ai crawler. */
   useEffect(() => {
     const prevTitle = document.title
-    const desc = `${event.title} — ${formatDateRange(event)}${event.location ? ` · ${event.location}` : ''}. ${(event.description || '').replace(/\s+/g, ' ').slice(0, 180)}`
-    document.title = `${event.title} | YammIT!`
+    const desc = `${displayTitle} — ${formatDateRange(event)}${displayLocation ? ` · ${displayLocation}` : ''}. ${(descriptionText || '').replace(/\s+/g, ' ').slice(0, 180)}`
+    document.title = `${displayTitle} | YammIT!`
     const touched: [HTMLMetaElement, string | null][] = []
     const setMeta = (sel: string, val: string) => {
       const el = document.querySelector<HTMLMetaElement>(sel)
       if (el) { touched.push([el, el.getAttribute('content')]); el.setAttribute('content', val) }
     }
     setMeta('meta[name="description"]', desc)
-    setMeta('meta[property="og:title"]', event.title)
+    setMeta('meta[property="og:title"]', displayTitle)
     setMeta('meta[property="og:description"]', desc)
     setMeta('meta[property="og:url"]', eventCanonicalUrl(event))
-    setMeta('meta[name="twitter:title"]', event.title)
+    setMeta('meta[name="twitter:title"]', displayTitle)
     setMeta('meta[name="twitter:description"]', desc)
     const canon = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
     const prevCanon = canon?.getAttribute('href') ?? null
@@ -186,7 +197,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
       for (const [el, v] of touched) { if (v === null) el.removeAttribute('content'); else el.setAttribute('content', v) }
       if (canon && prevCanon) canon.setAttribute('href', prevCanon)
     }
-  }, [event])
+  }, [event, displayTitle, displayLocation, descriptionText])
 
   useEffect(() => {
     let aborted = false
@@ -306,7 +317,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
      WhatsApp, dove finiscono davvero le sagre; altrove si copia e basta. */
   async function share() {
     const url = eventCanonicalUrl(event)
-    const data = { title: `${event.title} | YammIT!`, text: `${event.title} — ${formatDateRange(event)} · via YammIT!`, url }
+    const data = { title: `${displayTitle} | YammIT!`, text: `${displayTitle} — ${formatDateRange(event)} · via YammIT!`, url }
     try {
       if (navigator.share) {
         await navigator.share(data)
@@ -367,7 +378,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
           tabIndex={-1}
           role="dialog"
           aria-modal="true"
-          aria-label={event.title}
+          aria-label={displayTitle}
           /* `dvh` e non `vh`: con la barra degli indirizzi che va e viene,
              `vh` misura uno schermo che non c'è e il fondo resta tagliato.
              `overscroll-contain` tiene lo scorrimento dentro la scheda invece
@@ -413,7 +424,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                 {/* La locandina intera, come sul muro: niente sfocature, niente tagli. */}
                 <img referrerPolicy="no-referrer"
                   src={current}
-                  alt={`Locandina di ${event.title}`}
+                  alt={`Locandina di ${displayTitle}`}
                   className="mx-auto block max-h-[50dvh] w-auto max-w-full object-contain p-2 sm:max-h-[56dvh] sm:p-3 lg:max-h-[58dvh]"
                 />
               </button>
@@ -484,7 +495,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                   cancelled ? 'line-through decoration-vermiglio decoration-2' : ''
                 }`}
               >
-                <span data-no-translate>{event.title}</span>
+                <span data-no-translate>{displayTitle}</span>
               </h2>
               <p className="hand mt-1 text-[1.3rem] leading-tight sm:mt-1.5 sm:text-[1.45rem] text-ottanio">{formatDateRange(event)}</p>
               <AiAutoBadge autoAi={event.autoAi} detailed />
@@ -499,12 +510,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                       {cancelled ? 'Annullato' : 'Rinviato'}
                     </span>
                   )}
-                  {ongoing && (
-                    <span className="stamp-label bg-vermiglio text-white">
-                      <span className="h-1.5 w-1.5 rounded-full bg-paper-hi" aria-hidden />
-                      In corso
-                    </span>
-                  )}
+                  {ongoing && <OngoingBadge event={event} />}
                   {multiDay && (
                     <span className="stamp-label text-ink-soft">
                       <CalendarRange size={11} />
@@ -517,7 +523,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
 
             {event.location && (
               <section
-                aria-label={`Luogo dell'evento: ${event.location}`}
+                aria-label={`Luogo dell'evento: ${displayLocation}`}
                 className="border-2 border-ink bg-paper-hi p-3.5 shadow-[4px_4px_0_#173f3a] sm:p-4"
               >
                 <div className="flex flex-col gap-3.5 md:flex-row md:items-center md:justify-between md:gap-5">
@@ -543,7 +549,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                       href={mapsDirectionsUrl}
                       target="_blank"
                       rel="noreferrer"
-                      aria-label={`Indicazioni stradali per ${event.location}`}
+                      aria-label={`Indicazioni stradali per ${displayLocation}`}
                       className="flex min-h-12 items-center justify-center gap-1.5 bg-vermiglio px-3 py-2.5 text-center text-[0.9rem] leading-tight font-extrabold text-white transition-colors hover:bg-ink focus-visible:ring-4 focus-visible:ring-limone focus-visible:outline-none"
                     >
                       <Navigation size={16} aria-hidden />
@@ -553,7 +559,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                       href={mapsSearchUrl}
                       target="_blank"
                       rel="noreferrer"
-                      aria-label={`Apri ${event.location} in Google Maps`}
+                      aria-label={`Apri ${displayLocation} in Google Maps`}
                       className="flex min-h-12 items-center justify-center gap-1.5 border-2 border-ink bg-paper px-3 py-2.5 text-center text-[0.9rem] leading-tight font-extrabold text-ink transition-colors hover:bg-ink hover:text-paper-hi focus-visible:ring-4 focus-visible:ring-limone focus-visible:outline-none"
                     >
                       <ExternalLink size={16} aria-hidden />
@@ -595,6 +601,23 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
               </p>
             )}
 
+            {lang !== 'it' && posterText && (
+              <section className="border-2 border-ink/70 bg-paper-hi p-3.5 sm:p-4" aria-label="Testo della locandina">
+                <p className="eyebrow">Testo della locandina</p>
+                <p className="mt-1 text-[0.82rem] font-semibold text-ink/70">
+                  La locandina ufficiale resta nella sua lingua: qui trovi le informazioni essenziali tradotte.
+                </p>
+                <p data-no-translate className="mt-2 whitespace-pre-line text-[0.92rem] leading-6 text-ink">
+                  {posterText}
+                </p>
+                {displayTitle !== event.title && (
+                  <p className="mt-2 text-[0.82rem] font-semibold text-ink/70">
+                    Titolo originale: <span data-no-translate>{event.title}</span>
+                  </p>
+                )}
+              </section>
+            )}
+
             {/* Profili e contatti dell'evento: il profilo social da seguire,
                 il post da cui viene la locandina, il sito e il telefono per
                 prenotare. Stanno subito dopo la descrizione perché è lì che
@@ -602,7 +625,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
             {(contacts.length > 0 || sourceText) && (
               <div>
                 <p className="eyebrow">Fonte e contatti</p>
-                {sourceText && <p className="mt-2 text-[0.85rem] font-semibold text-ink/75">Fonte: <span data-no-translate>{sourceText}</span></p>}
+                {sourceText && <p className="mt-2 text-[0.85rem] font-semibold text-ink/75">Fonte: <span data-no-translate>{translateEventText(sourceText, lang)}</span></p>}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {contacts.map((contact) => {
                     const Icon = CONTACT_ICON[contact.kind]
@@ -672,7 +695,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                             oggi ? 'font-semibold text-ink' : 'text-ink-soft'
                           }`}
                         >
-                          {row.text}
+                          {translateEventText(row.text, lang)}
                         </span>
                       </li>
                     )
@@ -689,7 +712,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                   <Megaphone size={11} />
                   Dall'organizzatore
                 </p>
-                <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-line text-ink">{media.note}</p>
+                <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-line text-ink">{translateEventText(media.note, lang)}</p>
               </div>
             )}
 
@@ -699,7 +722,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                 dividono una riga sola, così la scheda non diventa una scala. */}
             <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
               <a
-                href={googleCalendarAddUrl(event)}
+                href={googleCalendarAddUrl({ ...event, title: displayTitle, description: descriptionText, location: displayLocation })}
                 target="_blank"
                 rel="noreferrer"
                 className="stamp-btn flex items-center justify-center gap-2 border-vermiglio bg-vermiglio px-5 py-3 text-[0.9rem] font-bold text-white sm:justify-start sm:py-2.5"
@@ -714,7 +737,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                     clicca: il file lo aprono tutti, senza account. */}
                 <button
                   type="button"
-                  onClick={() => downloadIcs([event], event.title, icsFileName(event.title))}
+                  onClick={() => downloadIcs([{ ...event, title: displayTitle, description: descriptionText, location: displayLocation }], displayTitle, icsFileName(displayTitle))}
                   className="stamp-btn flex items-center justify-center gap-2 bg-paper-hi px-5 py-3 text-[0.9rem] font-bold text-ink sm:justify-start sm:py-2.5"
                 >
                   <CalendarArrowDown size={15} />
@@ -734,7 +757,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                   type="button"
                   onClick={() => {
                     if (reminder) { androidApp.cancelReminder(event.id); setReminder(false) }
-                    else { androidApp.scheduleReminder(event.id, event.title, event.location, start.getTime(), window.location.href); setReminder(true) }
+                    else { androidApp.scheduleReminder(event.id, displayTitle, displayLocation, start.getTime(), window.location.href); setReminder(true) }
                   }}
                   className="stamp-btn flex items-center justify-center gap-2 border-vermiglio bg-paper-hi px-5 py-3 text-[0.9rem] font-bold text-vermiglio sm:justify-start sm:py-2.5"
                 >
@@ -846,11 +869,11 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                 sull'immagine era bloccato e restava solo la X piccola. */}
             <img referrerPolicy="no-referrer"
               src={current}
-              alt={`Locandina di ${event.title}`}
+              alt={`Locandina di ${displayTitle}`}
               className="min-h-0 max-h-[calc(100dvh-11rem)] w-auto max-w-full cursor-zoom-out border-4 border-paper-hi object-contain shadow-2xl sm:max-h-[calc(100vh-11rem)]"
             />
             <figcaption className="text-center text-[0.85rem] font-semibold text-paper-hi/85">
-              {event.title}
+              {displayTitle}
               {images.length > 1 && ` · ${index + 1} di ${images.length}`}
               <span className="block text-paper-hi/60">Tocca la locandina o Chiudi per uscire</span>
             </figcaption>

@@ -34,6 +34,7 @@ import { inTimeRange, sortEvents } from '../lib/filters'
 import { collectPlaces, inPlace } from '../lib/places'
 import { isOver, occursOn } from '../lib/dates'
 import type { CalendarEvent } from '../lib/googleCalendar'
+import { localizedDescription, localizedLocation, localizedTitle } from '../lib/eventI18n'
 
 /* Leaflet e il suo foglio di stile pesano più di tutto il resto del cartellone:
    chi resta su griglia ed elenco non se li scarica affatto. */
@@ -66,7 +67,7 @@ export function Home() {
       ) {
         return false
       }
-      if (q && !`${event.title} ${event.location} ${event.description}`.toLowerCase().includes(q)) {
+      if (q && !`${event.title} ${event.location} ${event.description} ${Object.values(event.i18n || {}).map((t) => `${t.title} ${t.location} ${t.description}`).join(' ')}`.toLowerCase().includes(q)) {
         return false
       }
       if (ai && !event.autoAi) return false
@@ -380,7 +381,12 @@ export function Home() {
             <button
               onClick={() =>
                 downloadIcs(
-                  filtered,
+                  filtered.map((e) => ({
+                    ...e,
+                    title: localizedTitle(e),
+                    description: localizedDescription(e),
+                    location: localizedLocation(e),
+                  })),
                   place ? `Sagre a ${place}` : SITE_TITLE,
                   icsFileName(place ? `sagre-${place}` : 'cartellone-sagre')
                 )
@@ -458,6 +464,11 @@ export function Home() {
           </a>{' '}
           <Link to="/cosa-e" className="text-ink-faint transition-colors hover:text-vermiglio">
             · come si installa
+          </Link>
+        </p>
+        <p className="no-print mt-3 text-[0.85rem] font-bold">
+          <Link to="/aggiornamenti" className="text-ink-soft transition-colors hover:text-vermiglio">
+            Ultimi aggiornamenti
           </Link>
         </p>
         <SocialLinks className="mt-3" />

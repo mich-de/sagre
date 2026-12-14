@@ -3,6 +3,7 @@ import { currentLocale } from './i18n'
 import { addDays, eventStart, eventTimeLabel, isOngoing, isOver, occursOn, startOfDay, weekendWindow } from './dates'
 import { dayPartOf, DAY_PARTS, type DayPartId } from './dayparts'
 import { categorize } from './categorize'
+import { localizedLocation, localizedTitle } from './eventI18n'
 
 /* ---------------------------------------------------------------------------
  * Il Banditore: risponde dal calendario vero, non inventa.
@@ -85,19 +86,19 @@ function describe(label: string, found: CalendarEvent[], day: Date, now: Date): 
   if (live) text += ` ${plural(live, 'è già in corso', 'sono già in corso')} adesso.`
   if (next) {
     const time = eventStart(next).toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' })
-    text += ` Il prossimo a partire è alle ${time}: ${next.title}.`
+    text += ` Il prossimo a partire è alle ${time}: ${localizedTitle(next)}.`
   }
   text += placesLine(found)
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 const CATEGORY_WORDS: Array<{ words: string[]; key: string; label: string }> = [
-  { words: ['tombolat', 'tombola'], key: 'tombolata', label: 'tombolate scostumate' },
-  { words: ['presep'], key: 'presepe-vivente', label: 'presepi viventi' },
-  { words: ['concert', 'gospel', 'jazz', 'coro'], key: 'concerti', label: 'concerti' },
+  { words: ['tombolat', 'tombola', 'bingo'], key: 'tombolata', label: 'tombolate scostumate' },
+  { words: ['presep', 'nativity', 'belen', 'presepio'], key: 'presepe-vivente', label: 'presepi viventi' },
+  { words: ['concert', 'gospel', 'jazz', 'coro', 'concierto', 'concerto'], key: 'concerti', label: 'concerti' },
   { words: ['brunch', 'colazione'], key: 'brunch-natalizi', label: 'brunch natalizi' },
-  { words: ['cenon', 'veglion', 'san silvestro'], key: 'cenoni-capodanno', label: 'cenoni di Capodanno' },
-  { words: ['sagra', 'sagre', 'zeppol', 'mangiare', 'cibo', 'culinar', 'degustaz'], key: 'sagra', label: 'sagre ed eventi culinari' },
+  { words: ['cenon', 'veglion', 'san silvestro', 'new year', 'nochevieja', 'passagem de ano'], key: 'cenoni-capodanno', label: 'cenoni di Capodanno' },
+  { words: ['sagra', 'sagre', 'zeppol', 'mangiare', 'cibo', 'culinar', 'degustaz', 'food festival', 'gastronom'], key: 'sagra', label: 'sagre ed eventi culinari' },
   { words: ['mercat', 'mercatin'], key: 'mercato', label: 'mercatini' },
   { words: ['musica', 'dj'], key: 'musica', label: 'musica' },
   { words: ['teatro', 'spettacol'], key: 'spettacolo', label: 'spettacoli' },
@@ -163,7 +164,7 @@ export function answerQuery(all: CalendarEvent[], rawQuery: string, now = new Da
   }
 
   /* --- gratis --- */
-  if (/gratis|gratuito|gratuita|ingresso libero/.test(q)) {
+  if (/gratis|gratuito|gratuita|ingresso libero|free|gratuita|entrada gratuita/.test(q)) {
     found = found.filter((e) => /ingresso (libero|gratuito)|gratis|gratuit/i.test(`${e.title} ${e.description}`))
     label = `eventi gratuiti ${label}`
   }
@@ -230,7 +231,7 @@ export function todayShareText(all: CalendarEvent[], now = new Date()): string {
     const time = e.allDay || startOfDay(eventStart(e)).getTime() < startOfDay(now).getTime()
       ? 'tutto il giorno'
       : eventTimeLabel(e)
-    return `• ${time} — ${e.title}${e.location ? ` (${e.location})` : ''}`
+    return `• ${time} — ${localizedTitle(e)}${e.location ? ` (${localizedLocation(e)})` : ''}`
   })
   return [`Cosa c'è oggi in penisola sorrentina e dintorni — ${date}`, ...lines, '', 'Cartellone completo: https://yammit.app/'].join('\n')
 }

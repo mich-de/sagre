@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { currentLocale } from '../lib/i18n'
+import { localizedLocation, localizedTitle } from '../lib/eventI18n'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Check, ChevronDown, ChevronUp, Megaphone, Send, Share2, X } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
@@ -145,7 +146,7 @@ export function OggiBot() {
           aria-haspopup="dialog"
           aria-expanded={false}
           aria-label={`Apri il Banditore: cosa c’è oggi${count != null ? `, ${count} appuntamenti` : ''}`}
-          className="stamp-btn fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 z-40 flex h-12 w-12 items-center justify-center rounded-2xl bg-vermiglio text-white sm:w-auto sm:gap-2 sm:px-3.5"
+          className="stamp-btn fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-3 md:bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex h-12 w-12 items-center justify-center rounded-2xl bg-vermiglio text-white sm:w-auto sm:gap-2 sm:px-3.5"
         >
           <Megaphone size={20} aria-hidden />
           <span className="hidden text-[0.88rem] font-extrabold sm:inline">Oggi</span>
@@ -165,7 +166,7 @@ export function OggiBot() {
           role="dialog"
           aria-modal="false"
           aria-label="Il Banditore: cosa c’è oggi"
-          className="fixed right-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-2 z-50 flex max-h-[min(68dvh,36rem)] flex-col overflow-hidden rounded-xl border-2 border-maiolica/50 bg-paper-hi shadow-[0_20px_44px_-18px_rgba(38,25,15,0.55)] sm:right-auto sm:left-4 sm:w-[24rem]"
+          className="fixed right-2 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-2 md:bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 flex max-h-[min(68dvh,36rem)] flex-col overflow-hidden rounded-xl border-2 border-maiolica/50 bg-paper-hi shadow-[0_20px_44px_-18px_rgba(38,25,15,0.55)] sm:right-auto sm:left-4 sm:w-[24rem]"
         >
           <header className="flex shrink-0 items-center gap-2.5 bg-maiolica-deep px-3 py-2 text-white">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-vermiglio" aria-hidden>
@@ -366,9 +367,9 @@ function BotEventRow({ event, day }: { event: CalendarEvent; day: Date }) {
           {time}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-[0.9rem] leading-tight font-bold text-ink">{event.title}</span>
+          <span className="line-clamp-2 text-[0.9rem] leading-tight font-bold text-ink">{localizedTitle(event)}</span>
           <span className="block truncate text-[0.76rem] text-ink-soft">
-            {datePrefix}{event.location || cat.label}
+            {datePrefix}{localizedLocation(event) || cat.label}
           </span>
         </span>
       </a>
