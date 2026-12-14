@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   X,
   MapPin,
+  Navigation,
   CalendarPlus,
   ExternalLink,
   Expand,
@@ -145,6 +146,18 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
     return merged
   }, [describedContacts, media?.links])
   const current = images[index] ?? null
+  /* Il luogo si legge come un indirizzo sul biglietto: prima il posto,
+     poi via e paese. La virgola separa quasi sempre le due cose nei dati;
+     senza virgola resta il solo nome della località, senza inventare vie. */
+  const locationParts = (event.location ?? '').split(',').map((part) => part.trim()).filter(Boolean)
+  const venueName = locationParts[0] ?? ''
+  const venueAddress = locationParts.slice(1).join(', ')
+  const mapsSearchUrl = event.location
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`
+    : ''
+  const mapsDirectionsUrl = event.location
+    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(event.location)}`
+    : ''
 
   /* Titolo/meta della scheda aperta (anteprima e cronologia); la pagina
      statica /evento/<slug>--<id>/ porta gli stessi meta ai crawler. */
@@ -287,8 +300,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
     }
   }
 
-  /* L'indirizzo porta già l'evento aperto (`?e=`), quindi si condivide quello
-     che si ha sotto gli occhi. Sul telefono si apre il foglio di sistema —
+  /* Si condivide l'URL canonico /evento/<slug>/, con anteprima locandina. Sul telefono si apre il foglio di sistema —
      WhatsApp, dove finiscono davvero le sagre; altrove si copia e basta. */
   async function share() {
     const url = eventCanonicalUrl(event)
@@ -344,7 +356,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-ink/55 p-0 pt-14 backdrop-blur-sm sm:items-center sm:p-4"
+        className="fixed inset-0 z-50 flex items-end justify-center bg-ink/55 p-0 pt-14 backdrop-blur-sm sm:items-center sm:p-5 lg:p-8"
         onClick={onClose}
         aria-label="Tocca fuori dalla scheda per chiuderla"
       >
@@ -358,7 +370,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
              `vh` misura uno schermo che non c'è e il fondo resta tagliato.
              `overscroll-contain` tiene lo scorrimento dentro la scheda invece
              di trascinarsi dietro la pagina. */
-          className="ink-box relative max-h-[calc(100dvh-3.5rem)] w-full max-w-xl animate-sheet-up overflow-y-auto overscroll-contain rounded-b-none outline-none sm:max-h-[94vh] sm:animate-stamp-in"
+          className="ink-box relative max-h-[calc(100dvh-3.5rem)] w-full max-w-xl animate-sheet-up overflow-y-auto overscroll-contain rounded-b-none outline-none sm:max-h-[94dvh] sm:max-w-2xl sm:animate-stamp-in lg:max-w-3xl"
           onClick={(e) => e.stopPropagation()}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
@@ -400,7 +412,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                 <img referrerPolicy="no-referrer"
                   src={current}
                   alt={`Locandina di ${event.title}`}
-                  className="mx-auto block max-h-[62dvh] w-auto max-w-full object-contain p-2 sm:max-h-[68vh] sm:p-3"
+                  className="mx-auto block max-h-[50dvh] w-auto max-w-full object-contain p-2 sm:max-h-[56dvh] sm:p-3 lg:max-h-[58dvh]"
                 />
               </button>
             ) : (
@@ -463,16 +475,16 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
           )}
 
           {/* --------------------------------------------------- biglietto -- */}
-          <div className="space-y-4 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6 sm:pb-6">
+          <div className="space-y-4 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:space-y-5 sm:p-7 sm:pb-7 lg:p-8 lg:pb-8">
             <div>
               <h2
-                className={`font-display text-[1.7rem] leading-[1.08] [overflow-wrap:anywhere] font-black text-ink sm:text-4xl ${
+                className={`font-display text-[1.5rem] leading-[1.08] [overflow-wrap:anywhere] font-black text-ink sm:text-4xl ${
                   cancelled ? 'line-through decoration-vermiglio decoration-2' : ''
                 }`}
               >
                 {event.title}
               </h2>
-              <p className="hand mt-1.5 text-[1.45rem] leading-tight text-ottanio">{formatDateRange(event)}</p>
+              <p className="hand mt-1 text-[1.3rem] leading-tight sm:mt-1.5 sm:text-[1.45rem] text-ottanio">{formatDateRange(event)}</p>
 
               {(multiDay || ongoing || status !== 'confermato') && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -501,15 +513,52 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
             </div>
 
             {event.location && (
-              <a
-                href={`https://maps.google.com/?q=${encodeURIComponent(event.location)}`}
-                target="_blank"
-                rel="noreferrer"
-                className="tap flex items-start gap-2 py-1.5 text-sm font-medium text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:text-vermiglio hover:decoration-vermiglio"
+              <section
+                aria-label={`Luogo dell'evento: ${event.location}`}
+                className="border-2 border-ink bg-paper-hi p-3.5 shadow-[4px_4px_0_#173f3a] sm:p-4"
               >
-                <MapPin size={15} className="mt-0.5 shrink-0" />
-                <span>{event.location}</span>
-              </a>
+                <div className="flex flex-col gap-3.5 md:flex-row md:items-center md:justify-between md:gap-5">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-vermiglio text-white" aria-hidden>
+                      <MapPin size={21} strokeWidth={2.4} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[0.72rem] font-extrabold tracking-[0.14em] text-ottanio uppercase">Dove si va</p>
+                      <p className="mt-0.5 font-display text-[1.18rem] leading-tight font-black [overflow-wrap:anywhere] text-ink sm:text-[1.35rem]">
+                        {venueName}
+                      </p>
+                      {venueAddress && (
+                        <p className="mt-1 text-[0.92rem] leading-snug font-semibold [overflow-wrap:anywhere] text-ink-soft">
+                          {venueAddress}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid shrink-0 grid-cols-2 gap-2 md:flex md:flex-col lg:flex-row">
+                    <a
+                      href={mapsDirectionsUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Indicazioni stradali per ${event.location}`}
+                      className="flex min-h-12 items-center justify-center gap-1.5 bg-vermiglio px-3 py-2.5 text-center text-[0.9rem] leading-tight font-extrabold text-white transition-colors hover:bg-ink focus-visible:ring-4 focus-visible:ring-limone focus-visible:outline-none"
+                    >
+                      <Navigation size={16} aria-hidden />
+                      Indicazioni
+                    </a>
+                    <a
+                      href={mapsSearchUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Apri ${event.location} in Google Maps`}
+                      className="flex min-h-12 items-center justify-center gap-1.5 border-2 border-ink bg-paper px-3 py-2.5 text-center text-[0.9rem] leading-tight font-extrabold text-ink transition-colors hover:bg-ink hover:text-paper-hi focus-visible:ring-4 focus-visible:ring-limone focus-visible:outline-none"
+                    >
+                      <ExternalLink size={16} aria-hidden />
+                      Apri la mappa
+                    </a>
+                  </div>
+                </div>
+              </section>
             )}
 
             {/* Il tempo sta sotto il luogo perché è lì che si decide se
@@ -524,7 +573,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
             </div>
 
             {descriptionText && (
-              <p className="text-sm leading-relaxed whitespace-pre-line text-ink-soft">
+              <p className="max-w-[72ch] text-[0.95rem] leading-7 whitespace-pre-line text-ink-soft">
                 {descriptionText.split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
                   /^https?:\/\//.test(part) ? (
                     <a
