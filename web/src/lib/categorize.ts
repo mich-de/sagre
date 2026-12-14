@@ -10,6 +10,7 @@ export const CATEGORIES: EventCategory[] = [
   { key: 'tombolata', label: 'Tombolata scostumata', color: '#7A1F5C' },
   { key: 'presepe-vivente', label: 'Presepe vivente', color: '#6B4423' },
   { key: 'concerti', label: 'Concerti', color: '#3E3A8C' },
+  { key: 'brunch-natalizi', label: 'Brunch natalizi', color: '#8A5A12' },
   { key: 'sagra', label: 'Sagre ed eventi culinari', color: '#B83A1E' },
   { key: 'musica', label: 'Musica', color: '#6D2E46' },
   { key: 'mercato', label: 'Mercato', color: '#A96A08' },
@@ -40,14 +41,17 @@ const RULES: Array<{ match: RegExp; key: string; titleOnly?: boolean }> = [
     key: 'concerti',
     titleOnly: true,
   },
+  /* Brunch del periodo natalizio: sezione loro chiesta da Michele,
+     prima delle sagre culinarie generiche. Solo titolo. */
+  { match: /\bbrunch\b/i, key: 'brunch-natalizi', titleOnly: true },
   /* Sagre ed eventi culinari (filtro chiesto da Michele): nel titolo
-     zeppolate, sapori, street food, brunch, cenoni, feste di prodotti.
+     zeppolate, sapori, street food, cenoni, feste di prodotti.
      Es. la zeppolata solidale dell'Excelsior Vittoria sta qui, non in
      Natale. Solo titolo, così una festa patronale che in descrizione
      cita le zeppole resta nella sua sezione. */
   {
     match:
-      /sagra|zeppolata|street[ -]?food|degustazion|sapori|\bgusto\b|gastronom|culinar|brunch|cenone|pranzo di natale|pizza a vico|festa (?:del|della|dell['’])\s*(?:olio|torrone|castagna|pesce|vino|birra|formaggio|provolone|limone|arancia|fico|noce|castagne|funghi|tartufo|salsiccia|porchetta|pane|pizza)/i,
+      /sagra|zeppolata|street[ -]?food|degustazion|sapori|\bgusto\b|gastronom|culinar|cenone|pranzo di natale|pizza a vico|festa (?:del|della|dell['’])\s*(?:olio|torrone|castagna|pesce|vino|birra|formaggio|provolone|limone|arancia|fico|noce|castagne|funghi|tartufo|salsiccia|porchetta|pane|pizza)/i,
     key: 'sagra',
     titleOnly: true,
   },

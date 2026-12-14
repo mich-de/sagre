@@ -36,7 +36,9 @@ export function Locandine() {
       ? 'tombolata'
       : rawCategory === 'sagre' || rawCategory === 'culinari'
         ? 'sagra'
-        : null)
+        : rawCategory === 'brunch'
+          ? 'brunch-natalizi'
+          : null)
   const setCategory = (key: string | null) => {
     const next = new URLSearchParams(params)
     if (key) next.set('categoria', key)
