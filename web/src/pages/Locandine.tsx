@@ -234,7 +234,7 @@ function Wall({
           return (
             <Link
               key={event.id}
-              to={`/?e=${eventSlug(event)}&vista=list`}
+              to={`/evento/${eventSlug(event)}?vista=list`}
               className="group block min-w-0"
             >
               <span className={`poster-pin block ${muted ? 'opacity-80' : ''}`}>

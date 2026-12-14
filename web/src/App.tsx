@@ -21,6 +21,7 @@ function App() {
         <Suspense fallback={<p className="px-4 py-16 text-center font-display text-xl font-bold">Un attimo…</p>}>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/evento/:slug" element={<Home />} />
           <Route path="/paesi" element={<Paesi />} />
           <Route path="/locandine" element={<Locandine />} />
           <Route path="/meteo" element={<Meteo />} />

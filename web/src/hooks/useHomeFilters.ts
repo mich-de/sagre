@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { CalendarViewMode, SortKey, TimeRange } from '../lib/filters'
 import { eventIdFromParam, eventSlug } from '../lib/eventUrl'
 import type { CalendarEvent } from '../lib/googleCalendar'
@@ -63,6 +63,7 @@ export interface UseHomeFiltersResult {
 export function useHomeFilters(): UseHomeFiltersResult {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
+  const { slug: routeSlug } = useParams()
 
   const filters = useMemo<HomeFilters>(
     () => ({
@@ -136,8 +137,19 @@ export function useHomeFilters(): UseHomeFiltersResult {
      aggiungerne un'altra, altrimenti per uscire dal sito servirebbero tanti
      "indietro" quante schede si sono aperte. Chi arriva da un link condiviso
      non ha nessuna tappa da annullare: lì si toglie e basta. */
-  const eventId = eventIdFromParam(params.get('e') ?? '')
+  const legacyEvent = params.get('e') ?? ''
+  const eventId = eventIdFromParam(routeSlug ?? legacyEvent)
   const pushed = useRef(false)
+
+  /* Vecchi link #/?e=...: redirect immediato alla forma /evento/<slug>,
+     conservando gli altri filtri. Da ora e= non si genera più. */
+  useEffect(() => {
+    if (!legacyEvent || routeSlug) return
+    const next = new URLSearchParams(params)
+    next.delete('e')
+    const qs = next.toString()
+    navigate(`/evento/${legacyEvent}${qs ? `?${qs}` : ''}`, { replace: true })
+  }, [legacyEvent, routeSlug, params, navigate])
 
   useEffect(() => {
     if (!eventId) pushed.current = false
@@ -146,12 +158,13 @@ export function useHomeFilters(): UseHomeFiltersResult {
   const openEvent = useCallback<UseHomeFiltersResult['openEvent']>(
     (event, options) => {
       const next = new URLSearchParams(params)
-      next.set('e', eventSlug(event))
+      next.delete('e')
+      const qs = next.toString()
       const replace = options?.replace ?? false
-      setParams(next, { replace })
+      navigate(`/evento/${eventSlug(event)}${qs ? `?${qs}` : ''}`, { replace })
       if (!replace) pushed.current = true
     },
-    [params, setParams]
+    [params, navigate]
   )
 
   const closeEvent = useCallback(() => {
@@ -162,8 +175,9 @@ export function useHomeFilters(): UseHomeFiltersResult {
     }
     const next = new URLSearchParams(params)
     next.delete('e')
-    setParams(next, { replace: true })
-  }, [navigate, params, setParams])
+    const qs = next.toString()
+    navigate(`/${qs ? `?${qs}` : ''}`, { replace: true })
+  }, [navigate, params])
 
   const filtering =
     filters.query.trim().length > 0 ||

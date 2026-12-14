@@ -123,8 +123,7 @@ try {
 // --- Pagine SEO evento: /evento/<slug>--<id>/ statiche con meta OG/JSON-LD,
 // generate dai CSV a ogni build. I crawler (Google, WhatsApp, Facebook) non
 // leggono il frammento #/?e=...: qui trovano titolo, descrizione, locandina;
-// il visitatore viene portato alla scheda nel cartellone. Vecchi link ?e=id
-// restano validi (il router accetta slug--id e solo-id).
+// il visitatore viene portato alla scheda nel cartellone. Vecchi link ?e= vengono rediretti dal router a /evento/<slug>.
 function slugOf(e) {
   const words = `${e.title} ${e.location || ''}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
@@ -162,7 +161,7 @@ for (const e of events) {
   const slug = slugOf(e), url = eventUrl(e), img = posterAbs(e), og = ogImage(e)
   const when = fmtDate(e)
   const desc = plain(`${e.title}: ${when}${e.location ? `, ${e.location}` : ''}. ${plain(e.description).slice(0, 220)}`).slice(0, 300)
-  const target = `/#/?e=${slug}`
+  const target = `/#/evento/${slug}`
   const ld = { '@context': 'https://schema.org', '@type': 'Event', name: e.title, startDate: e.start, endDate: e.end || e.start,
     eventStatus: 'https://schema.org/EventScheduled', url, image: [img], description: desc,
     ...(e.location ? { location: { '@type': 'Place', name: e.location, address: e.location } } : {}) }
