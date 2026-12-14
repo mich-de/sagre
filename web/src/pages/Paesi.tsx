@@ -4,7 +4,7 @@ import { ArrowRight, MapPin, Search, X } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { groupByPlace } from '../lib/places'
 import { eventEndExclusive, eventStart } from '../lib/dates'
-import { normalizePlace, placeSegments } from '../lib/places'
+import { normalizePlace } from '../lib/places'
 
 /** Voci che non sono paesi: il campo luogo a volte finisce col nome del
  *  posto o dell'ente («Hotel Cesare Augusto», «Parrocchia…», «Villa
@@ -13,6 +13,70 @@ import { normalizePlace, placeSegments } from '../lib/places'
  *  il cartellone può allargarsi a paesi nuovi senza doverli registrare. */
 const NOT_A_TOWN =
   /\b(hotel|albergo|ristorante|pizzeria|bar|cafe|caffe|parrocchia|chiesa|santuario|oratorio|teatro|museo|villa|palazzo|castello|centro|comune|pro loco|associazione|fondazione|campetto|piazza|piazzale|largo|via|corso|lungomare|porto|spiaggia|parco|giardino|chiostro|convento|scuola|liceo|istituto|azienda|agriturismo|cantina|stabilimento|terme|stadio|campo|anfiteatro|auditorium|biblioteca|mercato|fiera)\b/
+
+/** Solo vere frazioni/località abitate. Mai dedurle dai segmenti liberi
+ * dell'indirizzo: Zazà, Antico Frantoio, Ibisco, una cattedrale o una sala
+ * teatrale sono location/locali, non frazioni. */
+const FRAZIONI: Array<[string, string[]]> = [
+  ['Casarlano', ['casarlano']],
+  ['Priora', ['priora']],
+  ['Capo di Sorrento', ['capo di sorrento']],
+  ['Colli di Fontanelle', ['colli di fontanelle']],
+  ['Mortora', ['mortora']],
+  ['Marina di Cassano', ['marina di cassano']],
+  ['Alberi', ['alberi']],
+  ['Seiano', ['seiano']],
+  ['Massaquano', ['massaquano']],
+  ['Moiano', ['moiano']],
+  ['Arola', ['arola']],
+  ['Bonea', ['bonea']],
+  ['Fornacelle', ['fornacelle']],
+  ['Preazzano', ['preazzano']],
+  ['Ticciano', ['ticciano']],
+  ['Santa Maria del Castello', ['santa maria del castello']],
+  ['San Salvatore', ['san salvatore', 's. salvatore']],
+  ['Monte Faito', ['monte faito']],
+  ['Pacognano', ['pacognano']],
+  ['Montechiaro', ['montechiaro']],
+  ['Patierno', ['patierno']],
+  ['Sant’Agata sui Due Golfi', ['sant’agata sui due golfi', "sant'agata sui due golfi", 's.agata sui due golfi', 's agata sui due golfi']],
+  ['Monticchio', ['monticchio']],
+  ['Schiazzano', ['schiazzano']],
+  ['Torca', ['torca']],
+  ['Marina della Lobra', ['marina della lobra']],
+  ['Marina del Cantone', ['marina del cantone']],
+  ['Nerano', ['nerano']],
+  ['Termini', ['termini']],
+  ['Acquara', ['acquara']],
+  ['Marciano', ['marciano']],
+  ['Montepertuso', ['montepertuso']],
+  ['Nocelle', ['nocelle']],
+  ['Bomerano', ['bomerano']],
+  ['Campora', ['campora']],
+  ['Pianillo', ['pianillo']],
+  ['San Lazzaro', ['san lazzaro']],
+  ['Santa Maria la Manna', ['santa maria la manna']],
+  ['Tralia', ['tralia']],
+  ['Caprile', ['caprile']],
+  ['Aurano', ['aurano']],
+  ['Vettica Maggiore', ['vettica maggiore']],
+  ['Marina di Praia', ['marina di praia']],
+  ['Tovere', ['tovere']],
+  ['Pogerola', ['pogerola']],
+  ['Pastena', ['pastena']],
+  ['Vettica Minore', ['vettica minore']],
+  ['Gete', ['gete']],
+  ['Torello', ['torello']],
+  ['Erchie', ['erchie']],
+]
+
+function frazioneOf(location: string): string | null {
+  const text = ` ${normalizePlace(location).replace(/[’]/g, "'")} `
+  for (const [name, aliases] of FRAZIONI) {
+    if (aliases.some((a) => text.includes(` ${normalizePlace(a).replace(/[’]/g, "'")} `) || text.includes(` ${normalizePlace(a).replace(/[’]/g, "'")},`))) return name
+  }
+  return null
+}
 
 /** I paesi del cartellone, uno per riga: quante feste arrivano e qual è la
  *  prossima. Toccare un paese apre il cartellone già filtrato su quel paese
@@ -33,13 +97,12 @@ export function Paesi() {
            a filtrare la frazione, non solo il paese. */
         const counts = new Map<string, { name: string; n: number }>()
         for (const e of upcoming) {
-          for (const seg of placeSegments(e.location).slice(1)) {
-            const key = normalizePlace(seg)
-            if (key.length < 3 || key === group.key || NOT_A_TOWN.test(key)) continue
-            const hit = counts.get(key)
-            if (hit) hit.n++
-            else counts.set(key, { name: seg, n: 1 })
-          }
+          const frazione = frazioneOf(e.location)
+          if (!frazione || normalizePlace(frazione) === group.key) continue
+          const key = normalizePlace(frazione)
+          const hit = counts.get(key)
+          if (hit) hit.n++
+          else counts.set(key, { name: frazione, n: 1 })
         }
         const frazioni = [...counts.values()]
           .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'it'))
