@@ -11,6 +11,7 @@ export const CATEGORIES: EventCategory[] = [
   { key: 'presepe-vivente', label: 'Presepe vivente', color: '#6B4423' },
   { key: 'concerti', label: 'Concerti', color: '#3E3A8C' },
   { key: 'brunch-natalizi', label: 'Brunch natalizi', color: '#8A5A12' },
+  { key: 'cenoni-capodanno', label: 'Cenoni di Capodanno', color: '#7A4A12' },
   { key: 'sagra', label: 'Sagre ed eventi culinari', color: '#B83A1E' },
   { key: 'musica', label: 'Musica', color: '#6D2E46' },
   { key: 'mercato', label: 'Mercato', color: '#A96A08' },
@@ -73,6 +74,17 @@ export function categoryByKey(key?: string | null): EventCategory | null {
 export function categorize(title: string, description: string, override?: string | null): EventCategory {
   const forced = categoryByKey(override)
   if (forced) return forced
+  /* Cenoni di Capodanno: sezione sua (Michele). Titolo esplicito
+     (cenone/veglione) oppure Capodanno/San Silvestro con cena o
+     cenone in descrizione; concerti e feste in piazza restano fuori.
+     Il brunch del 1° gennaio resta brunch: ha la precedenza. */
+  if (!/\bbrunch\b|babbo natale a colazione/i.test(title)) {
+    if (
+      /cenone|gran veglione|veglione di (?:capodanno|san silvestro)/i.test(title) ||
+      (/(?:capodanno|san silvestro)/i.test(title) && /cenone|\bcena\b/i.test(description))
+    )
+      return BY_KEY.get('cenoni-capodanno') as EventCategory
+  }
   const haystack = `${title} ${description}`
   for (const rule of RULES) {
     if (rule.match.test(rule.titleOnly ? title : haystack)) return BY_KEY.get(rule.key) as EventCategory

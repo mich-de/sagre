@@ -95,6 +95,7 @@ const CATEGORY_WORDS: Array<{ words: string[]; key: string; label: string }> = [
   { words: ['presep'], key: 'presepe-vivente', label: 'presepi viventi' },
   { words: ['concert', 'gospel', 'jazz', 'coro'], key: 'concerti', label: 'concerti' },
   { words: ['brunch', 'colazione'], key: 'brunch-natalizi', label: 'brunch natalizi' },
+  { words: ['cenon', 'veglion', 'san silvestro'], key: 'cenoni-capodanno', label: 'cenoni di Capodanno' },
   { words: ['sagra', 'sagre', 'zeppol', 'mangiare', 'cibo', 'culinar', 'degustaz'], key: 'sagra', label: 'sagre ed eventi culinari' },
   { words: ['mercat', 'mercatin'], key: 'mercato', label: 'mercatini' },
   { words: ['musica', 'dj'], key: 'musica', label: 'musica' },

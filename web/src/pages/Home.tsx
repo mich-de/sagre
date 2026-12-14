@@ -205,6 +205,7 @@ export function Home() {
                 ['presepe-vivente', 'Presepi viventi', '#6B4423'],
                 ['concerti', 'Concerti', '#3E3A8C'],
                 ['brunch-natalizi', 'Brunch natalizi', '#8A5A12'],
+                ['cenoni-capodanno', 'Cenoni di Capodanno', '#7A4A12'],
                 ['sagra', 'Sagre ed eventi culinari', '#B83A1E'],
               ] as const
             ).map(([key, label, color]) => {

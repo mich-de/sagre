@@ -38,7 +38,9 @@ export function Locandine() {
         ? 'sagra'
         : rawCategory === 'brunch'
           ? 'brunch-natalizi'
-          : null)
+          : rawCategory === 'cenoni' || rawCategory === 'capodanno'
+            ? 'cenoni-capodanno'
+            : null)
   const setCategory = (key: string | null) => {
     const next = new URLSearchParams(params)
     if (key) next.set('categoria', key)
