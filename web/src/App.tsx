@@ -14,7 +14,6 @@ function App() {
     <HashRouter><ErrorBoundary>
       <div className="min-h-screen">
         <ScrollToTop />
-        <TrackViews />
         <Header />
         <Suspense fallback={<p className="px-4 py-16 text-center font-display text-xl font-bold">Un attimo…</p>}>
         <Routes>
@@ -41,12 +40,6 @@ function ScrollToTop() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
-  return null
-}
-
-function TrackViews() {
-  const { pathname } = useLocation()
-  useEffect(() => { const t = setTimeout(() => { void import('./lib/analytics').then((m) => m.trackPageView(pathname)) }, 1500); return () => clearTimeout(t) }, [pathname])
   return null
 }
 

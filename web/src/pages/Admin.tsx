@@ -230,7 +230,7 @@ function PosterManager({ userEmail, onLogout }: { userEmail: string; onLogout: (
     applyWrite,
     applyDelete,
   } = useCalendarEvents()
-  const { extras, loading: extrasLoading, reload: reloadExtras } = useEventExtras()
+  const { extras, loading: extrasLoading, reload: reloadExtras } = useEventExtras(true)
   const google = useGoogleLink()
   const phone = useIsPhone()
 
@@ -646,7 +646,7 @@ function PosterManager({ userEmail, onLogout }: { userEmail: string; onLogout: (
       </div>
 
       {/* La scheda com'è sul sito pubblico, senza uscire dall'ufficio. */}
-      {preview && <EventModal event={preview} onClose={() => setPreview(null)} />}
+      {preview && <EventModal withExtras event={preview} onClose={() => setPreview(null)} />}
 
       {form.open && (
         <EventForm

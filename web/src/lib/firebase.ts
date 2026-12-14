@@ -1,5 +1,4 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app'
-import { getAuth, type Auth } from 'firebase/auth'
 import { getFirestore, type Firestore } from 'firebase/firestore'
 
 const firebaseConfig = {
@@ -32,5 +31,7 @@ export const firebaseApp: FirebaseApp = initializeApp(
         appId: '1:000000000000:web:placeholder',
       },
 )
-export const auth: Auth = getAuth(firebaseApp)
+/* Auth NON qui: getAuth() carica l'iframe identitytoolkit (403 se la
+   chiave API è ristretta per referrer) anche sulle pagine pubbliche che
+   importano solo Firestore. Vedi firebaseAuth.ts, usato solo dall'Admin. */
 export const db: Firestore = getFirestore(firebaseApp)

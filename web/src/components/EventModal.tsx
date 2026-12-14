@@ -61,6 +61,8 @@ interface EventModalProps {
   onNext?: (() => void) | null
   /** "3 di 27": dice quanto manca alla fine. */
   position?: { index: number; total: number } | null
+  /** Solo anteprima Admin: carica extras Firestore. Pubblico: mai Firebase. */
+  withExtras?: boolean
 }
 
 /* lucide non spedisce più i marchi: si usano icone generiche coerenti. */
@@ -76,7 +78,7 @@ const CONTACT_ICON: Record<ContactKind, typeof Globe> = {
 
 const SWIPE_MIN = 55
 
-export function EventModal({ event, onClose, onPrev, onNext, position }: EventModalProps) {
+export function EventModal({ event, onClose, onPrev, onNext, position, withExtras = false }: EventModalProps) {
   const [media, setMedia] = useState<EventMedia | null>(null)
   const [mediaLoading, setMediaLoading] = useState(true)
   const [zoomed, setZoomed] = useState(false)
@@ -179,6 +181,11 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
     zoomedRef.current = false
     setZoomed(false)
     setShared(false)
+    if (!withExtras) {
+      setMedia({ ...EMPTY_EXTRAS, eventId: event.id, cover: null, photos: [] })
+      setMediaLoading(false)
+      return
+    }
     setMediaLoading(true)
     import('../lib/posters').then((m) => m.getEventMedia(event.id))
       .then((m) => {
@@ -193,7 +200,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
     return () => {
       aborted = true
     }
-  }, [event.id])
+  }, [event.id, withExtras])
 
   /* Il fuoco entra nella scheda quando si apre e torna da dove veniva quando
      si chiude: senza, chi naviga da tastiera resta a tabulare la pagina
