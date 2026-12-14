@@ -16,6 +16,7 @@
     "@fullcalendar/list": "^6.1.21",
     "@fullcalendar/react": "^6.1.21",
     "@fullcalendar/timegrid": "^6.1.21",
+    "@vercel/blob": "^2.9.0",
     "firebase": "^12.17.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.29.0",

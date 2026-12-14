@@ -45,7 +45,7 @@ export default App
 function VisitCounter() {
   const { pathname } = useLocation()
   useEffect(() => {
-    if (pathname.startsWith('/admin') || pathname.startsWith('/statistiche')) return
+    if (pathname.startsWith('/admin')) return
     if (window.location.hostname.endsWith('github.io')) return
     try {
       if (sessionStorage.getItem('sagre-stats-session')) return
