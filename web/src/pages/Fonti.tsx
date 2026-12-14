@@ -438,6 +438,7 @@ export function Fonti() {
        ristoranti, lidi e beach club da seguire per serate ed eventi,
        presenti anche senza una festa collegata. Deduplica per handle. */
     const LOCALI: Array<[string, string, string, string]> = [
+      ["Bar Ercolano", 'bar_ercolano', "Sorrento", 'bar pasticceria bistrot cocktail Piazza Tasso'],
       ["Fauno Bar", 'fauno.bar', "Sorrento", 'bar'],
       ["Fauno Notte Club", 'faunoclubsorrento', "Sorrento", 'club'],
       ["English Inn", 'englishinnsorrento', "Sorrento", 'pub'],
