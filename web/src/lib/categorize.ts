@@ -27,8 +27,12 @@ const DEFAULT_CATEGORY = BY_KEY.get('evento') as EventCategory
    il titolo, così una sagra che in descrizione cita un concerto non
    cambia sezione. */
 const RULES: Array<{ match: RegExp; key: string; titleOnly?: boolean }> = [
-  /* Prima di tutto il resto: una tombolata scostumata è anche musica e
-     cena, ma Michele la vuole in una sezione sua. */
+  /* Il titolo esplicito vince sulla descrizione: «Babbo Natale a
+     colazione» è un brunch natalizio, anche se il programma generale
+     citato in descrizione parla di una tombolata. */
+  { match: /\bbrunch\b|\bbranch\b|christmas breakfast|babbo natale a colazione/i, key: 'brunch-natalizi', titleOnly: true },
+  /* Una tombolata scostumata è anche musica e cena, ma Michele la
+     vuole in una sezione sua. */
   { match: /tombol(?:a|ata|ate|e)\s+scostumat/i, key: 'tombolata' },
   /* Subito dopo: un presepe vivente è anche Natale e spettacolo, ma
      Michele lo vuole in una sezione sua. */
@@ -41,9 +45,6 @@ const RULES: Array<{ match: RegExp; key: string; titleOnly?: boolean }> = [
     key: 'concerti',
     titleOnly: true,
   },
-  /* Brunch del periodo natalizio: sezione loro chiesta da Michele,
-     prima delle sagre culinarie generiche. Solo titolo. */
-  { match: /\bbrunch\b|\bbranch\b|christmas breakfast|babbo natale a colazione/i, key: 'brunch-natalizi', titleOnly: true },
   /* Sagre ed eventi culinari (filtro chiesto da Michele): nel titolo
      zeppolate, sapori, street food, cenoni, feste di prodotti.
      Es. la zeppolata solidale dell'Excelsior Vittoria sta qui, non in

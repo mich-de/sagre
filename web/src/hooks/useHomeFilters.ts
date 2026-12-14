@@ -67,7 +67,9 @@ export function useHomeFilters(): UseHomeFiltersResult {
   const filters = useMemo<HomeFilters>(
     () => ({
       query: params.get('q') ?? '',
-      categories: (params.get('cat') ?? '').split(',').filter(Boolean),
+      /* Vecchi link con più categorie: ne resta una sola, la prima,
+         coerente con la classificazione singola di ogni evento. */
+      categories: (params.get('cat') ?? '').split(',').filter(Boolean).slice(0, 1),
       range: pick(params.get('quando'), RANGE_KEYS, 'futuri'),
       from: params.get('da') ?? '',
       to: params.get('a') ?? '',

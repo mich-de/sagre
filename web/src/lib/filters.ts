@@ -61,11 +61,11 @@ export function inTimeRange(
   return true
 }
 
-/** Accende o spegne una categoria. Sta qui perché la scelta dei colori si fa
- *  da due posti — la barra dei filtri e la legenda in fondo alla pagina — e
- *  devono comportarsi allo stesso modo. */
+/** Una sola categoria alla volta: ogni evento ha una classificazione,
+ *  quindi accendere «Brunch» e «Tombolata» insieme faceva sembrare un
+ *  brunch anche una tombolata. Ricliccare quella attiva la spegne. */
 export function toggleCategory(categories: string[], key: string): string[] {
-  return categories.includes(key) ? categories.filter((k) => k !== key) : [...categories, key]
+  return categories.length === 1 && categories[0] === key ? [] : [key]
 }
 
 /** `recenti` guarda quando l'evento è stato scritto sul calendario, non quando
