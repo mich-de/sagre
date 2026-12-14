@@ -94,7 +94,10 @@ export const hasPoster = (ex: EventExtras) => Boolean(ex.thumb) || ex.hasLegacyC
    quindi li serviamo dallo stesso dominio (Vercel o Pages). */
 function sameOriginPoster(url: string): string {
   const m = url.match(/^https:\/\/mich-de\.github\.io\/sagre\/(posters\/[^?#]+)(\?[^#]*)?/)
-  return m ? `${import.meta.env.BASE_URL}${m[1]}${m[2] ?? ''}` : url
+  // Le locandine sono WebP: i vecchi riferimenti .svg (calendario/Firestore)
+  // puntano allo stesso file .webp.
+  const path = m ? m[1].replace(/\.svg$/, '.webp') : null
+  return m && path ? `${import.meta.env.BASE_URL}${path}${m[2] ?? ''}` : url
 }
 
 export function resolvePoster(
@@ -103,13 +106,13 @@ export function resolvePoster(
 ): string | null {
   const calendar = event.photoUrl ? sameOriginPoster(event.photoUrl) : null
   if (!calendar) return extras.thumb
-  const versioned = /\/posters\/[^?#]+\.svg\?[^#]*\bv=/.test(calendar)
+  const versioned = /\/posters\/[^?#]+\.(?:webp|svg)\?[^#]*\bv=/.test(calendar)
   const eventUpdated = Date.parse(event.updated)
   const extrasUpdated = extras.updatedAt?.getTime() ?? 0
   const calendarIsNewer =
     versioned || (Number.isFinite(eventUpdated) && eventUpdated > extrasUpdated)
   if (!calendarIsNewer) return extras.thumb ?? calendar
-  if (/\/posters\/[^?#]+\.svg(?:\?|#|$)/.test(calendar) && Number.isFinite(eventUpdated)) {
+  if (/\/posters\/[^?#]+\.(?:webp|svg)(?:\?|#|$)/.test(calendar) && Number.isFinite(eventUpdated)) {
     const sep = calendar.includes('?') ? '&' : '?'
     return `${calendar}${sep}u=${eventUpdated}`
   }
@@ -140,7 +143,7 @@ async function drawToDataUrl(source: ImageBitmapSource, maxDimension: number, qu
   ctx.drawImage(bitmap, 0, 0, width, height)
   bitmap.close()
 
-  return canvas.toDataURL('image/jpeg', quality)
+  return canvas.toDataURL('image/webp', quality)
 }
 
 /** Ridimensiona e comprime l'immagine nel browser prima di scriverla. */
