@@ -1,3 +1,4 @@
+import { posterUrl } from './dataSource'
 import type { EventLink } from './links'
 import type { ProgrammaRow } from './programma'
 
@@ -88,18 +89,12 @@ export const hasPoster = (ex: EventExtras) => Boolean(ex.thumb) || ex.hasLegacyC
  *  aggiornamento dell'evento all'URL: il nome file resta uguale quando
  *  la locandina viene sostituita, e senza questo il telefono può tenere
  *  in cache la versione vecchia. */
-/* Le locandine allegate sul calendario puntano a GitHub Pages, che
-   propaga con minuti di ritardo (e cache): una locandina appena corretta
-   restava bianca/vecchia sul telefono. Gli stessi file stanno nel sito,
-   quindi li serviamo dallo stesso dominio (Vercel o Pages). */
+/* Le locandine del repo stanno su GitHub Pages, aggiornate a ogni push
+   senza deploy Vercel: fuori dal mirror le serviamo da lì (posterUrl),
+   così una locandina nuova compare anche con Vercel indietro. Sul mirror
+   e in locale restano same-origin. I vecchi .svg diventano .webp. */
 function sameOriginPoster(url: string): string {
-  const m = url.match(
-    /^(?:https:\/\/mich-de\.github\.io\/sagre\/|\/sagre\/|\/)?(posters\/[^?#]+)(\?[^#]*)?/,
-  )
-  // Le locandine sono WebP: i vecchi riferimenti .svg (calendario/Firestore)
-  // e i percorsi relativi del CSV puntano allo stesso file .webp sul sito.
-  const path = m ? m[1].replace(/\.svg$/, '.webp') : null
-  return m && path ? `${import.meta.env.BASE_URL}${path}${m[2] ?? ''}` : url
+  return posterUrl(url)
 }
 
 export function resolvePoster(

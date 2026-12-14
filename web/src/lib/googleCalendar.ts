@@ -1,3 +1,5 @@
+import { eventsJsonUrls, isValidEvents, posterUrl } from './dataSource'
+
 export interface CalendarEvent {
   id: string
   title: string
@@ -213,14 +215,21 @@ async function fetchViaIcs(): Promise<CalendarEvent[]> {
 }
 
 export async function fetchUpcomingEvents(): Promise<CalendarEvent[]> {
-  // Fonte principale: CSV su GitHub -> data/events.json statico, niente limiti Google.
-  try {
-    const res = await fetch(`${import.meta.env.BASE_URL}data/events.json`)
-    if (res.ok) {
-      const data = (await res.json()) as CalendarEvent[]
-      if (Array.isArray(data) && data.length) return data
-    }
-  } catch { /* fallback sotto */ }
+  // Fonte principale: events.json da GitHub Pages (CSV nel repo, aggiornato
+  // a ogni push senza deploy Vercel); copia locale come riserva, poi Google.
+  for (const url of eventsJsonUrls()) {
+    try {
+      const res = await fetch(url, { cache: 'no-cache' })
+      if (!res.ok) continue
+      const data: unknown = await res.json()
+      if (isValidEvents(data)) {
+        return (data as CalendarEvent[]).map((e) => ({
+          ...e,
+          photoUrl: e.photoUrl ? posterUrl(e.photoUrl) : e.photoUrl,
+        }))
+      }
+    } catch { /* prova la prossima fonte */ }
+  }
   try {
     return await fetchViaApi()
   } catch (err) {

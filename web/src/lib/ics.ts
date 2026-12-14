@@ -2,6 +2,7 @@ import type { CalendarEvent } from './googleCalendar'
 import { normalizePlace } from './places'
 import { SITE_NAME } from './site'
 import { eventCanonicalUrl } from './eventUrl'
+import { icsFeedUrl } from './dataSource'
 
 /* ---------------------------------------------------------------------------
  * "Segna in agenda" apre Google Calendar, e va bene per metà del paese.
@@ -109,9 +110,10 @@ export function eventPageUrl(event: CalendarEvent): string {
 /** L'indirizzo da copiare e incollare, in https: buono per Google Calendar,
  *  che chiede l'indirizzo scritto a mano. */
 export function subscriptionUrl(): string | null {
-  // Feed nostro, generato dai CSV GitHub a ogni build: sincronizzabile in
-  // Google Calendar (Altri calendari -> Da URL), iPhone e Outlook.
-  return new URL(`${import.meta.env.BASE_URL}data/eventi.ics`, window.location.origin).toString()
+  // Feed nostro, generato dai CSV GitHub: su Vercel puntiamo alla copia
+  // GitHub Pages, aggiornata a ogni push dati senza deploy Vercel.
+  // Sincronizzabile in Google Calendar (Altri calendari -> Da URL), iPhone, Outlook.
+  return icsFeedUrl()
 }
 
 /** Lo stesso indirizzo in `webcal:`, che iPhone, Mac e Outlook riconoscono
