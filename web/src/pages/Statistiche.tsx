@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Bot, Compass, Globe2, Link2, Monitor, Search, Share2, ShieldCheck, Smartphone, Sparkles } from 'lucide-react'
+import { ArrowRight, Bot, Compass, Globe2, Link2, Monitor, Search, Share2, ShieldCheck, Smartphone, Sparkles } from 'lucide-react'
 
 interface Stats {
   total: number
   countries: Array<{ code: string; count: number }>
   devices: { desktop: number; mobile: number; bot: number }
   sources?: Array<{ code: string; count: number }>
+  landings?: Array<{ code: string; count: number }>
+  journeys?: Array<{ source: string; landing: string; count: number }>
+  searches?: Array<{ term: string; count: number; areas: Record<string, number>; sources: Record<string, number> }>
+  searchTotal?: number
   days: Array<{ day: string; count: number }>
   periodDays: number
   unavailable?: boolean
@@ -81,6 +85,25 @@ const GROUP_META: Array<{ key: SourceGroup; label: string; detail: string }> = [
   { key: 'ai', label: 'Assistenti AI', detail: 'ChatGPT, Perplexity, Gemini…' },
   { key: 'altri', label: 'Altro', detail: 'Altri siti, email, QR, non rilevata' },
 ]
+const LANDING_META: Record<string, string> = {
+  home: 'Home / cartellone',
+  evento: 'Scheda evento',
+  locandine: 'Locandine',
+  paesi: 'Paesi',
+  fonti: 'Fonti',
+  meteo: 'Meteo',
+  statistiche: 'Statistiche',
+  'cosa-e': 'Cos’è',
+  altro: 'Altra pagina',
+  'non-rilevata': 'Non rilevata (prima di oggi)',
+}
+const AREA_META: Record<string, string> = {
+  eventi: 'ricerca eventi',
+  paesi: 'ricerca paesi/frazioni',
+  fonti: 'ricerca fonti',
+  esterno: 'motore/link esterno',
+}
+function landingLabel(code: string) { return LANDING_META[code] ?? code }
 function sourceMeta(code: string) {
   return SOURCE_META[code] ?? { label: code, group: 'altri' as SourceGroup }
 }
@@ -119,6 +142,10 @@ export function Statistiche() {
   const maxCountry = Math.max(1, ...(stats?.countries.map((c) => c.count) ?? []))
   const sources = stats?.sources ?? []
   const maxSource = Math.max(1, ...sources.map((x) => x.count))
+  const searches = stats?.searches ?? []
+  const maxSearch = Math.max(1, ...searches.map((x) => x.count))
+  const landings = stats?.landings ?? []
+  const journeys = (stats?.journeys ?? []).filter((j) => j.landing !== 'non-rilevata')
   const groupCounts = GROUP_META.map((g) => ({
     ...g,
     count: sources.filter((x) => sourceMeta(x.code).group === g.key)
@@ -162,8 +189,8 @@ export function Statistiche() {
         Statistiche del cartellone
       </h1>
       <p className="mt-4 max-w-3xl text-base leading-relaxed text-ink-soft sm:text-lg">
-        Nazionalità, tipo di accesso e provenienza (motore di ricerca, social,
-        diretto) degli ultimi 30 giorni: niente città, niente nomi, niente
+        Nazionalità, tipo di accesso, provenienza, pagina di arrivo e parole
+        cercate negli ultimi 30 giorni: niente città, niente nomi, niente
         indirizzi IP salvati e niente cookie di tracciamento.
       </p>
 
@@ -272,6 +299,96 @@ export function Statistiche() {
             </p>
           </section>
 
+
+          <section className="ink-box mt-6 p-5 sm:p-7" aria-labelledby="parole-cercate">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="eyebrow">Cosa cercano sul cartellone</p>
+                <h2 id="parole-cercate" className="mt-1 flex items-center gap-2 font-display text-3xl font-black">
+                  <Search size={26} className="text-vermiglio" /> Parole cercate
+                </h2>
+              </div>
+              <p className="font-display text-xl font-extrabold">
+                {stats.searchTotal ?? 0} ricerche · {stats.periodDays} giorni
+              </p>
+            </div>
+            {searches.length === 0 ? (
+              <p className="mt-5 text-ink-soft">
+                Registrazione attiva da ora: compaiono le parole cercate in Eventi,
+                Paesi e Fonti. Per Google la parola digitata nel motore non viene
+                quasi mai passata al sito; se un motore o un link con
+                <code className="mx-1 font-semibold text-ink">utm_term</code>
+                la fornisce, viene mostrata come «motore/link esterno».
+              </p>
+            ) : (
+              <ol className="mt-6 grid gap-x-8 gap-y-4 md:grid-cols-2">
+                {searches.map((item) => (
+                  <li key={item.term}>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="min-w-0">
+                        <strong className="break-words text-ink">«{item.term}»</strong>
+                        <span className="mt-0.5 block text-xs font-semibold text-ink-faint">
+                          {Object.entries(item.areas).sort((a,b)=>b[1]-a[1]).map(([a,n])=>`${AREA_META[a] ?? a} ${n}`).join(' · ')}
+                          {' — da '}
+                          {Object.entries(item.sources).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([code,n])=>`${sourceMeta(code).label} ${n}`).join(', ')}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-sm text-ink-soft">
+                        <strong className="text-ink">{item.count}</strong> · {percent(item.count, stats.searchTotal ?? 0)}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-ink/10">
+                      <div className="h-full bg-vermiglio" style={{ width: `${Math.max(2, (item.count / maxSearch) * 100)}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
+          <section className="ink-box mt-6 p-5 sm:p-7" aria-labelledby="come-arrivano">
+            <p className="eyebrow">Fonte e prima pagina aperta</p>
+            <h2 id="come-arrivano" className="mt-1 flex items-center gap-2 font-display text-3xl font-black">
+              <Compass size={26} className="text-ottanio" /> Come ci sono arrivati
+            </h2>
+            {journeys.length === 0 ? (
+              <p className="mt-5 text-ink-soft">
+                Da ora ogni apertura registra anche la prima pagina: home, scheda
+                evento, locandine, paesi, fonti o meteo. I percorsi compaiono con
+                le prossime visite.
+              </p>
+            ) : (
+              <div className="mt-6 grid gap-8 md:grid-cols-2">
+                <div>
+                  <h3 className="font-display text-xl font-extrabold">Pagine di arrivo</h3>
+                  <ul className="mt-3 space-y-2.5">
+                    {landings.filter((x)=>x.code!=='non-rilevata').map((item) => (
+                      <li key={item.code} className="flex items-baseline justify-between gap-4 border-b border-ink/10 pb-2">
+                        <span className="font-bold text-ink">{landingLabel(item.code)}</span>
+                        <span className="text-sm text-ink-soft"><strong className="text-ink">{item.count}</strong> · {percent(item.count, stats.total)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <h3 className="font-display text-xl font-extrabold">Percorsi più frequenti</h3>
+                  <ol className="mt-3 space-y-2.5">
+                    {journeys.slice(0, 12).map((j) => (
+                      <li key={`${j.source}-${j.landing}`} className="flex items-center justify-between gap-3 border-b border-ink/10 pb-2">
+                        <span className="flex min-w-0 flex-wrap items-center gap-1.5 font-bold text-ink">
+                          {sourceMeta(j.source).label}
+                          <ArrowRight size={15} className="shrink-0 text-vermiglio" aria-hidden />
+                          {landingLabel(j.landing)}
+                        </span>
+                        <strong className="shrink-0 text-ink">{j.count}</strong>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </div>
+            )}
+          </section>
+
           <section className="ink-box mt-6 p-5 sm:p-7" aria-labelledby="nazionalita">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -323,10 +440,12 @@ export function Statistiche() {
             <ShieldCheck className="mt-0.5 shrink-0 text-ottanio" size={22} />
             <p>
               <strong className="text-ink">Privacy:</strong> ogni apertura viene ridotta
-              subito a quattro dati aggregati — giorno, Paese, desktop/mobile/bot e
-              fonte di provenienza classificata (es. Google, Instagram, diretto).
+              subito a dati aggregati — giorno, Paese, desktop/mobile/bot, fonte
+              classificata (es. Google, Instagram, diretto) e tipo di pagina di
+              arrivo. Le parole cercate sono contate a parte, ripulite da email,
+              telefoni e link, senza collegarle a visita o visitatore.
               L’indirizzo completo della pagina di provenienza non viene salvato, e
-              non conserviamo IP, città, cronologia, nome o identificativi del visitatore.
+              non conserviamo IP, città, cronologia, nome o identificativi.
               Una sessione del browser viene contata una sola volta.
             </p>
           </section>

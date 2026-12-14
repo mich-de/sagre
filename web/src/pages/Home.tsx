@@ -27,6 +27,7 @@ import { BackToTop } from '../components/BackToTop'
 import { PrintMasthead } from '../components/PrintMasthead'
 import { downloadIcs, icsFileName, subscriptionUrl, webcalUrl } from '../lib/ics'
 import { categorize } from '../lib/categorize'
+import { useSearchStats } from '../lib/searchStats'
 import { inTimeRange, sortEvents } from '../lib/filters'
 import { collectPlaces, inPlace } from '../lib/places'
 import { isOver, occursOn } from '../lib/dates'
@@ -45,6 +46,7 @@ export function Home() {
      condivisibile e il tasto indietro torna a quel che c'era prima. */
   const { filters, set, clear, filtering, eventId, openEvent, closeEvent } = useHomeFilters()
   const { query, categories, range, from, to, place, sort, view, ai } = filters
+  useSearchStats('eventi', query)
   const setSelected = useCallback((event: CalendarEvent) => openEvent(event), [openEvent])
 
   /* Cartellone pubblico: solo eventi in corso o futuri. I passati restano

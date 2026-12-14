@@ -1,15 +1,17 @@
 // Statistiche pubbliche aggregate, senza Firebase.
 // Ogni apertura è un minuscolo blob privato il cui percorso contiene solo
 // giorno + Paese + desktop/mobile/bot + fonte di provenienza classificata
-// (google, instagram, whatsapp, diretto...). IP, user-agent e URL di
-// provenienza grezzo non vengono salvati: il referrer viene ridotto subito
-// a una voce di una lista chiusa.
+// (google, instagram, whatsapp, diretto...) + pagina di arrivo. Le parole
+// cercate stanno in blob separati e aggregati, senza collegamento alla
+// visita. IP, user-agent e URL di provenienza grezzo non vengono salvati:
+// il referrer viene ridotto subito a una voce di una lista chiusa.
 import { list, put } from '@vercel/blob'
 import { randomUUID } from 'node:crypto'
 
 const BOT_RE = /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|whatsapp|telegram|discord|slack|twitterbot|linkedinbot|pinterest|googleother|google-inspectiontool|headless|phantom|lighthouse|pagespeed|gtmetrix|pingdom|uptimerobot|statuscake|python-requests|curl\/|wget\/|axios|node-fetch|go-http-client|java\/|libwww|scrapy|semrush|ahrefs|mj12|dotbot|petalbot|bytespider|gptbot|claudebot|ccbot|applebot|yandex|baiduspider|duckduckbot/i
 const MOBILE_RE = /android|iphone|ipad|ipod|mobile|tablet|silk|kindle|playbook|blackberry|windows phone|opera mini|iemobile/i
-const PATH_RE = /^stats\/(v1|v2)\/(\d{4}-\d{2}-\d{2})\/([A-Z]{2})\/(desktop|mobile|bot)(?:\/([a-z0-9-]+))?\/[a-z0-9-]+\.txt$/
+const PATH_RE = /^stats\/(v1|v2|v3)\/(\d{4}-\d{2}-\d{2})\/([A-Z]{2})\/(desktop|mobile|bot)(?:\/([a-z0-9-]+))?(?:\/([a-z0-9-]+))?\/[a-z0-9-]+\.txt$/
+const SEARCH_RE = /^stats-search\/v1\/(\d{4}-\d{2}-\d{2})\/(eventi|paesi|fonti|esterno)\/([a-z0-9-]+)\/([A-Za-z0-9_-]+)\/[a-z0-9-]+\.txt$/
 
 // Lista chiusa delle provenienze: tutto il resto diventa "altro-sito".
 const SOURCE_ALIASES = {
@@ -96,6 +98,53 @@ function sourceOf(req, body) {
   // 3) Nessuna provenienza: link digitato, preferito, o app che la nasconde.
   return 'diretto'
 }
+
+const LANDINGS = new Set(['home','evento','locandine','paesi','fonti','meteo','statistiche','cosa-e','altro'])
+function landingOf(value) {
+  const raw = String(value || '/').split('?')[0].replace(/^#/, '')
+  if (raw === '/' || raw === '') return 'home'
+  const first = raw.split('/').filter(Boolean)[0] || 'home'
+  return LANDINGS.has(first) ? first : 'altro'
+}
+// Parola cercata: solo testo breve e pulito. Niente email, telefoni, URL o
+// sequenze numeriche lunghe; mai collegata a visita, IP o sessione.
+function cleanTerm(value) {
+  const term = String(value || '').trim().replace(/\s+/g, ' ').toLowerCase()
+  if (term.length < 3 || term.length > 60) return null
+  if (term.split(' ').length > 6) return null
+  if (/@|https?:|www\.|\d{6,}/.test(term)) return null
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} '\-.’]*$/u.test(term)) return null
+  return term
+}
+function encodeTerm(term) {
+  return Buffer.from(term, 'utf8').toString('base64url')
+}
+function decodeTerm(code) {
+  try { return cleanTerm(Buffer.from(code, 'base64url').toString('utf8')) } catch { return null }
+}
+const SEARCH_SOURCES = new Set(['google','google-news','bing','duckduckgo','yahoo','ecosia','brave','yandex','baidu','qwant','startpage','mojeek','motore'])
+function externalTerm(body, source) {
+  const labelled = cleanTerm(body?.utmTerm)
+  if (labelled) return labelled
+  if (!SEARCH_SOURCES.has(source)) return null
+  try {
+    const url = new URL(String(body?.referrer || ''))
+    for (const key of ['q','query','p','text','search']) {
+      const term = cleanTerm(url.searchParams.get(key))
+      if (term) return term
+    }
+  } catch { /* Google e altri non passano la parola: resta non rilevata */ }
+  return null
+}
+async function putSearch(day, area, source, term) {
+  const clean = cleanTerm(term)
+  if (!clean) return false
+  await put(`stats-search/v1/${day}/${area}/${source}/${encodeTerm(clean)}/${randomUUID()}.txt`, '1', {
+    access: 'private', contentType: 'text/plain', addRandomSuffix: false,
+    cacheControlMaxAge: 31536000,
+  })
+  return true
+}
 function readBody(req) {
   if (!req.body) return {}
   if (typeof req.body === 'object') return req.body
@@ -123,11 +172,11 @@ function sameOrigin(req) {
   if (!origin || !host) return true
   try { return new URL(origin).host === host } catch { return false }
 }
-async function listMonth(version, month) {
+async function listMonth(prefix, month) {
   const blobs = []
   let cursor
   do {
-    const page = await list({ prefix: `stats/${version}/${month}`, limit: 1000, cursor })
+    const page = await list({ prefix: `${prefix}/${month}`, limit: 1000, cursor })
     blobs.push(...page.blobs)
     cursor = page.hasMore ? page.cursor : undefined
   } while (cursor)
@@ -137,10 +186,15 @@ async function loadStats() {
   const cutoffDate = new Date(Date.now() - 29 * 86400000)
   const cutoff = dayInRome(cutoffDate)
   const months = [...new Set([cutoff.slice(0, 7), dayInRome().slice(0, 7)])]
-  const blobs = (await Promise.all(
-    months.flatMap((month) => [listMonth('v1', month), listMonth('v2', month)]),
-  )).flat()
+  const [blobs, searchBlobs] = await Promise.all([
+    Promise.all(months.flatMap((month) => [
+      listMonth('stats/v1', month), listMonth('stats/v2', month), listMonth('stats/v3', month),
+    ])).then((x) => x.flat()),
+    Promise.all(months.map((month) => listMonth('stats-search/v1', month))).then((x) => x.flat()),
+  ])
   const countries = {}, devices = { desktop: 0, mobile: 0, bot: 0 }, days = {}, sources = {}
+  const landings = {}, journeys = {}, searchMap = new Map()
+  let searchTotal = 0
   let total = 0
   for (const blob of blobs) {
     const m = PATH_RE.exec(blob.pathname)
@@ -150,8 +204,24 @@ async function loadStats() {
     devices[m[4]]++
     days[m[2]] = (days[m[2]] || 0) + 1
     // Le aperture v1 sono anteriori alla rilevazione della provenienza.
-    const source = m[1] === 'v2' && m[5] ? m[5] : 'non-rilevata'
+    const source = m[1] !== 'v1' && m[5] ? m[5] : 'non-rilevata'
     sources[source] = (sources[source] || 0) + 1
+    const landing = m[1] === 'v3' && m[6] ? m[6] : 'non-rilevata'
+    landings[landing] = (landings[landing] || 0) + 1
+    const journey = `${source}|${landing}`
+    journeys[journey] = (journeys[journey] || 0) + 1
+  }
+  for (const blob of searchBlobs) {
+    const m = SEARCH_RE.exec(blob.pathname)
+    if (!m || m[1] < cutoff) continue
+    const term = decodeTerm(m[4])
+    if (!term) continue
+    searchTotal++
+    const hit = searchMap.get(term) || { term, count: 0, areas: {}, sources: {} }
+    hit.count++
+    hit.areas[m[2]] = (hit.areas[m[2]] || 0) + 1
+    hit.sources[m[3]] = (hit.sources[m[3]] || 0) + 1
+    searchMap.set(term, hit)
   }
   return {
     total,
@@ -160,6 +230,16 @@ async function loadStats() {
     sources: Object.entries(sources).map(([code, count]) => ({ code, count }))
       .sort((a, b) => b.count - a.count || a.code.localeCompare(b.code)),
     devices,
+    landings: Object.entries(landings).map(([code, count]) => ({ code, count }))
+      .sort((a, b) => b.count - a.count || a.code.localeCompare(b.code)),
+    journeys: Object.entries(journeys).map(([key, count]) => {
+      const [source, landing] = key.split('|')
+      return { source, landing, count }
+    }).sort((a, b) => b.count - a.count).slice(0, 30),
+    searches: [...searchMap.values()]
+      .sort((a, b) => b.count - a.count || a.term.localeCompare(b.term, 'it'))
+      .slice(0, 50),
+    searchTotal,
     days: Object.entries(days).map(([day, count]) => ({ day, count }))
       .sort((a, b) => a.day.localeCompare(b.day)),
     periodDays: 30,
@@ -171,11 +251,22 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'POST') {
       if (!sameOrigin(req)) return res.status(403).json({ error: 'Origine non valida' })
-      const pathname = `stats/v2/${dayInRome()}/${countryOf(req)}/${classify(req)}/${sourceOf(req, readBody(req))}/${randomUUID()}.txt`
+      const body = readBody(req)
+      const day = dayInRome()
+      const source = sourceOf(req, body)
+      if (body?.type === 'search') {
+        const area = ['eventi', 'paesi', 'fonti'].includes(body.area) ? body.area : 'eventi'
+        await putSearch(day, area, source, body.term)
+        res.setHeader('Cache-Control', 'no-store')
+        return res.status(204).end()
+      }
+      const pathname = `stats/v3/${day}/${countryOf(req)}/${classify(req)}/${source}/${landingOf(body?.landing)}/${randomUUID()}.txt`
       await put(pathname, '1', {
         access: 'private', contentType: 'text/plain', addRandomSuffix: false,
         cacheControlMaxAge: 31536000,
       })
+      const term = externalTerm(body, source)
+      if (term) await putSearch(day, 'esterno', source, term)
       res.setHeader('Cache-Control', 'no-store')
       return res.status(204).end()
     }

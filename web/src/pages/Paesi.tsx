@@ -5,6 +5,7 @@ import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { groupByPlace } from '../lib/places'
 import { eventEndExclusive, eventStart } from '../lib/dates'
 import { normalizePlace } from '../lib/places'
+import { useSearchStats } from '../lib/searchStats'
 
 /** Voci che non sono paesi: il campo luogo a volte finisce col nome del
  *  posto o dell'ente («Hotel Cesare Augusto», «Parrocchia…», «Villa
@@ -84,6 +85,7 @@ function frazioneOf(location: string): string | null {
 export function Paesi() {
   const { events, loading, error } = useCalendarEvents()
   const [query, setQuery] = useState('')
+  useSearchStats('paesi', query)
 
   const paesi = useMemo(() => {
     const now = new Date()

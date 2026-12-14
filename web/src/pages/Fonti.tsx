@@ -24,6 +24,7 @@ import type { CalendarEvent } from '../lib/googleCalendar'
 import { eventEndExclusive, eventStart } from '../lib/dates'
 import { normalizePlace, placeOf } from '../lib/places'
 import { extractContacts, type ContactKind } from '../lib/social'
+import { useSearchStats } from '../lib/searchStats'
 
 type SourceKind = Exclude<ContactKind, 'phone' | 'email'>
 type CategoryKey =
@@ -326,6 +327,7 @@ function groupSources(rawSources: RawSource[]): SourceProfile[] {
 export function Fonti() {
   const { events, loading, error } = useCalendarEvents()
   const [query, setQuery] = useState('')
+  useSearchStats('fonti', query)
   const [category, setCategory] = useState<'all' | CategoryKey>('all')
   const [platform, setPlatform] = useState<'all' | SourceKind>('all')
 

@@ -68,7 +68,9 @@ function VisitCounter() {
         referrer: document.referrer || '',
         utmSource: label('utm_source'),
         utmMedium: label('utm_medium'),
+        utmTerm: label('utm_term'),
         ref: label('ref') || label('src'),
+        landing: pathname,
       }),
     }).catch(() => {})
   }, [pathname])
