@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/build-events.mjs && vite",
-    "build": "node scripts/build-events.mjs && tsc -b && vite build",
+    "build": "node scripts/build-events.mjs && node scripts/copy-apk.mjs && tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
   },

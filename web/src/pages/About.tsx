@@ -225,11 +225,11 @@ export function About() {
         <p>
           YammIT! c’è anche come <strong className="font-semibold text-ink">app Android
           gratuita e open source</strong>, senza pubblicità e senza account. Non sta sul Play
-          Store: si scarica da GitHub, dove sta anche tutto il codice del sito.
+          Store: si scarica da qui, e il codice è pubblico su GitHub.
         </p>
         <p>
           <a
-            href="https://github.com/mich-de/sagre/releases/download/v1.1/yammit-v1.1.apk"
+            href="https://yammit.app/app/yammit-v1.1.apk"
             className="stamp-btn tap tap-grow inline-flex items-center gap-2 border-vermiglio bg-vermiglio px-5 py-3 text-[0.9rem] font-bold text-white"
           >
             📲 Scarica l’app YammIT! APK

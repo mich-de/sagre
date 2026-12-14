@@ -32,3 +32,6 @@ public/data/
 
 public/og/
 public/og-image.jpg
+
+# Generato da scripts/copy-apk.mjs
+public/app/

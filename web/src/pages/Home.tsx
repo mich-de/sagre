@@ -443,7 +443,7 @@ export function Home() {
         </div>
         <p className="no-print mt-3 text-[0.85rem] font-bold">
           <a
-            href="https://github.com/mich-de/sagre/releases/download/v1.1/yammit-v1.1.apk"
+            href="https://yammit.app/app/yammit-v1.1.apk"
             className="text-ink-soft transition-colors hover:text-vermiglio"
           >
             📲 Scarica l’app Android YammIT! gratuita
