@@ -10,6 +10,7 @@ const Fonti = lazy(() => import('./pages/Fonti').then(m => ({ default: m.Fonti }
 const Statistiche = lazy(() => import('./pages/Statistiche').then(m => ({ default: m.Statistiche })))
 const Admin = lazy(() => import('./pages/Admin').then(m => ({ default: m.Admin })))
 import { InstallApp } from './components/InstallApp'
+import { OggiBot } from './components/OggiBot'
 
 function App() {
   return (
@@ -32,6 +33,7 @@ function App() {
         </Routes>
         </Suspense>
         <InstallApp />
+        <OggiBot />
       </div>
     </ErrorBoundary></HashRouter>
   )
