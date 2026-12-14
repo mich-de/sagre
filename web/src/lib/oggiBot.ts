@@ -218,7 +218,7 @@ export function greeting(all: CalendarEvent[], now = new Date()): BotAnswer {
   const answer = answerQuery(all, 'oggi', now)
   const hour = now.getHours()
   const hello = hour < 13 ? 'Buongiorno' : hour < 19 ? 'Buon pomeriggio' : 'Buonasera'
-  return { ...answer, text: `${hello}! Sono il Banditore del cartellone. ${date.charAt(0).toUpperCase()}${date.slice(1)}: ${answer.text.charAt(0).toLowerCase()}${answer.text.slice(1)} Chiedimi pure «stasera», «domani», un paese o una categoria.` }
+  return { ...answer, text: `${hello}! Sono il Banditore di YammIT!. ${date.charAt(0).toUpperCase()}${date.slice(1)}: ${answer.text.charAt(0).toLowerCase()}${answer.text.slice(1)} Chiedimi pure «stasera», «domani», un paese o una categoria.` }
 }
 
 /** Testo pronto da mandare su WhatsApp con gli appuntamenti di oggi. */

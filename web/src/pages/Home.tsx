@@ -145,10 +145,10 @@ export function Home() {
       <section className="no-print relative animate-ink-rise pt-6 pb-4 sm:pt-8">
         <p className="eyebrow ribbon leading-relaxed">Sagre · presepi viventi · tombolate scostumate · concerti</p>
         <div className="mt-1.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <h1 className="font-display text-[2.2rem] leading-[1.02] font-black tracking-tight text-vermiglio uppercase sm:text-6xl">
-            Eventi <span className="italic text-vermiglio">&amp;</span> <span className="italic">Sagre</span>
-            <span className="mt-1 block font-display text-[1.2rem] leading-tight font-semibold tracking-normal text-ottanio italic normal-case sm:text-2xl">
-              in {SITE_WHERE}
+          <h1 className="font-display text-[2.2rem] leading-[1.02] font-black tracking-tight text-vermiglio sm:text-6xl">
+            YammIT!
+            <span className="mt-1 block font-display text-[1.2rem] leading-tight font-semibold tracking-normal text-ottanio italic sm:text-2xl">
+              sagre ed eventi in {SITE_WHERE}
             </span>
           </h1>
           <p className="hand pb-1 text-[1.45rem] leading-tight text-ottanio">
@@ -437,16 +437,16 @@ export function Home() {
             to="/cosa-e"
             className="group no-print flex items-center gap-1.5 text-[0.85rem] font-bold text-ink-soft transition-colors hover:text-vermiglio"
           >
-            Cos’è questo cartellone · La tua sagra qui
+            Cos’è YammIT! · La tua sagra qui
             <ArrowRight size={12} className="transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
         <p className="no-print mt-3 text-[0.85rem] font-bold">
           <a
-            href="https://github.com/mich-de/sagre/releases/download/v1.0/eventi-sagre-v1.0.apk"
+            href="https://github.com/mich-de/sagre/releases/download/v1.1/yammit-v1.1.apk"
             className="text-ink-soft transition-colors hover:text-vermiglio"
           >
-            📲 Scarica l’app Android gratuita
+            📲 Scarica l’app Android YammIT! gratuita
           </a>{' '}
           <Link to="/cosa-e" className="text-ink-faint transition-colors hover:text-vermiglio">
             · come si installa

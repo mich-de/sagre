@@ -40,7 +40,7 @@ public class Reminders {
   for(int i=0;i<a.length();i++){JSONObject o=a.optJSONObject(i);if(o.optLong("start")>now-3600000){n.put(o);scheduleOne(c,o.optString("id"),o.optString("title"),o.optString("loc"),o.optLong("start"),o.optString("url"));}}save(c,n);}
  public static void notify(Context c,String title,String text,String url,int nid){
   NotificationManager nm=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
-  if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel(CH,"Eventi e sagre",NotificationManager.IMPORTANCE_HIGH));
+  if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel(CH,"YammIT!",NotificationManager.IMPORTANCE_HIGH));
   Intent i=new Intent(c,MainActivity.class);i.putExtra("url",url);i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
   int flags=PendingIntent.FLAG_UPDATE_CURRENT;if(Build.VERSION.SDK_INT>=23)flags|=PendingIntent.FLAG_IMMUTABLE;
   PendingIntent pi=PendingIntent.getActivity(c,nid,i,flags);

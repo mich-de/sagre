@@ -54,12 +54,12 @@ export function PrintMasthead({
   return (
     <div className="hidden print:block">
       <h1 className="font-display text-4xl leading-none font-extrabold tracking-[-0.02em]">
-        Eventi &amp; Sagre
+        YammIT!
         {/* Sulla carta il dove non si accorcia mai: chi trova il foglio appeso
             in una bacheca deve capire di quale pezzo di costa si parla senza
             chiedere a nessuno. */}
         <span className="mt-1 block font-display text-lg font-semibold">
-          in {SITE_WHERE}
+          sagre ed eventi in {SITE_WHERE}
         </span>
       </h1>
       <p className="mt-2 text-[0.7rem] font-semibold tracking-[0.04em] uppercase">

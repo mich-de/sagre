@@ -1,7 +1,7 @@
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//Eventi Penisola Sorrentina//IT
-X-WR-CALNAME:Eventi & Sagre penisola sorrentina e dintorni
+PRODID:-//YammIT!//IT
+X-WR-CALNAME:YammIT! — sagre ed eventi in penisola sorrentina e dintorni
 X-WR-TIMEZONE:Europe/Rome
 BEGIN:VEVENT
 UID:78miug6fr5p4ps7q7atvnjenqk@eventi-penisola

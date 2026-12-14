@@ -165,7 +165,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
   useEffect(() => {
     const prevTitle = document.title
     const desc = `${event.title} — ${formatDateRange(event)}${event.location ? ` · ${event.location}` : ''}. ${(event.description || '').replace(/\s+/g, ' ').slice(0, 180)}`
-    document.title = `${event.title} | Eventi e sagre in penisola sorrentina`
+    document.title = `${event.title} | YammIT!`
     const touched: [HTMLMetaElement, string | null][] = []
     const setMeta = (sel: string, val: string) => {
       const el = document.querySelector<HTMLMetaElement>(sel)
@@ -305,7 +305,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
      WhatsApp, dove finiscono davvero le sagre; altrove si copia e basta. */
   async function share() {
     const url = eventCanonicalUrl(event)
-    const data = { title: event.title, text: `${event.title} — ${formatDateRange(event)}`, url }
+    const data = { title: `${event.title} | YammIT!`, text: `${event.title} — ${formatDateRange(event)} · via YammIT!`, url }
     try {
       if (navigator.share) {
         await navigator.share(data)

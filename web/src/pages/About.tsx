@@ -40,9 +40,9 @@ export function About() {
         <p className="eyebrow">Lo spirito · Edizione locale</p>
 
         <h1 className="mt-3 font-display text-[2.6rem] leading-[1.05] font-black tracking-tight text-ink sm:text-[3.8rem]">
-          Cos’è questo
+          Cos’è
           <br />
-          <span className="italic text-vermiglio">cartellone</span>
+          <span className="italic text-vermiglio">YammIT!</span>
         </h1>
 
         <p className="mt-5 max-w-xl font-display text-[1.35rem] leading-snug font-extrabold text-ink">
@@ -50,6 +50,9 @@ export function About() {
         </p>
 
         <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-soft">{SITE_SPIRIT}</p>
+        <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-soft">
+          Un’idea di Michele De Angelis.
+        </p>
 
         <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-soft">
           È un foglio appeso al muro, ma che si aggiorna da solo: sagre, feste patronali,
@@ -220,20 +223,20 @@ export function About() {
       {/* ------------------------------------------------------ app -- */}
       <Block eyebrow="L’app" title="Scarica l’app Android">
         <p>
-          Il cartellone c’è anche come <strong className="font-semibold text-ink">app Android
+          YammIT! c’è anche come <strong className="font-semibold text-ink">app Android
           gratuita e open source</strong>, senza pubblicità e senza account. Non sta sul Play
           Store: si scarica da GitHub, dove sta anche tutto il codice del sito.
         </p>
         <p>
           <a
-            href="https://github.com/mich-de/sagre/releases/download/v1.0/eventi-sagre-v1.0.apk"
+            href="https://github.com/mich-de/sagre/releases/download/v1.1/yammit-v1.1.apk"
             className="stamp-btn tap tap-grow inline-flex items-center gap-2 border-vermiglio bg-vermiglio px-5 py-3 text-[0.9rem] font-bold text-white"
           >
-            📲 Scarica l’app APK
+            📲 Scarica l’app YammIT! APK
           </a>
         </p>
         <ol className="mt-1 list-decimal space-y-2 pl-5">
-          <li>Tocca il pulsante qui sopra e scarica il file <code className="font-mono text-[0.8em]">eventi-sagre-v1.0.apk</code>.</li>
+          <li>Tocca il pulsante qui sopra e scarica il file <code className="font-mono text-[0.8em]">yammit-v1.1.apk</code>.</li>
           <li>Apri il file scaricato e tocca <strong className="font-semibold text-ink">Installa</strong>.</li>
           <li>
             Android potrebbe chiedere di consentire l’installazione da questa origine

@@ -9,8 +9,8 @@
  * lo schermo è stretto, in un file .ics ci vuole tutto in fila su una riga.
  * ------------------------------------------------------------------------- */
 
-/** L'insegna. La «&» è quella del manifesto, non una «e» scritta comoda. */
-export const SITE_NAME = 'Eventi & Sagre'
+/** L'insegna: YammIT!, con questa grafia. */
+export const SITE_NAME = 'YammIT!'
 
 /** Dove. Minuscolo, perché è un pezzo di frase e non un titolo a sé: chi lo
  *  vuole in stampatello lo mette in stampatello col CSS. */
@@ -24,7 +24,7 @@ export const SITE_WHERE_REST = ' e dintorni'
 
 /** Tutto in fila, per dove non si può andare a capo: il nome del calendario che
  *  finisce nell'agenda del telefono, la firma dentro il file .ics. */
-export const SITE_TITLE = `${SITE_NAME} in ${SITE_WHERE}`
+export const SITE_TITLE = `${SITE_NAME} — sagre ed eventi in ${SITE_WHERE}`
 
 /** Lo spirito, in una riga. Michele, 2026-12-13: tante feste belle qui
  *  intorno non sono ben pubblicizzate e restano tra pochi; il portale le
@@ -35,6 +35,7 @@ export const SITE_PAYOFF = 'Le feste belle ci sono. A volte manca solo chi le ra
 
 /** Il payoff spiegato in due righe, per chi arriva la prima volta. */
 export const SITE_SPIRIT =
-  'Una locandina al bar, una storia Instagram che scade domani, un passaparola tra vicini: ' +
-  'così tante serate qui intorno restano tra pochi, e gli altri le scoprono a festa finita. ' +
-  'Qui le raccogliamo tutte in un cartellone solo, perché la prossima la trovi prima — e ci vai.'
+  'YammIT! raccoglie sagre, presepi viventi, tombolata scostumata, concerti e feste di paese ' +
+  'in penisola sorrentina e dintorni — anche quelle belle ma poco pubblicizzate, nelle frazioni ' +
+  'e in collina. Locandine ufficiali, orari, luoghi e fonti verificate, per sapere subito ' +
+  'cosa c’è oggi, domani e nel weekend.'

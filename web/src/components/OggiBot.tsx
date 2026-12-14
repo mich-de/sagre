@@ -171,7 +171,7 @@ export function OggiBot() {
               <Megaphone size={16} />
             </span>
             <div className="min-w-0 flex-1 leading-tight">
-              <h2 className="font-display text-[1.02rem] font-black">Il Banditore</h2>
+              <h2 className="font-display text-[1.02rem] font-black">Il Banditore di YammIT!</h2>
               <p className="truncate text-[0.74rem] text-white/85">
                 {loading
                   ? 'Leggo il cartellone…'

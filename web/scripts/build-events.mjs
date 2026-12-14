@@ -61,8 +61,8 @@ const fmt = (iso, allDay) => allDay
   ? `;VALUE=DATE:${iso.slice(0, 10).replace(/-/g, '')}`
   : `:${new Date(iso).toISOString().replace(/[-:]/g, '').split('.')[0]}Z`
 const now = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'
-const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Eventi Penisola Sorrentina//IT',
-  'X-WR-CALNAME:Eventi & Sagre penisola sorrentina e dintorni', 'X-WR-TIMEZONE:Europe/Rome',
+const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//YammIT!//IT',
+  'X-WR-CALNAME:YammIT! — sagre ed eventi in penisola sorrentina e dintorni', 'X-WR-TIMEZONE:Europe/Rome',
   ...events.flatMap((e) => ['BEGIN:VEVENT', `UID:${e.id}@eventi-penisola`, `DTSTAMP:${now}`,
     `DTSTART${fmt(e.start, e.allDay)}`, `DTEND${fmt(e.end, e.allDay)}`,
     `SUMMARY:${esc(e.title)}`,
@@ -199,11 +199,11 @@ for (const e of events) {
     ...(e.location ? { location: { '@type': 'Place', name: e.location, address: e.location } } : {}) }
   const html = `<!doctype html><html lang="it"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escHtml(e.title)} — ${escHtml(when)} | Eventi e sagre in penisola sorrentina</title>
+<title>${escHtml(e.title)} — ${escHtml(when)} | YammIT!</title>
 <meta name="description" content="${escHtml(desc)}">
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="event"><meta property="og:locale" content="it_IT">
-<meta property="og:site_name" content="Eventi &amp; Sagre in penisola sorrentina e dintorni">
+<meta property="og:site_name" content="YammIT!">
 <meta property="og:title" content="${escHtml(e.title)}">
 <meta property="og:description" content="${escHtml(desc)}">
 <meta property="og:url" content="${url}"><meta property="og:image" content="${escHtml(og.url)}">
