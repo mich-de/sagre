@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, MapPin } from 'lucide-react'
+import { ArrowRight, MapPin, Search, X } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { groupByPlace } from '../lib/places'
 import { eventEndExclusive, eventStart } from '../lib/dates'
@@ -19,6 +19,7 @@ const NOT_A_TOWN =
  *  (parametro `luogo`, lo stesso dei filtri della home). */
 export function Paesi() {
   const { events, loading, error } = useCalendarEvents()
+  const [query, setQuery] = useState('')
 
   const paesi = useMemo(() => {
     const now = new Date()
@@ -38,6 +39,18 @@ export function Paesi() {
       )
   }, [events])
 
+  /* Ricerca sul nome del paese (senza accenti/maiuscole) e, in più, sul
+     titolo della prossima festa: chi cerca «zeppolata» trova il paese. */
+  const filtered = useMemo(() => {
+    const q = normalizePlace(query)
+    if (!q) return paesi
+    return paesi.filter(
+      (p) =>
+        normalizePlace(p.name).includes(q) ||
+        (p.next ? normalizePlace(p.next.title).includes(q) : false)
+    )
+  }, [paesi, query])
+
   return (
     <main className="page-x mx-auto max-w-5xl pb-[max(4rem,env(safe-area-inset-bottom))]">
       <section className="animate-ink-rise pt-8 pb-6 sm:pt-12">
@@ -49,6 +62,35 @@ export function Paesi() {
           Ogni paese col suo conto: quante feste stanno arrivando e qual è la prossima.
           Tocca un nome e il cartellone si apre già filtrato su quel paese.
         </p>
+        <div className="relative mt-6 max-w-xl">
+          <Search size={16} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cerca un paese…"
+            aria-label="Cerca un paese"
+            /* 16px pieni: sotto quella misura Safari su iPhone ingrandisce la pagina. */
+            className="w-full rounded-[4px] border border-ink/30 bg-paper-hi py-2.5 pr-10 pl-9 text-base text-ink outline-none transition placeholder:text-ink-faint focus:border-ottanio focus:ring-2 focus:ring-limone/60 sm:py-2 sm:text-sm"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Cancella ricerca"
+              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1.5 text-ink-faint hover:text-ink"
+            >
+              <X size={16} />
+            </button>
+          )}
+        </div>
+        {query && !loading && !error && (
+          <p className="mt-2 text-sm text-ink-soft" role="status">
+            {filtered.length === 1
+              ? '1 paese trovato'
+              : `${filtered.length} paesi trovati`}
+          </p>
+        )}
       </section>
 
       {loading ? (
@@ -59,13 +101,22 @@ export function Paesi() {
         </div>
       ) : error ? (
         <p className="border border-vermiglio/30 bg-vermiglio/10 p-4 text-sm text-ink">{error}</p>
-      ) : paesi.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <p className="border-t-2 border-ink py-6 text-[0.95rem] text-ink-soft">
-          Per ora nessun paese ha feste in arrivo sul cartellone.
+          {query ? (
+            <>
+              Nessun paese per «{query}».{' '}
+              <button type="button" onClick={() => setQuery('')} className="font-bold text-vermiglio underline underline-offset-4">
+                Mostra tutti
+              </button>
+            </>
+          ) : (
+            'Per ora nessun paese ha feste in arrivo sul cartellone.'
+          )}
         </p>
       ) : (
         <ul className="border-t-2 border-ink">
-          {paesi.map((paese) => (
+          {filtered.map((paese) => (
             <li key={paese.key} className="border-b border-ink/15">
               <Link
                 to={`/?luogo=${encodeURIComponent(paese.name)}&vista=list`}
