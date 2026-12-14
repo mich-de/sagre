@@ -28,12 +28,12 @@ export function BottomNav() {
               to={to}
               aria-label={label}
               aria-current={active ? 'page' : undefined}
-              className="flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[0.68rem] font-extrabold tracking-wide uppercase transition focus-visible:outline-3 focus-visible:outline-vermiglio"
+              className="flex min-h-[4.25rem] flex-col items-center justify-center gap-1 px-1 py-2.5 text-[0.68rem] font-extrabold tracking-wide uppercase transition focus-visible:outline-3 focus-visible:outline-vermiglio"
             >
               <span
                 className={`flex h-8 w-12 items-center justify-center rounded-full transition-all ${
                   active
-                    ? '-translate-y-0.5 bg-vermiglio text-white shadow-[2px_2px_0_#1b2340]'
+                    ? 'bg-vermiglio text-white shadow-[2px_2px_0_#1b2340]'
                     : 'text-ink-soft'
                 }`}
               >

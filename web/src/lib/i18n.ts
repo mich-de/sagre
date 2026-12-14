@@ -83,7 +83,9 @@ const P = (
   pt: string,
 ): Pattern => ({
   re,
-  make: (m, lang) => ({ en, es, pt })[lang].replace(/\{(\d+)\}/g, (_, i) => m[Number(i)] || ''),
+  // I template qui sotto usano $1/$2 (stile regex): sostituirli davvero,
+  // altrimenti in pagina restano i segnaposto («From $1 to $2»).
+  make: (m, lang) => ({ en, es, pt })[lang].replace(/\$(\d+)|\{(\d+)\}/g, (_, a, b) => m[Number(a ?? b)] || ''),
 })
 
 /* Frasi con numeri, date o nomi: il dizionario esatto non basta. I contenuti

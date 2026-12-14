@@ -14,6 +14,29 @@ for (const [, key, en, es, pt] of entries) {
 }
 console.log(`i18n OK: ${entries.length} voci complete in EN/ES/PT`)
 
+// Segnaposto: le voci esatte non devono contenere $1/{1} (finirebbero in
+// pagina tali e quali) e i pattern in i18n.ts devono sostituire davvero
+// i $n dei template (bug «From $1 to $2» / «ON NOW · UNTIL $1»).
+for (const [, key, en, es, pt] of entries) {
+  for (const [lang, value] of [['en', en], ['es', es], ['pt', pt]]) {
+    if (/\$\d+|\{\d+\}/.test(JSON.parse(value))) throw new Error(`Segnaposto non sostituito in traduzione ${lang} per: ${JSON.parse(key)}`)
+  }
+}
+const i18nSource = readFileSync(new URL('../src/lib/i18n.ts', import.meta.url), 'utf8')
+if (!i18nSource.includes('replace(/\\$(\\d+)|\\{(\\d+)\\}/g')) {
+  throw new Error('i18n.ts: la sostituzione dei segnaposto $n/{n} nei pattern manca o è cambiata')
+}
+const patternTemplates = [...i18nSource.matchAll(/P\(\/.+?\/[a-z]*,\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")\s*,\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")\s*,\s*('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")\)/g)]
+if (patternTemplates.length < 50) throw new Error(`Pattern i18n non riconosciuti dal controllo: ${patternTemplates.length}`)
+for (const [, ...templates] of patternTemplates) {
+  for (const template of templates) {
+    for (const [, index] of template.matchAll(/\$(\d+)|\{(\d+)\}/g)) {
+      if (Number(index) < 1 || Number(index) > 9) throw new Error(`Segnaposto i18n fuori intervallo: ${template}`)
+    }
+  }
+}
+console.log(`segnaposti i18n OK: ${patternTemplates.length} pattern con sostituzione $n attiva`)
+
 // Contenuti evento: copertura traduzioni lingua/mese sugli eventi futuri.
 import { existsSync, readdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'

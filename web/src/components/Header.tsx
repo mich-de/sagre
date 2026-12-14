@@ -158,7 +158,7 @@ export function Header() {
           <nav
             ref={navRef}
             aria-label="Sezioni del cartellone"
-            className="no-scrollbar flex snap-x snap-mandatory items-center gap-1.5 overflow-x-auto px-4 pb-2.5 sm:justify-center sm:px-6"
+            className="no-scrollbar flex snap-x snap-mandatory items-center gap-1.5 overflow-x-auto px-4 pt-1.5 pb-3.5 sm:justify-center sm:px-6"
           >
             {NAV.map(({ to, label, icon: Icon }) => {
               const active = to === '/' ? pathname === '/' : pathname.startsWith(to)
@@ -180,8 +180,6 @@ export function Header() {
               )
             })}
           </nav>
-          <span className="pointer-events-none absolute inset-y-0 left-0 w-5 bg-gradient-to-r from-paper to-transparent sm:hidden" aria-hidden />
-          <span className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-paper via-paper/80 to-transparent sm:hidden" aria-hidden />
         </div>
       </div>
     </header>
