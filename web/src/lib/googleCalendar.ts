@@ -210,6 +210,14 @@ async function fetchViaIcs(): Promise<CalendarEvent[]> {
 }
 
 export async function fetchUpcomingEvents(): Promise<CalendarEvent[]> {
+  // Fonte principale: CSV su GitHub -> data/events.json statico, niente limiti Google.
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}data/events.json`)
+    if (res.ok) {
+      const data = (await res.json()) as CalendarEvent[]
+      if (Array.isArray(data) && data.length) return data
+    }
+  } catch { /* fallback sotto */ }
   try {
     return await fetchViaApi()
   } catch (err) {

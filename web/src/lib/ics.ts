@@ -113,13 +113,13 @@ export function eventPageUrl(event: CalendarEvent): string {
  * calendario non è configurato non si finge: `null`, e il pulsante non compare
  * invece di portare a un errore. */
 
-const CALENDAR_ID = import.meta.env.VITE_GOOGLE_CALENDAR_ID as string | undefined
 
 /** L'indirizzo da copiare e incollare, in https: buono per Google Calendar,
  *  che chiede l'indirizzo scritto a mano. */
 export function subscriptionUrl(): string | null {
-  if (!CALENDAR_ID) return null
-  return `https://calendar.google.com/calendar/ical/${encodeURIComponent(CALENDAR_ID)}/public/basic.ics`
+  // Feed nostro, generato dai CSV GitHub a ogni build: sincronizzabile in
+  // Google Calendar (Altri calendari -> Da URL), iPhone e Outlook.
+  return new URL(`${import.meta.env.BASE_URL}data/eventi.ics`, window.location.origin).toString()
 }
 
 /** Lo stesso indirizzo in `webcal:`, che iPhone, Mac e Outlook riconoscono
