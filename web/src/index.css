@@ -11,33 +11,33 @@
    ========================================================================= */
 
 @theme {
-  --font-display: "Fraunces", "Iowan Old Style", Georgia, "Times New Roman", serif;
-  --font-body: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Archivo Black", "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-hand: "Caveat", "Segoe Print", cursive;
 
   /* Carta calda, pulita: crema, non ingiallita */
-  --color-paper: #faf3e7;
-  --color-paper-hi: #fffdf7;
-  --color-paper-2: #f3e7d2;
-  --color-paper-3: #e6d3ae;
+  --color-paper: #fff3dc;
+  --color-paper-hi: #fffaf0;
+  --color-paper-2: #f7e8c8;
+  --color-paper-3: #ecd29e;
 
   /* Inchiostro bruno profondo */
-  --color-ink: #26190f;
-  --color-ink-soft: #5d4832;
-  --color-ink-faint: #7d6750;
+  --color-ink: #1b2340;
+  --color-ink-soft: #3d4460;
+  --color-ink-faint: #6b7191;
 
   /* Accenti del posto: pomodoro, limone, foglia, maiolica */
-  --color-vermiglio: #c02b18;
+  --color-vermiglio: #d93a2b;
   --color-vino: #6d2e46;
   --color-oliva: #55702c;
-  --color-ottanio: #1a4f9c;
-  --color-maiolica: #1a4f9c;
-  --color-maiolica-deep: #123a75;
+  --color-ottanio: #1b2340;
+  --color-maiolica: #1b2340;
+  --color-maiolica-deep: #1b2340;
   --color-foglia: #3f7a2e;
   --color-senape: #c98a12;
   --color-prugna: #9c3d54;
   --color-terracotta: #2e5a88;
-  --color-limone: #f0bd1e;
+  --color-limone: #f2c230;
 }
 
 /* ---------------------------------------------------------------- base -- */
@@ -225,22 +225,11 @@ button:not(:disabled) {
   mask-image: radial-gradient(closest-side, black 30%, transparent 72%);
 }
 
-/* Striscia di maioliche: rombi blu, limone e pomodoro su crema.
-   Sta in testa alla pagina e in cima al cartellone, come il bordo
-   dipinto di un piatto — il segno del posto, non decorazione a caso. */
+/* Striscia da manifesto: inchiostri del Banditore, rosso/inchiostro/limone. */
 .bunting,
 .tile-strip {
-  height: 18px;
-  background-color: #fffdf7;
-  background-image:
-    radial-gradient(circle at 9px 9px, var(--color-vermiglio) 2px, transparent 2.8px),
-    radial-gradient(circle at 27px 9px, var(--color-limone) 2.6px, transparent 3.4px),
-    linear-gradient(45deg, transparent 40%, var(--color-maiolica) 40%, var(--color-maiolica) 60%, transparent 60%),
-    linear-gradient(-45deg, transparent 40%, var(--color-maiolica) 40%, var(--color-maiolica) 60%, transparent 60%),
-    repeating-linear-gradient(90deg, rgba(26,79,156,.55) 0 1px, transparent 1px 18px);
-  background-size: 36px 18px, 36px 18px, 18px 18px, 18px 18px, 18px 18px;
-  border-top: 2px solid var(--color-maiolica-deep);
-  border-bottom: 2px solid var(--color-maiolica-deep);
+  height: 10px;
+  background: repeating-linear-gradient(90deg, var(--color-vermiglio) 0 42px, var(--color-ink) 42px 84px, var(--color-limone) 84px 126px);
 }
 
 /* Nastro rosso cucito della locandina promo: occhiello/categorie. */

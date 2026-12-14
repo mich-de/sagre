@@ -1,6 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect width="64" height="64" fill="#F2E9D8"/>
-  <rect x="5" y="5" width="54" height="54" fill="none" stroke="#171310" stroke-width="4"/>
-  <rect x="11" y="11" width="42" height="12" fill="#C8321E"/>
-  <text x="32" y="51" font-family="Georgia, 'Times New Roman', serif" font-size="30" font-weight="bold" text-anchor="middle" fill="#171310">S</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="#FFF3DC"/><g transform="translate(5.760000000000002 9.735757575757578) scale(0.3975757575757575)">
+<path d="M34 66h12l5 24H38z" fill="#1B2340"/><path d="M20 46 76 22v66L20 64z" fill="#D93A2B"/>
+<rect x="11" y="44" width="11" height="22" rx="3" fill="#1B2340"/>
+<path d="M36 42l13 13 13-15M49 55v14" fill="none" stroke="#FFF3DC" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M88 36q11 19 0 38M101 26q18 29 0 58" fill="none" stroke="#1B2340" stroke-width="7" stroke-linecap="round"/></g></svg>

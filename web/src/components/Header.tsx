@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { AtSign, BarChart3, CalendarDays, CloudSun, Images, Info, MapPin, ShieldCheck } from 'lucide-react'
 import { SITE_WHERE_SHORT, SITE_WHERE_REST } from '../lib/site'
+import { BrandMark, Wordmark } from './BrandMark'
 
 const TODAY_LINE = new Date().toLocaleDateString('it-IT', {
   weekday: 'long',
@@ -39,15 +40,9 @@ export function Header() {
       <div className="tile-strip" aria-hidden />
       <div className="mx-auto flex max-w-5xl flex-col gap-0.5 px-4 pt-2.5 pb-1.5 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:px-6 sm:pt-3 sm:pb-2.5">
         <Link to="/" className="group flex min-w-0 items-center gap-3">
-          {/* Marchio: rombo di maiolica con centro limone, disegnato a CSS. */}
-          <span className="relative hidden h-9 w-9 shrink-0 rotate-45 border-2 border-ottanio bg-paper-hi min-[420px]:block" aria-hidden>
-            <span className="absolute inset-[7px] bg-limone" />
-            <span className="absolute inset-[13px] rounded-full bg-vermiglio" />
-          </span>
+          <BrandMark className="h-9 w-auto shrink-0 sm:h-11" />
           <span className="min-w-0">
-            <span className="block font-display text-[1.4rem] leading-none font-black tracking-tight text-vermiglio sm:text-3xl">
-              YammIT!
-            </span>
+            <Wordmark className="block text-[1.4rem] leading-none sm:text-3xl" />
             <span className="mt-1 block truncate text-[0.68rem] font-bold tracking-[0.16em] uppercase text-ottanio">
               {SITE_WHERE_SHORT}
               <span className="hidden sm:inline">{SITE_WHERE_REST}</span>

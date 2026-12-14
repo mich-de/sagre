@@ -1,3 +1,4 @@
+import { BrandMark, Wordmark } from '../components/BrandMark'
 import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -145,8 +146,9 @@ export function Home() {
       <section className="no-print relative animate-ink-rise pt-6 pb-4 sm:pt-8">
         <p className="eyebrow ribbon leading-relaxed">Sagre · presepi viventi · tombolate scostumate · concerti</p>
         <div className="mt-1.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <h1 className="font-display text-[2.2rem] leading-[1.02] font-black tracking-tight text-vermiglio sm:text-6xl">
-            YammIT!
+          <h1 className="font-display text-[2.2rem] leading-[1.02] tracking-tight text-ink sm:text-6xl">
+            <BrandMark className="mr-3 inline-block h-[0.95em] w-auto align-[-0.12em]" />
+            Yamm<span className="text-vermiglio">IT!</span>
             <span className="mt-1 block font-display text-[1.2rem] leading-tight font-semibold tracking-normal text-ottanio italic sm:text-2xl">
               sagre ed eventi in {SITE_WHERE}
             </span>
@@ -424,6 +426,11 @@ export function Home() {
 
       <footer className="mt-10 pt-2 pb-2">
         <div className="tile-strip mb-5" aria-hidden />
+        <div className="mb-3 flex items-center gap-2.5">
+          <BrandMark className="h-8 w-auto" />
+          <Wordmark className="text-xl" />
+          <span className="text-[0.8rem] font-semibold text-ink-soft">Le feste belle ci sono. A volte manca solo chi le racconta.</span>
+        </div>
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
           <p className="max-w-md text-[0.85rem] leading-relaxed text-ink-soft">
             <span className="hand text-[1.25rem] text-ottanio">stampato in proprio,</span>{' '}
@@ -443,7 +450,7 @@ export function Home() {
         </div>
         <p className="no-print mt-3 text-[0.85rem] font-bold">
           <a
-            href="https://yammit.app/app/yammit-v1.1.apk"
+            href="https://yammit.app/app/yammit-v1.2.apk"
             className="text-ink-soft transition-colors hover:text-vermiglio"
           >
             📲 Scarica l’app Android YammIT! gratuita

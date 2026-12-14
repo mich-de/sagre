@@ -21,6 +21,7 @@ import { CATEGORIES } from '../lib/categorize'
 import { subscriptionUrl, webcalUrl } from '../lib/ics'
 import { SITE_PAYOFF, SITE_SPIRIT } from '../lib/site'
 import { CreatorCredit } from '../components/CreatorCredit'
+import { BrandMark, Wordmark } from '../components/BrandMark'
 
 /** La pagina che spiega il sito: cos'è, come si usa, come far mettere la
  *  propria festa e da dove arrivano i dati.
@@ -39,10 +40,11 @@ export function About() {
 
         <p className="eyebrow">Lo spirito · Edizione locale</p>
 
-        <h1 className="mt-3 font-display text-[2.6rem] leading-[1.05] font-black tracking-tight text-ink sm:text-[3.8rem]">
+        <BrandMark className="mt-2 h-16 w-auto sm:h-20" />
+        <h1 className="mt-3 font-display text-[2.6rem] leading-[1.05] tracking-tight text-ink sm:text-[3.8rem]">
           Cos’è
           <br />
-          <span className="italic text-vermiglio">YammIT!</span>
+          <Wordmark />
         </h1>
 
         <p className="mt-5 max-w-xl font-display text-[1.35rem] leading-snug font-extrabold text-ink">
@@ -229,14 +231,14 @@ export function About() {
         </p>
         <p>
           <a
-            href="https://yammit.app/app/yammit-v1.1.apk"
+            href="https://yammit.app/app/yammit-v1.2.apk"
             className="stamp-btn tap tap-grow inline-flex items-center gap-2 border-vermiglio bg-vermiglio px-5 py-3 text-[0.9rem] font-bold text-white"
           >
             📲 Scarica l’app YammIT! APK
           </a>
         </p>
         <ol className="mt-1 list-decimal space-y-2 pl-5">
-          <li>Tocca il pulsante qui sopra e scarica il file <code className="font-mono text-[0.8em]">yammit-v1.1.apk</code>.</li>
+          <li>Tocca il pulsante qui sopra e scarica il file <code className="font-mono text-[0.8em]">yammit-v1.2.apk</code>.</li>
           <li>Apri il file scaricato e tocca <strong className="font-semibold text-ink">Installa</strong>.</li>
           <li>
             Android potrebbe chiedere di consentire l’installazione da questa origine

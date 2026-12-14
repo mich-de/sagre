@@ -1,10 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#FAF3E7"/>
-  <rect x="0" y="0" width="1200" height="26" fill="#B3402A"/>
-  <rect x="0" y="604" width="1200" height="26" fill="#2E6E6A"/>
-  <text x="80" y="180" font-family="Georgia, serif" font-size="44" fill="#B3402A" font-style="italic">Il cartellone del paese</text>
-  <text x="76" y="300" font-family="Georgia, serif" font-size="96" font-weight="900" fill="#2B2118">Eventi &amp; Sagre</text>
-  <text x="80" y="400" font-family="Georgia, serif" font-size="62" font-weight="700" fill="#2B2118">in penisola sorrentina</text>
-  <text x="80" y="480" font-family="Georgia, serif" font-size="62" font-weight="700" fill="#2B2118">e dintorni</text>
-  <text x="82" y="552" font-family="Verdana, sans-serif" font-size="30" fill="#6B5B4A">Sagre · feste · presepi viventi · tombolate · concerti</text>
-</svg>
+<rect width="1200" height="630" fill="#FFF3DC"/><rect width="1200" height="22" fill="#D93A2B"/><rect y="608" width="1200" height="22" fill="#1B2340"/>
+<g transform="translate(70 150) scale(2.878787878787879)">
+<path d="M34 66h12l5 24H38z" fill="#1B2340"/><path d="M20 46 76 22v66L20 64z" fill="#D93A2B"/>
+<rect x="11" y="44" width="11" height="22" rx="3" fill="#1B2340"/>
+<path d="M36 42l13 13 13-15M49 55v14" fill="none" stroke="#FFF3DC" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M88 36q11 19 0 38M101 26q18 29 0 58" fill="none" stroke="#1B2340" stroke-width="7" stroke-linecap="round"/></g>
+<text x="490" y="285" font-family="Liberation Sans, Arial, sans-serif" font-size="118" font-weight="bold" letter-spacing="-3"><tspan fill="#1B2340">Yamm</tspan><tspan fill="#D93A2B">IT!</tspan></text>
+<text x="495" y="365" font-family="Liberation Sans, Arial, sans-serif" font-size="40" font-weight="bold" fill="#1B2340">Le feste belle ci sono.</text>
+<text x="495" y="418" font-family="Liberation Sans, Arial, sans-serif" font-size="40" font-weight="bold" fill="#1B2340">A volte manca solo chi le racconta.</text>
+<text x="495" y="495" font-family="Liberation Sans, Arial, sans-serif" font-size="30" fill="#3D4460">Sagre · presepi viventi · tombolata · concerti</text>
+<text x="495" y="540" font-family="Liberation Sans, Arial, sans-serif" font-size="30" font-weight="bold" fill="#D93A2B">yammit.app</text>
+<circle cx="1120" cy="90" r="34" fill="#F2C230"/></svg>
