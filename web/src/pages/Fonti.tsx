@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AtSign,
   Building2,
   CalendarDays,
+  ChevronDown,
   ExternalLink,
   Camera,
   Globe2,
@@ -25,6 +26,8 @@ import { eventEndExclusive, eventStart } from '../lib/dates'
 import { normalizePlace, placeOf } from '../lib/places'
 import { extractContacts, type ContactKind } from '../lib/social'
 import { useSearchStats } from '../lib/searchStats'
+import { eventSlug } from '../lib/eventUrl'
+import { resolvePoster } from '../lib/postersPure'
 
 type SourceKind = Exclude<ContactKind, 'phone' | 'email'>
 type CategoryKey =
@@ -619,7 +622,7 @@ export function Fonti() {
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft">
           Una scheda per ogni location, con sito web e profili social insieme:
           comuni, pro loco, parrocchie, hotel, locali, organizzatori e portali
-          locali. Cerca per nome, paese, frazione o festa.
+          locali. Cerca per nome, paese, frazione o festa e tocca una fonte per vedere gli eventi già postati sul sito.
         </p>
 
         {!loading && !error && (
@@ -771,12 +774,21 @@ function FilterChip({
 }
 
 function SourceCard({ source }: { source: SourceProfile }) {
+  const [open, setOpen] = useState(false)
+  const [showAll, setShowAll] = useState(false)
+  const panelId = useId()
   const next = source.upcoming[0]
   const postHref = source.channels.find((c) => c.postHref)?.postHref
   const channelSummary =
     source.channels.length === 1
       ? source.channels[0].label
       : `${source.channels.length} canali · sito e social`
+  const past = source.events
+    .filter((e) => !source.upcoming.some((u) => u.id === e.id))
+    .sort((a, b) => eventStart(b).getTime() - eventStart(a).getTime())
+  const ordered = [...source.upcoming, ...past]
+  const visible = showAll ? ordered : ordered.slice(0, 12)
+
   return (
     <li className="flex flex-col border border-ink/20 bg-paper-hi p-4 shadow-[3px_3px_0_rgba(38,25,15,0.12)]">
       <div className="flex items-start gap-3">
@@ -788,7 +800,15 @@ function SourceCard({ source }: { source: SourceProfile }) {
             {channelSummary}
           </p>
           <h3 className="font-display text-xl leading-tight font-black break-words text-ink" title={source.name}>
-            {source.name}
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={open}
+              aria-controls={panelId}
+              className="text-left transition hover:text-vermiglio focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ottanio"
+            >
+              {source.name}
+            </button>
           </h3>
         </div>
         <span className="shrink-0 text-right">
@@ -845,16 +865,16 @@ function SourceCard({ source }: { source: SourceProfile }) {
         </p>
       )}
 
-      <p className="mt-3 flex-1 text-sm leading-relaxed text-ink-soft">
+      <p className="mt-3 text-sm leading-relaxed text-ink-soft">
         {next ? (
           <>
             Prossima scheda:{' '}
-            <strong className="font-bold text-ink">{next.title}</strong>
+            <Link to={`/evento/${eventSlug(next)}?vista=list`} className="font-bold text-ink underline decoration-vermiglio/40 underline-offset-4 hover:text-vermiglio">
+              {next.title}
+            </Link>
             {' · '}
             {eventStart(next).toLocaleDateString('it-IT', {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
+              weekday: 'long', day: 'numeric', month: 'long',
             })}
           </>
         ) : source.events.length === 0 ? (
@@ -872,13 +892,18 @@ function SourceCard({ source }: { source: SourceProfile }) {
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link
-          to={`/?q=${encodeURIComponent(source.eventQuery)}&vista=list`}
-          className="inline-flex min-h-11 items-center gap-1.5 border border-vermiglio bg-vermiglio px-3 py-2 text-[0.8rem] font-bold text-paper-hi transition hover:bg-ink"
+        <button
+          type="button"
+          disabled={source.events.length === 0}
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls={panelId}
+          className="inline-flex min-h-11 items-center gap-1.5 border border-vermiglio bg-vermiglio px-3 py-2 text-[0.8rem] font-bold text-paper-hi transition hover:bg-ink disabled:cursor-not-allowed disabled:border-ink/20 disabled:bg-paper-2 disabled:text-ink-faint"
         >
           <CalendarDays size={14} />
-          Vedi eventi
-        </Link>
+          {open ? 'Nascondi eventi' : `Vedi eventi sul sito${source.events.length ? ` · ${source.events.length}` : ''}`}
+          <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
         {postHref && (
           <a
             href={postHref}
@@ -891,6 +916,57 @@ function SourceCard({ source }: { source: SourceProfile }) {
           </a>
         )}
       </div>
+
+      {open && source.events.length > 0 && (
+        <div id={panelId} className="mt-4 border-t-2 border-ink pt-3">
+          <p className="text-[0.7rem] font-extrabold tracking-[0.12em] uppercase text-ink-faint">
+            Eventi postati sul sito · {source.upcoming.length} in arrivo
+            {past.length > 0 ? ` · ${past.length} nello storico` : ''}
+          </p>
+          <ul className="mt-2 divide-y divide-ink/10">
+            {visible.map((event) => {
+              const start = eventStart(event)
+              const isPast = !source.upcoming.some((u) => u.id === event.id)
+              const poster = resolvePoster(event, { thumb: null, updatedAt: null })
+              return (
+                <li key={event.id}>
+                  <Link
+                    to={`/evento/${eventSlug(event)}?vista=list`}
+                    className="group flex min-h-14 items-center gap-3 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ottanio"
+                  >
+                    <span className="flex h-14 w-11 shrink-0 items-center justify-center overflow-hidden bg-paper-2 text-center">
+                      {poster ? (
+                        <img src={poster} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+                      ) : (
+                        <CalendarDays size={18} className="text-ink-faint" />
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[0.72rem] font-extrabold tracking-wide text-vermiglio uppercase">
+                        {start.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+                        {!event.allDay && ` · ${start.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`}
+                        {isPast && ' · storico'}
+                      </span>
+                      <span className="mt-0.5 block leading-snug font-bold text-ink group-hover:text-vermiglio">{event.title}</span>
+                      {event.location && <span className="mt-0.5 block truncate text-[0.8rem] text-ink-soft">{event.location}</span>}
+                    </span>
+                    <span aria-hidden className="shrink-0 font-black text-vermiglio">›</span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+          {ordered.length > 12 && (
+            <button
+              type="button"
+              onClick={() => setShowAll((v) => !v)}
+              className="mt-2 min-h-11 w-full border border-ink/25 px-3 py-2 text-sm font-bold text-ink transition hover:border-vermiglio hover:text-vermiglio"
+            >
+              {showAll ? 'Mostra meno' : `Mostra tutti i ${ordered.length} eventi`}
+            </button>
+          )}
+        </div>
+      )}
     </li>
   )
 }
