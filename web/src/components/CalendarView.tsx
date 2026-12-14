@@ -37,14 +37,18 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
 
   const fcEvents = useMemo(
     () =>
-      events.map((e) => {
+      events.filter((e) => Number.isFinite(Date.parse(e.start))).map((e) => {
         const extras = extrasOf(e.id)
         const category = categorize(e.title, e.description, extras.category)
+        const startMs = Date.parse(e.start)
+        const endMs = Date.parse(e.end)
+        const safeEnd = Number.isFinite(startMs) && (!Number.isFinite(endMs) || endMs <= startMs)
+          ? new Date(startMs + (e.allDay ? DAY_MS : 3600000)).toISOString() : e.end
         return {
           id: e.id,
           title: e.title,
           start: e.start,
-          end: e.end,
+          end: safeEnd,
           allDay: e.allDay,
           backgroundColor: category.color,
           borderColor: category.color,
@@ -159,7 +163,8 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
   function handleDatesSet(arg: DatesSetArg) {
     /* `arg.start` è il primo giorno *visibile*, che spesso è di fine mese
        precedente: il mese vero sta a metà della finestra. */
-    setCurrent(new Date(arg.start.getTime() + (arg.end.getTime() - arg.start.getTime()) / 2))
+    const mid = new Date(arg.start.getTime() + (arg.end.getTime() - arg.start.getTime()) / 2)
+    setCurrent((prev) => prev.getFullYear() === mid.getFullYear() && prev.getMonth() === mid.getMonth() ? prev : mid)
   }
 
   return (

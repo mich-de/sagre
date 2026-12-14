@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { Component, Suspense, lazy, useEffect, type ReactNode } from 'react'
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { Header } from './components/Header'
 import { Home } from './pages/Home'
@@ -11,7 +11,7 @@ import { InstallApp } from './components/InstallApp'
 
 function App() {
   return (
-    <HashRouter>
+    <HashRouter><ErrorBoundary>
       <div className="min-h-screen">
         <ScrollToTop />
         <TrackViews />
@@ -28,7 +28,7 @@ function App() {
         </Suspense>
         <InstallApp />
       </div>
-    </HashRouter>
+    </ErrorBoundary></HashRouter>
   )
 }
 
@@ -48,4 +48,11 @@ function TrackViews() {
   const { pathname } = useLocation()
   useEffect(() => { const t = setTimeout(() => { void import('./lib/analytics').then((m) => m.trackPageView(pathname)) }, 1500); return () => clearTimeout(t) }, [pathname])
   return null
+}
+
+class ErrorBoundary extends Component<{children: ReactNode},{failed:boolean}> {
+  state={failed:false}
+  static getDerivedStateFromError(){return{failed:true}}
+  render(){ if(!this.state.failed) return this.props.children
+    return <main className="mx-auto max-w-xl px-4 py-16 text-center"><h1 className="font-display text-3xl font-black">Il cartellone si è inceppato</h1><p className="mt-3">Ricarica, oppure apri la lista eventi.</p><p className="mt-6 flex justify-center gap-3"><button className="stamp-btn bg-paper-hi px-4 py-2 font-bold" onClick={()=>location.reload()}>Ricarica</button><a className="stamp-btn bg-senape px-4 py-2 font-bold" href="#/?vista=list">Lista eventi</a></p></main> }
 }

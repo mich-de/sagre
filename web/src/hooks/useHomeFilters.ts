@@ -39,7 +39,7 @@ function pick<T extends string>(value: string | null, allowed: T[], fallback: T)
 function preferredView(): CalendarViewMode {
   const saved = localStorage.getItem(VIEW_KEY)
   if (saved === 'grid' || saved === 'list' || saved === 'map') return saved
-  return window.matchMedia('(max-width: 640px)').matches ? 'list' : 'grid'
+  return 'list' // Oggi/Domani subito, anche desktop: griglia su richiesta
 }
 
 export interface UseHomeFiltersResult {
