@@ -8,6 +8,7 @@ import { resolvePoster } from '../lib/postersPure'
 import { PosterImg } from '../components/PosterImg'
 import { eventEndExclusive, eventStart } from '../lib/dates'
 import type { CalendarEvent } from '../lib/googleCalendar'
+import { eventSlug } from '../lib/eventUrl'
 
 interface PosterItem {
   event: CalendarEvent
@@ -227,7 +228,7 @@ function Wall({
           return (
             <Link
               key={event.id}
-              to={`/?e=${encodeURIComponent(event.id)}&vista=list`}
+              to={`/?e=${eventSlug(event)}&vista=list`}
               className="group block min-w-0"
             >
               <span className={`poster-pin block ${muted ? 'opacity-80' : ''}`}>

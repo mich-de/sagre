@@ -39,6 +39,7 @@ import { linkKind } from '../lib/links'
 import { extractContacts, type ContactKind, type EventContact } from '../lib/social'
 import { categorize } from '../lib/categorize'
 import { downloadIcs, icsFileName } from '../lib/ics'
+import { eventCanonicalUrl } from '../lib/eventUrl'
 import { dayLabel } from '../lib/programma'
 import { WeatherStrip } from './WeatherStrip'
 import {
@@ -142,6 +143,33 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
     return merged
   }, [describedContacts, media?.links])
   const current = images[index] ?? null
+
+  /* Titolo/meta della scheda aperta (anteprima e cronologia); la pagina
+     statica /evento/<slug>--<id>/ porta gli stessi meta ai crawler. */
+  useEffect(() => {
+    const prevTitle = document.title
+    const desc = `${event.title} — ${formatDateRange(event)}${event.location ? ` · ${event.location}` : ''}. ${(event.description || '').replace(/\s+/g, ' ').slice(0, 180)}`
+    document.title = `${event.title} | Eventi e sagre in penisola sorrentina`
+    const touched: [HTMLMetaElement, string | null][] = []
+    const setMeta = (sel: string, val: string) => {
+      const el = document.querySelector<HTMLMetaElement>(sel)
+      if (el) { touched.push([el, el.getAttribute('content')]); el.setAttribute('content', val) }
+    }
+    setMeta('meta[name="description"]', desc)
+    setMeta('meta[property="og:title"]', event.title)
+    setMeta('meta[property="og:description"]', desc)
+    setMeta('meta[property="og:url"]', eventCanonicalUrl(event))
+    setMeta('meta[name="twitter:title"]', event.title)
+    setMeta('meta[name="twitter:description"]', desc)
+    const canon = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    const prevCanon = canon?.getAttribute('href') ?? null
+    canon?.setAttribute('href', eventCanonicalUrl(event))
+    return () => {
+      document.title = prevTitle
+      for (const [el, v] of touched) { if (v === null) el.removeAttribute('content'); else el.setAttribute('content', v) }
+      if (canon && prevCanon) canon.setAttribute('href', prevCanon)
+    }
+  }, [event])
 
   useEffect(() => {
     let aborted = false
@@ -256,7 +284,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
      che si ha sotto gli occhi. Sul telefono si apre il foglio di sistema —
      WhatsApp, dove finiscono davvero le sagre; altrove si copia e basta. */
   async function share() {
-    const url = window.location.href
+    const url = eventCanonicalUrl(event)
     const data = { title: event.title, text: `${event.title} — ${formatDateRange(event)}`, url }
     try {
       if (navigator.share) {

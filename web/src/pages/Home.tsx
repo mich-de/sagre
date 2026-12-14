@@ -45,7 +45,7 @@ export function Home() {
      condivisibile e il tasto indietro torna a quel che c'era prima. */
   const { filters, set, clear, filtering, eventId, openEvent, closeEvent } = useHomeFilters()
   const { query, categories, range, from, to, place, sort, view } = filters
-  const setSelected = useCallback((event: CalendarEvent) => openEvent(event.id), [openEvent])
+  const setSelected = useCallback((event: CalendarEvent) => openEvent(event), [openEvent])
 
   /* Cartellone pubblico: solo eventi in corso o futuri. I passati restano
      nello storico del calendario, fuori da vista, filtri e conteggi. */
@@ -458,11 +458,11 @@ export function Home() {
           /* Sfogliare non lascia tappe nella cronologia: chiudere deve
              riportare al cartellone, non alla sagra di prima. */
           onPrev={
-            navIndex > 0 ? () => openEvent(filtered[navIndex - 1].id, { replace: true }) : null
+            navIndex > 0 ? () => openEvent(filtered[navIndex - 1], { replace: true }) : null
           }
           onNext={
             navIndex >= 0 && navIndex < filtered.length - 1
-              ? () => openEvent(filtered[navIndex + 1].id, { replace: true })
+              ? () => openEvent(filtered[navIndex + 1], { replace: true })
               : null
           }
           position={navIndex >= 0 ? { index: navIndex, total: filtered.length } : null}

@@ -1,11 +1,12 @@
 // CSV (data/eventi-AAAA-MM.csv, separatore ;) -> public/data/events.json + eventi.ics
 // Fonte principale eventi: GitHub. Modifica a mano in Excel, poi build.
-import { readdirSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dataDir = join(root, 'data')
+const ORIGIN = 'https://eventi-penisola-sorrentina-e-dintorni.vercel.app'
 
 function parseCsv(text) {
   const rows = []
@@ -65,8 +66,92 @@ const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Eventi Penisola Sorren
     `SUMMARY:${esc(e.title)}`,
     ...(e.location ? [`LOCATION:${esc(e.location)}`] : []),
     ...(e.description ? [`DESCRIPTION:${esc(e.description)}`] : []),
+    `URL:${eventUrl(e)}`,
     'END:VEVENT']),
   'END:VCALENDAR'].join('\r\n')
+
+// Locandine WebP: sorgenti testo posters-src/*.webp.b64 (push GitHub solo
+// UTF-8) decodificate in public/posters/*.webp. I vecchi wrapper .svg
+// (JPEG base64) vengono rimossi dal checkout di build: nel sito pubblicato
+// restano solo i .webp.
+const postersSrc = join(root, 'posters-src')
+const postersOut = join(root, 'public', 'posters')
+mkdirSync(postersOut, { recursive: true })
+let posterCount = 0
+if (existsSync(postersSrc)) {
+  for (const f of readdirSync(postersSrc).filter((f) => f.endsWith('.webp.b64'))) {
+    writeFileSync(join(postersOut, f.slice(0, -4)), Buffer.from(readFileSync(join(postersSrc, f), 'utf8').trim(), 'base64'))
+    posterCount++
+  }
+}
+for (const f of readdirSync(postersOut).filter((f) => f.endsWith('.svg'))) rmSync(join(postersOut, f))
+console.log(`locandine WebP: ${posterCount}`)
+
+
+// --- Pagine SEO evento: /evento/<slug>--<id>/ statiche con meta OG/JSON-LD,
+// generate dai CSV a ogni build. I crawler (Google, WhatsApp, Facebook) non
+// leggono il frammento #/?e=...: qui trovano titolo, descrizione, locandina;
+// il visitatore viene portato alla scheda nel cartellone. Vecchi link ?e=id
+// restano validi (il router accetta slug--id e solo-id).
+function slugOf(e) {
+  const words = `${e.title} ${e.location || ''}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    .split('-').filter(Boolean)
+  let slug = ''
+  for (const w of words) { if (slug && slug.length + 1 + w.length > 72) break; slug = slug ? `${slug}-${w}` : w }
+  return `${slug || 'evento'}--${e.id}`
+}
+function eventUrl(e) { return `${ORIGIN}/evento/${slugOf(e)}/` }
+const escHtml = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const plain = (t) => String(t || '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim()
+const fmtDate = (e) => new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...(e.allDay ? {} : { hour: '2-digit', minute: '2-digit' }), timeZone: 'Europe/Rome' }).format(new Date(e.start))
+function posterAbs(e) {
+  if (!e.photoUrl) return `${ORIGIN}/og-image.svg`
+  if (/^https?:\/\//.test(e.photoUrl)) return e.photoUrl
+  return ORIGIN + (e.photoUrl.startsWith('/') ? e.photoUrl : `/${e.photoUrl}`)
+}
+const eventoDir = join(root, 'public', 'evento')
+rmSync(eventoDir, { recursive: true, force: true })
+const future = events.filter((e) => new Date(e.end || e.start) >= new Date(Date.now() - 864e5))
+for (const e of events) {
+  const slug = slugOf(e), url = eventUrl(e), img = posterAbs(e)
+  const when = fmtDate(e)
+  const desc = plain(`${e.title}: ${when}${e.location ? `, ${e.location}` : ''}. ${plain(e.description).slice(0, 220)}`).slice(0, 300)
+  const target = `/#/?e=${slug}`
+  const ld = { '@context': 'https://schema.org', '@type': 'Event', name: e.title, startDate: e.start, endDate: e.end || e.start,
+    eventStatus: 'https://schema.org/EventScheduled', url, image: [img], description: desc,
+    ...(e.location ? { location: { '@type': 'Place', name: e.location, address: e.location } } : {}) }
+  const html = `<!doctype html><html lang="it"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escHtml(e.title)} — ${escHtml(when)} | Eventi e sagre in penisola sorrentina</title>
+<meta name="description" content="${escHtml(desc)}">
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="event"><meta property="og:locale" content="it_IT">
+<meta property="og:site_name" content="Eventi &amp; Sagre in penisola sorrentina e dintorni">
+<meta property="og:title" content="${escHtml(e.title)}">
+<meta property="og:description" content="${escHtml(desc)}">
+<meta property="og:url" content="${url}"><meta property="og:image" content="${escHtml(img)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escHtml(e.title)}">
+<meta name="twitter:description" content="${escHtml(desc)}">
+<meta name="twitter:image" content="${escHtml(img)}">
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
+</head><body>
+<h1>${escHtml(e.title)}</h1><p>${escHtml(when)}${e.location ? ` · ${escHtml(e.location)}` : ''}</p>
+<p>${escHtml(plain(e.description).slice(0, 600))}</p>
+<p><a href="${target}">Apri la scheda evento con locandina e dettagli</a></p>
+<script>location.replace(${JSON.stringify(target)})</script>
+</body></html>`
+  mkdirSync(join(eventoDir, slug), { recursive: true })
+  writeFileSync(join(eventoDir, slug, 'index.html'), html)
+}
+const sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  `<url><loc>${ORIGIN}/</loc></url>`,
+  ...future.map((e) => `<url><loc>${eventUrl(e)}</loc></url>`),
+  '</urlset>'].join('\n')
+writeFileSync(join(root, 'public', 'sitemap.xml'), sitemap)
+console.log(`pagine SEO evento: ${events.length}, sitemap: ${future.length + 1} URL`)
 
 mkdirSync(join(root, 'public', 'data'), { recursive: true })
 writeFileSync(join(root, 'public', 'data', 'events.json'), JSON.stringify(events))

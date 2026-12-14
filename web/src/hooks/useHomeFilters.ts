@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { CalendarViewMode, SortKey, TimeRange } from '../lib/filters'
+import { eventIdFromParam, eventSlug } from '../lib/eventUrl'
+import type { CalendarEvent } from '../lib/googleCalendar'
 
 /* ---------------------------------------------------------------------------
  * I filtri stanno nell'indirizzo, non in uno stato qualunque: così il link si
@@ -54,7 +56,7 @@ export interface UseHomeFiltersResult {
   eventId: string
   /** `replace` per lo sfogliare da una scheda all'altra: venti sagre lette di
    *  fila non devono lasciare venti tappe da annullare per uscire. */
-  openEvent: (eventId: string, options?: { replace?: boolean }) => void
+  openEvent: (event: Pick<CalendarEvent,'id'|'title'|'location'>, options?: { replace?: boolean }) => void
   closeEvent: () => void
 }
 
@@ -132,7 +134,7 @@ export function useHomeFilters(): UseHomeFiltersResult {
      aggiungerne un'altra, altrimenti per uscire dal sito servirebbero tanti
      "indietro" quante schede si sono aperte. Chi arriva da un link condiviso
      non ha nessuna tappa da annullare: lì si toglie e basta. */
-  const eventId = params.get('e') ?? ''
+  const eventId = eventIdFromParam(params.get('e') ?? '')
   const pushed = useRef(false)
 
   useEffect(() => {
@@ -140,9 +142,9 @@ export function useHomeFilters(): UseHomeFiltersResult {
   }, [eventId])
 
   const openEvent = useCallback<UseHomeFiltersResult['openEvent']>(
-    (id, options) => {
+    (event, options) => {
       const next = new URLSearchParams(params)
-      next.set('e', id)
+      next.set('e', eventSlug(event))
       const replace = options?.replace ?? false
       setParams(next, { replace })
       if (!replace) pushed.current = true
