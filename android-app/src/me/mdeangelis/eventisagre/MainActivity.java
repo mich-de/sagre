@@ -10,7 +10,7 @@ import java.io.*;
 import java.net.*;
 public class MainActivity extends Activity {
  private WebView web;
- private static final String HOME="https://eventi-penisola-sorrentina-e-dintorni.vercel.app/";
+ private static final String HOME="https://yammit.app/";
  private static final String RELEASES="https://api.github.com/repos/mich-de/sagre/releases/latest";
  public class Bridge {
   @JavascriptInterface public boolean scheduleReminder(String id,String title,String loc,double start,String url){
@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
   web.setWebViewClient(new WebViewClient(){
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
     Uri u=r.getUrl(); String h=u.getHost()==null?"":u.getHost();
-    if(h.endsWith("vercel.app")||h.endsWith("github.io"))return false;
+    if(h.equals("yammit.app")||h.endsWith(".yammit.app")||h.endsWith("vercel.app")||h.endsWith("github.io"))return false;
     try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception ignored){} return true;
    }});
   setContentView(web);

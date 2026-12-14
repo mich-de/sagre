@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://eventi-penisola-sorrentina-e-dintorni.vercel.app/sitemap.xml
+Sitemap: https://yammit.app/sitemap.xml

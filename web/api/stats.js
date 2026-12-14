@@ -171,6 +171,8 @@ function countryOf(req) {
 // CORS solo per le origini note del sito, niente *.
 const ALLOWED_ORIGINS = new Set([
   'https://mich-de.github.io',
+  'https://yammit.app',
+  'https://www.yammit.app',
   'https://eventi-penisola-sorrentina-e-dintorni.vercel.app',
 ])
 function cors(req, res) {

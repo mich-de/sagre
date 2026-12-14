@@ -1,6 +1,6 @@
 import type { CalendarEvent } from './googleCalendar'
 
-export const SITE_ORIGIN = 'https://eventi-penisola-sorrentina-e-dintorni.vercel.app'
+export const SITE_ORIGIN = 'https://yammit.app'
 
 /** Slug leggibile e stabile: titolo (+ luogo se aiuta), poi `--id`.
  * L'id resta la chiave: se il titolo cambia, i vecchi link continuano ad aprire. */

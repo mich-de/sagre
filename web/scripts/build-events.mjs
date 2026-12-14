@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dataDir = join(root, 'data')
-const ORIGIN = 'https://eventi-penisola-sorrentina-e-dintorni.vercel.app'
+const ORIGIN = 'https://yammit.app'
 
 function parseCsv(text) {
   const rows = []

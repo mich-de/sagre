@@ -5,8 +5,8 @@
  *  di sviluppo non sporcano i contatori veri. */
 export function statsApiUrl(): string {
   const host = window.location.hostname
-  if (host === 'localhost' || host === '127.0.0.1' || host.endsWith('.vercel.app')) {
+  if (host === 'localhost' || host === '127.0.0.1' || host === 'yammit.app' || host.endsWith('.vercel.app')) {
     return '/api/stats'
   }
-  return 'https://eventi-penisola-sorrentina-e-dintorni.vercel.app/api/stats'
+  return 'https://yammit.app/api/stats'
 }

@@ -231,7 +231,7 @@ export function todayShareText(all: CalendarEvent[], now = new Date()): string {
       : eventTimeLabel(e)
     return `• ${time} — ${e.title}${e.location ? ` (${e.location})` : ''}`
   })
-  return [`Cosa c'è oggi in penisola sorrentina e dintorni — ${date}`, ...lines, '', 'Cartellone completo: https://eventi-penisola-sorrentina-e-dintorni.vercel.app/'].join('\n')
+  return [`Cosa c'è oggi in penisola sorrentina e dintorni — ${date}`, ...lines, '', 'Cartellone completo: https://yammit.app/'].join('\n')
 }
 
 export { dayLabel }
