@@ -167,9 +167,26 @@ function countryOf(req) {
   const raw = String(req.headers['x-vercel-ip-country'] || req.headers['cf-ipcountry'] || '').toUpperCase()
   return /^[A-Z]{2}$/.test(raw) && raw !== 'XX' ? raw : 'XX'
 }
+// Il mirror GitHub Pages non ha /api: chiama questa API in assoluto.
+// CORS solo per le origini note del sito, niente *.
+const ALLOWED_ORIGINS = new Set([
+  'https://mich-de.github.io',
+  'https://eventi-penisola-sorrentina-e-dintorni.vercel.app',
+])
+function cors(req, res) {
+  const origin = String(req.headers.origin || '')
+  if (ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin)
+    res.setHeader('Vary', 'Origin')
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+    res.setHeader('Access-Control-Max-Age', '86400')
+  }
+}
 function sameOrigin(req) {
   const { host, origin } = req.headers
   if (!origin || !host) return true
+  if (ALLOWED_ORIGINS.has(origin)) return true
   try { return new URL(origin).host === host } catch { return false }
 }
 async function listMonth(prefix, month) {
@@ -248,6 +265,8 @@ async function loadStats() {
 }
 
 export default async function handler(req, res) {
+  cors(req, res)
+  if (req.method === 'OPTIONS') return res.status(204).end()
   try {
     if (req.method === 'POST') {
       if (!sameOrigin(req)) return res.status(403).json({ error: 'Origine non valida' })

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { statsApiUrl } from './statsApi'
 
 export type SearchArea = 'eventi' | 'paesi' | 'fonti'
 
@@ -20,7 +21,6 @@ export function useSearchStats(area: SearchArea, query: string) {
   useEffect(() => {
     const term = query.trim().replace(/\s+/g, ' ').toLowerCase()
     if (term.length < 3 || term.length > 60) return
-    if (window.location.hostname.endsWith('github.io')) return
     const timer = window.setTimeout(() => {
       try {
         const key = `sagre-search-${area}-${term}`
@@ -29,7 +29,7 @@ export function useSearchStats(area: SearchArea, query: string) {
       } catch {
         return
       }
-      fetch('/api/stats', {
+      fetch(statsApiUrl(), {
         method: 'POST',
         keepalive: true,
         headers: { 'Content-Type': 'application/json' },

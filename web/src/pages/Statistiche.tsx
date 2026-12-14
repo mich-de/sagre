@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { statsApiUrl } from '../lib/statsApi'
 import { ArrowRight, Bot, Compass, Globe2, Link2, Monitor, Search, Share2, ShieldCheck, Smartphone, Sparkles } from 'lucide-react'
 
 interface Stats {
@@ -120,7 +121,7 @@ export function Statistiche() {
   useEffect(() => {
     let alive = true
     try { const c = localStorage.getItem('sagre.stats'); if (c) setStats(JSON.parse(c)) } catch { /* cache assente */ }
-    fetch('/api/stats')
+    fetch(statsApiUrl())
       .then(async (response) => {
         if (!response.ok) throw new Error(String(response.status))
         return (await response.json()) as Stats

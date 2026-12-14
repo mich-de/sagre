@@ -11,6 +11,7 @@ const Statistiche = lazy(() => import('./pages/Statistiche').then(m => ({ defaul
 const Admin = lazy(() => import('./pages/Admin').then(m => ({ default: m.Admin })))
 import { InstallApp } from './components/InstallApp'
 import { OggiBot } from './components/OggiBot'
+import { statsApiUrl } from './lib/statsApi'
 
 function App() {
   return (
@@ -52,7 +53,6 @@ function VisitCounter() {
   const { pathname } = useLocation()
   useEffect(() => {
     if (pathname.startsWith('/admin')) return
-    if (window.location.hostname.endsWith('github.io')) return
     try {
       if (sessionStorage.getItem('sagre-stats-session')) return
       sessionStorage.setItem('sagre-stats-session', '1')
@@ -62,7 +62,7 @@ function VisitCounter() {
     const params = new URLSearchParams(window.location.search)
     const hashParams = new URLSearchParams(window.location.hash.split('?')[1] || '')
     const label = (name: string) => params.get(name) || hashParams.get(name) || ''
-    fetch('/api/stats', {
+    fetch(statsApiUrl(), {
       method: 'POST',
       keepalive: true,
       headers: { 'Content-Type': 'application/json' },
