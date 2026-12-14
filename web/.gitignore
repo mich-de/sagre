@@ -29,3 +29,6 @@ dist-ssr
 # Generati da scripts/build-events.mjs
 public/evento/
 public/data/
+
+public/og/
+public/og-image.jpg

@@ -87,6 +87,38 @@ if (existsSync(postersSrc)) {
 for (const f of readdirSync(postersOut).filter((f) => f.endsWith('.svg'))) rmSync(join(postersOut, f))
 console.log(`locandine WebP: ${posterCount}`)
 
+// Anteprime social (WhatsApp/Facebook): NON leggono WebP ne' SVG, vogliono
+// JPG/PNG sotto ~300 KB. Da ogni locandina WebP generiamo una JPG in
+// public/og/ (max 800px, qualita' 78) usata solo come og:image; sul sito
+// resta la WebP leggera. Anche l'immagine di default diventa JPG.
+const ogOut = join(root, 'public', 'og')
+rmSync(ogOut, { recursive: true, force: true })
+mkdirSync(ogOut, { recursive: true })
+const ogDims = new Map()
+try {
+  const sharp = (await import('sharp')).default
+  for (const f of readdirSync(postersOut).filter((f) => f.endsWith('.webp'))) {
+    const name = f.replace(/\.webp$/, '.jpg')
+    const info = await sharp(join(postersOut, f))
+      .resize({ width: 800, height: 800, fit: 'inside', withoutEnlargement: true })
+      .flatten({ background: '#fff8ec' })
+      .jpeg({ quality: 78, mozjpeg: true })
+      .toFile(join(ogOut, name))
+    ogDims.set(name, info)
+  }
+  const ogDefault = join(root, 'public', 'og-image.svg')
+  if (existsSync(ogDefault)) {
+    const info = await sharp(readFileSync(ogDefault), { density: 150 })
+      .resize(1200, 630, { fit: 'cover' }).flatten({ background: '#fff8ec' })
+      .jpeg({ quality: 82, mozjpeg: true })
+      .toFile(join(root, 'public', 'og-image.jpg'))
+    ogDims.set('og-image.jpg', info)
+  }
+  console.log(`anteprime OG JPG: ${ogDims.size}`)
+} catch (err) {
+  console.warn(`anteprime OG non generate (${err.message}): og:image resta WebP`)
+}
+
 
 // --- Pagine SEO evento: /evento/<slug>--<id>/ statiche con meta OG/JSON-LD,
 // generate dai CSV a ogni build. I crawler (Google, WhatsApp, Facebook) non
@@ -110,11 +142,24 @@ function posterAbs(e) {
   if (/^https?:\/\//.test(e.photoUrl)) return e.photoUrl
   return ORIGIN + (e.photoUrl.startsWith('/') ? e.photoUrl : `/${e.photoUrl}`)
 }
+// og:image per WhatsApp/Facebook: JPG generata in public/og/, mai WebP/SVG.
+function ogImage(e) {
+  const fallback = { url: `${ORIGIN}/og-image.jpg`, dims: ogDims.get('og-image.jpg') }
+  if (!e.photoUrl) return fallback
+  const clean = e.photoUrl.split('?')[0]
+  const m = clean.match(/(?:^|\/)posters\/([^/]+)\.webp$/)
+  if (m) {
+    const name = `${m[1]}.jpg`
+    if (ogDims.has(name)) return { url: `${ORIGIN}/og/${name}`, dims: ogDims.get(name) }
+  }
+  if (/^https?:\/\//.test(clean) && /\.(jpe?g|png)$/i.test(clean)) return { url: clean, dims: null }
+  return fallback
+}
 const eventoDir = join(root, 'public', 'evento')
 rmSync(eventoDir, { recursive: true, force: true })
 const future = events.filter((e) => new Date(e.end || e.start) >= new Date(Date.now() - 864e5))
 for (const e of events) {
-  const slug = slugOf(e), url = eventUrl(e), img = posterAbs(e)
+  const slug = slugOf(e), url = eventUrl(e), img = posterAbs(e), og = ogImage(e)
   const when = fmtDate(e)
   const desc = plain(`${e.title}: ${when}${e.location ? `, ${e.location}` : ''}. ${plain(e.description).slice(0, 220)}`).slice(0, 300)
   const target = `/#/?e=${slug}`
@@ -130,11 +175,15 @@ for (const e of events) {
 <meta property="og:site_name" content="Eventi &amp; Sagre in penisola sorrentina e dintorni">
 <meta property="og:title" content="${escHtml(e.title)}">
 <meta property="og:description" content="${escHtml(desc)}">
-<meta property="og:url" content="${url}"><meta property="og:image" content="${escHtml(img)}">
+<meta property="og:url" content="${url}"><meta property="og:image" content="${escHtml(og.url)}">
+<meta property="og:image:secure_url" content="${escHtml(og.url)}">
+<meta property="og:image:type" content="image/jpeg">${og.dims ? `
+<meta property="og:image:width" content="${og.dims.width}"><meta property="og:image:height" content="${og.dims.height}">` : ''}
+<meta property="og:image:alt" content="Locandina: ${escHtml(e.title)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escHtml(e.title)}">
 <meta name="twitter:description" content="${escHtml(desc)}">
-<meta name="twitter:image" content="${escHtml(img)}">
+<meta name="twitter:image" content="${escHtml(og.url)}">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 </head><body>
 <h1>${escHtml(e.title)}</h1><p>${escHtml(when)}${e.location ? ` · ${escHtml(e.location)}` : ''}</p>
