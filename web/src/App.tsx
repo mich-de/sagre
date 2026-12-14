@@ -12,10 +12,11 @@ const Admin = lazy(() => import('./pages/Admin').then(m => ({ default: m.Admin }
 import { InstallApp } from './components/InstallApp'
 import { OggiBot } from './components/OggiBot'
 import { statsApiUrl } from './lib/statsApi'
+import { LanguageProvider } from './components/LanguageProvider'
 
 function App() {
   return (
-    <HashRouter><ErrorBoundary>
+    <HashRouter><LanguageProvider><ErrorBoundary>
       <div className="min-h-screen">
         <ScrollToTop />
         <VisitCounter />
@@ -36,7 +37,7 @@ function App() {
         <InstallApp />
         <OggiBot />
       </div>
-    </ErrorBoundary></HashRouter>
+    </ErrorBoundary></LanguageProvider></HashRouter>
   )
 }
 

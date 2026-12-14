@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { currentLocale } from '../lib/i18n'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useEventExtras } from '../hooks/useEventExtras'
@@ -251,7 +252,7 @@ function Wall({
                 <span className="hand block text-[1.1rem] leading-tight text-ottanio">
                   {dates
                     .map((d) =>
-                      eventStart(d).toLocaleDateString('it-IT', {
+                      eventStart(d).toLocaleDateString(currentLocale(), {
                         weekday: 'short',
                         day: 'numeric',
                         month: 'short',

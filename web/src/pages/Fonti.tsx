@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react'
+import { currentLocale } from '../lib/i18n'
 import { Link } from 'react-router-dom'
 import {
   AtSign,
@@ -874,7 +875,7 @@ function SourceCard({ source }: { source: SourceProfile }) {
               {next.title}
             </Link>
             {' · '}
-            {eventStart(next).toLocaleDateString('it-IT', {
+            {eventStart(next).toLocaleDateString(currentLocale(), {
               weekday: 'long', day: 'numeric', month: 'long',
             })}
           </>
@@ -944,7 +945,7 @@ function SourceCard({ source }: { source: SourceProfile }) {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[0.72rem] font-extrabold tracking-wide text-vermiglio uppercase">
-                        {start.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+                        {start.toLocaleDateString(currentLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
                         {!event.allDay && ` · ${eventTimeLabel(event)}`}
                         {isPast && ' · storico'}
                       </span>

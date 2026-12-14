@@ -1,15 +1,10 @@
 import { useEffect, useRef } from 'react'
+import { LANGS, LANG_LABELS, currentLocale, type Lang } from '../lib/i18n'
+import { useLanguage } from '../hooks/useLanguage'
 import { Link, useLocation } from 'react-router-dom'
 import { AtSign, BarChart3, CalendarDays, CloudSun, Images, Info, MapPin, ShieldCheck } from 'lucide-react'
 import { SITE_WHERE_SHORT, SITE_WHERE_REST } from '../lib/site'
 import { BrandMark, Wordmark } from './BrandMark'
-
-const TODAY_LINE = new Date().toLocaleDateString('it-IT', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-})
 
 export function Header() {
   const { pathname } = useLocation()
@@ -21,6 +16,10 @@ export function Header() {
   const isFonti = pathname.startsWith('/fonti')
   const isStatistiche = pathname.startsWith('/statistiche')
   const ref = useRef<HTMLElement | null>(null)
+  const { lang, setLang } = useLanguage()
+  const todayLine = new Date().toLocaleDateString(currentLocale(), {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  })
 
   /* La testata è alta quanto è alta: chi ci si appoggia in `sticky` legge la
      misura vera invece di un numero scritto a mano che sbaglia sul telefono. */
@@ -51,7 +50,7 @@ export function Header() {
         </Link>
 
         <div className="flex shrink-0 flex-col gap-1 sm:items-end">
-          <span className="hidden text-[0.72rem] font-semibold text-ink-soft capitalize lg:block">{TODAY_LINE}</span>
+          <span className="hidden text-[0.72rem] font-semibold text-ink-soft capitalize lg:block">{todayLine}</span>
           <nav className="no-scrollbar -mx-1 flex items-center gap-1 overflow-x-auto px-1 sm:mx-0 sm:gap-2 sm:overflow-visible sm:px-0" aria-label="Sezioni del cartellone">
             <NavLink to="/" active={pathname === '/'} icon={<CalendarDays size={14} />} label="Calendario" />
             <NavLink to="/paesi" active={isPaesi} icon={<MapPin size={14} />} label="Paesi" />
@@ -61,6 +60,19 @@ export function Header() {
             <NavLink to="/statistiche" active={isStatistiche} icon={<BarChart3 size={14} />} label="Statistiche" />
             <NavLink to="/cosa-e" active={isAbout} icon={<Info size={14} />} label="Cos’è" />
             <NavLink to="/admin" active={isAdmin} icon={<ShieldCheck size={14} />} label="Admin" />
+            <label className="ml-1 flex shrink-0 items-center" data-no-translate>
+              <span className="sr-only">Lingua / Language / Idioma / Língua</span>
+              <select
+                value={lang}
+                onChange={(e) => setLang(e.target.value as Lang)}
+                aria-label="Lingua / Language / Idioma / Língua"
+                className="tap cursor-pointer border-b-[3px] border-transparent bg-transparent px-1 py-1.5 text-[0.8rem] font-black tracking-wide text-ink uppercase outline-none focus:border-vermiglio sm:text-[0.85rem]"
+              >
+                {LANGS.map((code) => (
+                  <option key={code} value={code} aria-label={LANG_LABELS[code]}>{code.toUpperCase()}</option>
+                ))}
+              </select>
+            </label>
           </nav>
         </div>
       </div>

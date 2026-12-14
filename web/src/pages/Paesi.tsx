@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { currentLocale } from '../lib/i18n'
 import { Link } from 'react-router-dom'
 import { ArrowRight, MapPin, Search, X } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
@@ -221,7 +222,7 @@ export function Paesi() {
                       Prossima:{' '}
                       <strong className="font-bold text-ink">{paese.next.title}</strong>
                       {' · '}
-                      {eventStart(paese.next).toLocaleDateString('it-IT', {
+                      {eventStart(paese.next).toLocaleDateString(currentLocale(), {
                         weekday: 'long',
                         day: 'numeric',
                         month: 'long',

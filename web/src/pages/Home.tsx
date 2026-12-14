@@ -20,6 +20,7 @@ import { ChronoSections } from '../components/ChronoSections'
 import { chronoCounts } from '../lib/chrono'
 import { SegnalaFesta } from '../components/SegnalaFesta'
 import { CreatorCredit } from '../components/CreatorCredit'
+import { SocialLinks } from '../components/SocialLinks'
 import { SITE_PAYOFF, SITE_SPIRIT, SITE_TITLE, SITE_WHERE } from '../lib/site'
 import { EventModal } from '../components/EventModal'
 import { FilterBar } from '../components/FilterBar'
@@ -459,7 +460,8 @@ export function Home() {
             · come si installa
           </Link>
         </p>
-        <CreatorCredit className="mt-4" />
+        <SocialLinks className="mt-3" />
+        <CreatorCredit className="mt-3" />
       </footer>
 
       {!selected && <BackToTop />}

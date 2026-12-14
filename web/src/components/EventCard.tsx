@@ -1,4 +1,5 @@
 import { MapPin, Star, CalendarRange, ChevronRight, Camera } from 'lucide-react'
+import { currentLocale } from '../lib/i18n'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { resolvePoster, type EventExtras } from '../lib/postersPure'
 import { categorize } from '../lib/categorize'
@@ -22,7 +23,7 @@ interface EventCardProps {
   weather?: React.ReactNode
 }
 
-const MONTH = (d: Date) => d.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '')
+const MONTH = (d: Date) => d.toLocaleDateString(currentLocale(), { month: 'short' }).replace('.', '')
 
 /** Riga di cartellone: fascetta di categoria, miniatura, data cubitale.
  *  La usano l'elenco su misura e il riquadro di oggi e domani. */
@@ -54,7 +55,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
             {MONTH(start)}
           </span>
           <span className="hand mt-0.5 text-[1.05rem] leading-none text-ink-soft">
-            {start.toLocaleDateString('it-IT', { weekday: 'short' }).replace('.', '')}
+            {start.toLocaleDateString(currentLocale(), { weekday: 'short' }).replace('.', '')}
           </span>
         </span>
       )}
@@ -111,7 +112,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
             cancelled ? 'line-through decoration-vermiglio decoration-2' : ''
           }`}
         >
-          {event.title}
+          <span data-no-translate>{event.title}</span>
         </span>
 
         <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.88rem] text-ink-soft sm:text-[0.92rem]">
@@ -132,7 +133,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
           {event.location && (
             <span className="flex min-w-0 items-start gap-1">
               <MapPin size={12} className="mt-1 shrink-0 text-vermiglio" />
-              <span className="font-medium break-words">{event.location}</span>
+              <span className="font-medium break-words" data-no-translate>{event.location}</span>
             </span>
           )}
           {handle && (

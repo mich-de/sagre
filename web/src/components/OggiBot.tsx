@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { currentLocale } from '../lib/i18n'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Check, ChevronDown, ChevronUp, Megaphone, Send, Share2, X } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
@@ -351,7 +352,7 @@ function BotEventRow({ event, day }: { event: CalendarEvent; day: Date }) {
     : startOfDay(day)
   const datePrefix = relevant.getTime() === startOfDay(now).getTime()
     ? ''
-    : `${relevant.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })} · `
+    : `${relevant.toLocaleDateString(currentLocale(), { weekday: 'short', day: 'numeric', month: 'short' })} · `
   const cat = categorize(event.title, event.description)
   return (
     <li>

@@ -1,4 +1,5 @@
 import { Umbrella, Droplets } from 'lucide-react'
+import { currentLocale } from '../lib/i18n'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { useWeather } from '../hooks/useWeather'
 import { SkyIcon } from './SkyIcon'
@@ -109,6 +110,6 @@ function DayBox({ day }: { day: DayWeather }) {
 function dayLabel(date: string): string {
   const d = parseEventDate(date)
   if (isSameDay(d, new Date())) return 'Oggi'
-  const weekday = d.toLocaleDateString('it-IT', { weekday: 'short' }).replace('.', '')
+  const weekday = d.toLocaleDateString(currentLocale(), { weekday: 'short' }).replace('.', '')
   return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${d.getDate()}`
 }

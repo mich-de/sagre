@@ -1,4 +1,5 @@
 import type { CalendarEvent } from './googleCalendar'
+import { currentLocale } from './i18n'
 
 /* ---------------------------------------------------------------------------
  * Google Calendar, per gli eventi "tutto il giorno", restituisce una data di
@@ -125,8 +126,8 @@ export function isOver(event: CalendarEvent, now: Date = new Date()): boolean {
 /* ------------------------------------------------------------- formati -- */
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('it-IT', o)
-const time = (d: Date) => d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString(currentLocale(), o)
+const time = (d: Date) => d.toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' })
 
 /** "12 ago" — per elenchi compatti e pastiglie. */
 export function shortDate(value: string | Date): string {

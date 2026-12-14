@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { currentLocale } from '../lib/i18n'
 import { CalendarX } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import type { EventExtras } from '../lib/postersPure'
@@ -31,7 +32,7 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }:
       const d = startOfDay(eventStart(event))
       const key = isoDay(d)
       const rel = d.getTime() === today.getTime() ? 'Oggi · ' : d.getTime() === tomorrow.getTime() ? 'Domani · ' : ''
-      const label = rel + d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
+      const label = rel + d.toLocaleDateString(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
       const last = groups[groups.length - 1]
       if (last?.key === key) last.events.push(event)
       else groups.push({ key, label, date: d, events: [event] })

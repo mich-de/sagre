@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { currentLocale } from '../lib/i18n'
 import {
   X,
   MapPin,
@@ -434,8 +435,8 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                 </div>
                 <div className="hand mt-2 text-[1.6rem] capitalize text-limone">
                   {start.getMonth() === end.getMonth()
-                    ? start.toLocaleDateString('it-IT', { month: 'long' })
-                    : `${start.toLocaleDateString('it-IT', { month: 'short' })} – ${end.toLocaleDateString('it-IT', { month: 'short' })}`}
+                    ? start.toLocaleDateString(currentLocale(), { month: 'long' })
+                    : `${start.toLocaleDateString(currentLocale(), { month: 'short' })} – ${end.toLocaleDateString(currentLocale(), { month: 'short' })}`}
                 </div>
               </div>
             )}
@@ -483,7 +484,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                   cancelled ? 'line-through decoration-vermiglio decoration-2' : ''
                 }`}
               >
-                {event.title}
+                <span data-no-translate>{event.title}</span>
               </h2>
               <p className="hand mt-1 text-[1.3rem] leading-tight sm:mt-1.5 sm:text-[1.45rem] text-ottanio">{formatDateRange(event)}</p>
               <AiAutoBadge autoAi={event.autoAi} detailed />
@@ -575,7 +576,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
             </div>
 
             {descriptionText && (
-              <p className="max-w-[72ch] text-[0.95rem] leading-7 whitespace-pre-line text-ink-soft">
+              <p data-no-translate className="max-w-[72ch] text-[0.95rem] leading-7 whitespace-pre-line text-ink-soft">
                 {descriptionText.split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
                   /^https?:\/\//.test(part) ? (
                     <a
@@ -601,7 +602,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
             {(contacts.length > 0 || sourceText) && (
               <div>
                 <p className="eyebrow">Fonte e contatti</p>
-                {sourceText && <p className="mt-2 text-[0.85rem] font-semibold text-ink/75">Fonte: {sourceText}</p>}
+                {sourceText && <p className="mt-2 text-[0.85rem] font-semibold text-ink/75">Fonte: <span data-no-translate>{sourceText}</span></p>}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {contacts.map((contact) => {
                     const Icon = CONTACT_ICON[contact.kind]

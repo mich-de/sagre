@@ -4,6 +4,10 @@ import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import type { DatesSetArg, EventClickArg, EventContentArg, EventMountArg } from '@fullcalendar/core'
 import itLocale from '@fullcalendar/core/locales/it'
+import enLocale from '@fullcalendar/core/locales/en-gb'
+import esLocale from '@fullcalendar/core/locales/es'
+import ptLocale from '@fullcalendar/core/locales/pt'
+import { currentLang } from '../lib/i18n'
 import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { resolvePoster, type EventExtras } from '../lib/postersPure'
@@ -234,7 +238,7 @@ export function CalendarView({ events, extrasOf, onSelectEvent }: CalendarViewPr
           ref={ref}
           plugins={[dayGridPlugin, interactionPlugin]}
           initialView="dayGridMonth"
-          locale={itLocale}
+          locale={{ it: itLocale, en: enLocale, es: esLocale, pt: ptLocale }[currentLang()]}
           eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
           headerToolbar={false}
           height="auto"

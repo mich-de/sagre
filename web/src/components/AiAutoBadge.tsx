@@ -1,10 +1,11 @@
 import { Bot, ShieldCheck } from 'lucide-react'
+import { currentLocale } from '../lib/i18n'
 
 function when(autoAi?: string): string {
   if (!autoAi) return ''
   const d = new Date(autoAi)
   if (Number.isNaN(d.getTime())) return ''
-  return new Intl.DateTimeFormat('it-IT', {
+  return new Intl.DateTimeFormat(currentLocale(), {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome',
   }).format(d).replace('.', '')
 }

@@ -1,4 +1,5 @@
 import { CalendarX } from 'lucide-react'
+import { currentLocale } from '../lib/i18n'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import type { EventExtras } from '../lib/postersPure'
 import { DayPartGroups } from './DayPartGroups'
@@ -17,9 +18,9 @@ interface Props {
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const fullDay = (d: Date) =>
-  cap(d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }))
+  cap(d.toLocaleDateString(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long' }))
 const shortDay = (d: Date) =>
-  cap(d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })).replace('.', '')
+  cap(d.toLocaleDateString(currentLocale(), { weekday: 'short', day: 'numeric', month: 'short' })).replace('.', '')
 
 
 function Section({

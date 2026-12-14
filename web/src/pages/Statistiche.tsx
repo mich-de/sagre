@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { currentLocale } from '../lib/i18n'
 import { statsApiUrl } from '../lib/statsApi'
 import { ArrowRight, Bot, Compass, Globe2, Link2, Monitor, Search, Share2, ShieldCheck, Smartphone, Sparkles } from 'lucide-react'
 
@@ -16,15 +17,16 @@ interface Stats {
   unavailable?: boolean
 }
 
-const regionNames =
-  typeof Intl.DisplayNames === 'function'
-    ? new Intl.DisplayNames(['it'], { type: 'region' })
+function regionNames() {
+  return typeof Intl.DisplayNames === 'function'
+    ? new Intl.DisplayNames([currentLocale()], { type: 'region' })
     : null
+}
 
 function countryName(code: string) {
   if (code === 'XX') return 'Nazionalità non rilevata'
   try {
-    return regionNames?.of(code) ?? code
+    return regionNames()?.of(code) ?? code
   } catch {
     return code
   }

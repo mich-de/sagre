@@ -1,4 +1,5 @@
 import type { CalendarEvent } from './googleCalendar'
+import { currentLocale } from './i18n'
 import { addDays, eventDayCount, eventStart, isoDay, parseEventDate, startOfDay } from './dates'
 
 /* ---------------------------------------------------------------------------
@@ -90,7 +91,7 @@ export function toProgramma(value: unknown): ProgrammaRow[] {
 /** "Ven 14 ago" — etichetta della riga, corta perché le sta accanto. */
 export function dayLabel(date: string): string {
   const d = parseEventDate(date)
-  return cap(d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })).replace(
+  return cap(d.toLocaleDateString(currentLocale(), { weekday: 'short', day: 'numeric', month: 'short' })).replace(
     /\./g,
     ''
   )

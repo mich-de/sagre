@@ -1,4 +1,5 @@
 import type { CalendarEvent } from './googleCalendar'
+import { currentLocale } from './i18n'
 import { addDays, eventStart, eventTimeLabel, isOngoing, isOver, occursOn, startOfDay, weekendWindow } from './dates'
 import { dayPartOf, DAY_PARTS, type DayPartId } from './dayparts'
 import { categorize } from './categorize'
@@ -57,7 +58,7 @@ function dayLabel(day: Date, now: Date): string {
   const t = startOfDay(now).getTime()
   if (d === t) return 'oggi'
   if (d === addDays(now, 1).getTime()) return 'domani'
-  return day.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
+  return day.toLocaleDateString(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
 function breakdown(events: CalendarEvent[], day: Date): string {
@@ -83,7 +84,7 @@ function describe(label: string, found: CalendarEvent[], day: Date, now: Date): 
   let text = `${label === 'oggi' || label === 'domani' ? `Per ${label}` : label} ho ${plural(found.length, 'appuntamento', 'appuntamenti')}${breakdown(found, day)}.`
   if (live) text += ` ${plural(live, 'è già in corso', 'sono già in corso')} adesso.`
   if (next) {
-    const time = eventStart(next).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+    const time = eventStart(next).toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' })
     text += ` Il prossimo a partire è alle ${time}: ${next.title}.`
   }
   text += placesLine(found)
@@ -214,7 +215,7 @@ export function answerQuery(all: CalendarEvent[], rawQuery: string, now = new Da
 
 /** Saluto d'apertura: il riassunto di oggi, senza che nessuno chieda. */
 export function greeting(all: CalendarEvent[], now = new Date()): BotAnswer {
-  const date = now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
+  const date = now.toLocaleDateString(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
   const answer = answerQuery(all, 'oggi', now)
   const hour = now.getHours()
   const hello = hour < 13 ? 'Buongiorno' : hour < 19 ? 'Buon pomeriggio' : 'Buonasera'
@@ -224,7 +225,7 @@ export function greeting(all: CalendarEvent[], now = new Date()): BotAnswer {
 /** Testo pronto da mandare su WhatsApp con gli appuntamenti di oggi. */
 export function todayShareText(all: CalendarEvent[], now = new Date()): string {
   const found = eventsOnDay(all, now, now)
-  const date = now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })
+  const date = now.toLocaleDateString(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
   const lines = [...found].sort((a, b) => Number(a.allDay) - Number(b.allDay)).slice(0, 15).map((e) => {
     const time = e.allDay || startOfDay(eventStart(e)).getTime() < startOfDay(now).getTime()
       ? 'tutto il giorno'

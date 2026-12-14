@@ -1,4 +1,5 @@
 import { RANGES } from '../lib/filters'
+import { currentLocale } from '../lib/i18n'
 import { CATEGORIES } from '../lib/categorize'
 import type { HomeFilters } from '../hooks/useHomeFilters'
 import { SITE_WHERE } from '../lib/site'
@@ -11,10 +12,8 @@ import { SITE_WHERE } from '../lib/site'
  * intero, visto che una stampa non si aggiorna da sola.
  * ------------------------------------------------------------------------- */
 
-const PRINTED_ON = new Date().toLocaleDateString('it-IT', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
+const printedOn = () => new Date().toLocaleDateString(currentLocale(), {
+  day: 'numeric', month: 'long', year: 'numeric',
 })
 
 /** Che cosa si sta guardando, detto a parole: senza barra dei filtri sotto gli
@@ -67,7 +66,7 @@ export function PrintMasthead({
       </p>
       <div className="mt-2 mb-4 border-t-[3px] border-b border-black" />
       <p className="mb-5 text-[0.65rem]">
-        Stampato il {PRINTED_ON} · Il cartellone aggiornato è su{' '}
+        Stampato il {printedOn()} · Il cartellone aggiornato è su{' '}
         <strong>{window.location.host}</strong>
       </p>
     </div>
