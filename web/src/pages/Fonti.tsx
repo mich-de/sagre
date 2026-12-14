@@ -11,6 +11,7 @@ import {
   Play,
   Landmark,
   Music2,
+  MapPin,
   Newspaper,
   Search,
   Sparkles,
@@ -34,18 +35,37 @@ type CategoryKey =
   | 'siti'
   | 'profili'
 
-interface SourceProfile {
-  key: string
+/* Un canale è una singola fonte (sito, Instagram, Facebook…); la scheda
+   in pagina è la location/entità, con TUTTI i suoi canali insieme:
+   Excelsior Vittoria non deve comparire una volta per excelsiorvittoria.com
+   e una per @excelsiorvittoria, ma in una sola scheda con entrambi. */
+interface SourceChannel {
   kind: SourceKind
   label: string
   detail: string
   href: string
   postHref?: string
+}
+
+interface RawSource extends SourceChannel {
+  key: string
   category: CategoryKey
   events: CalendarEvent[]
   upcoming: CalendarEvent[]
   towns: string[]
   searchText: string
+}
+
+interface SourceProfile {
+  key: string
+  name: string
+  category: CategoryKey
+  channels: SourceChannel[]
+  events: CalendarEvent[]
+  upcoming: CalendarEvent[]
+  towns: string[]
+  searchText: string
+  eventQuery: string
 }
 
 const CATEGORIES: Array<{
@@ -145,6 +165,164 @@ function platformIcon(kind: SourceKind) {
   return <Globe2 size={16} />
 }
 
+
+/* --- Raggruppamento per location -------------------------------------
+   Due canali sono della stessa location se condividono un'identità:
+   handle Instagram = dominio senza TLD (@excelsiorvittoria =
+   excelsiorvittoria.com), handle = nome in chiaro (Pro Loco Meta =
+   prolocometa.com), oppure un alias noto qui sotto per i casi in cui
+   sito e social si chiamano in modo diverso. */
+const ENTITY_ALIASES: Array<{
+  tokens: string[]
+  name: string
+  category?: CategoryKey
+  town?: string
+  query: string
+}> = [
+  { tokens: ['excelsiorvittoria', 'exvitt'], name: 'Grand Hotel Excelsior Vittoria', category: 'hotel-locali', town: 'Sorrento', query: 'excelsiorvittoria' },
+  { tokens: ['grandhotellafavorita', 'hotellafavorita'], name: 'Grand Hotel La Favorita', category: 'hotel-locali', town: 'Sorrento', query: 'grandhotellafavorita' },
+  { tokens: ['hotelcesareaugusto', 'cesareaugusto'], name: 'Hotel Cesare Augusto', category: 'hotel-locali', town: 'Sorrento', query: 'hotelcesareaugusto' },
+  { tokens: ['hoteldeicongressi', 'hotelcongressi'], name: 'Hotel dei Congressi', category: 'hotel-locali', query: 'hotel_dei_congressi_' },
+  { tokens: ['comunesorrento'], name: 'Comune di Sorrento', category: 'comuni', town: 'Sorrento', query: 'comunesorrento' },
+  { tokens: ['comunesantagnello'], name: "Comune di Sant'Agnello", category: 'comuni', town: "Sant'Agnello", query: 'comune.santagnello.official' },
+  { tokens: ['comunedimeta', 'comunemeta'], name: 'Comune di Meta', category: 'comuni', town: 'Meta', query: 'comunedimeta' },
+  { tokens: ['comunepositano'], name: 'Comune di Positano', category: 'comuni', town: 'Positano', query: 'comunepositanoofficial' },
+  { tokens: ['cittapianodisorrento', 'cittadipianodisorrento', 'comunepianodisorrento'], name: 'Comune di Piano di Sorrento', category: 'comuni', town: 'Piano di Sorrento', query: 'citta.di.pianodisorrento' },
+  { tokens: ['comunepompei'], name: 'Comune di Pompei', category: 'comuni', town: 'Pompei', query: 'comunepompeiofficial' },
+  { tokens: ['comunevicoequense'], name: 'Comune di Vico Equense', category: 'comuni', town: 'Vico Equense', query: 'comunevicoequense.it' },
+]
+
+const GENERIC_TOKENS = new Set([
+  'comune', 'sorrento', 'positano', 'instagram', 'facebook', 'youtube',
+  'tiktok', 'official', 'ufficiale', 'italia', 'campania', 'napoli',
+])
+
+function identitySlug(text: string): string {
+  return normalizePlace(text)
+    .replace(/^@/, '')
+    .replace(/\.(com|it|org|net|eu|info|travel|site|online)$/i, '')
+    .replace(/[^a-z0-9]/g, '')
+    .replace(/official|ufficiale/g, '')
+}
+
+function identityTokens(source: RawSource): Set<string> {
+  const tokens = new Set<string>()
+  const add = (raw: string) => {
+    const slug = identitySlug(raw)
+    if (slug.length >= 6 && !GENERIC_TOKENS.has(slug)) tokens.add(slug)
+  }
+  add(source.detail)
+  try {
+    const url = new URL(source.href)
+    const labels = url.hostname.replace(/^www\./i, '').split('.')
+    const meaningful = labels.filter(
+      (l) => !['com', 'it', 'org', 'net', 'eu', 'info', 'na', 'napoli', 'gov'].includes(l.toLowerCase())
+    )
+    add(meaningful.join(''))
+    if (meaningful[0]) add(meaningful[0])
+    const segment = url.pathname.split('/').filter(Boolean)[0]
+    if (segment && !/^(p|reel|tv|watch|shorts|videos|explore|stories|profile\.php)$/i.test(segment)) {
+      add(segment.replace(/^@/, ''))
+    }
+  } catch {
+    /* href non valido: resta il token dal detail */
+  }
+  for (const alias of ENTITY_ALIASES) {
+    if (alias.tokens.some((t) => tokens.has(t))) tokens.add(`alias:${alias.tokens[0]}`)
+  }
+  return tokens
+}
+
+const CATEGORY_PRIORITY: Record<CategoryKey, number> = {
+  comuni: 0, comunita: 1, 'hotel-locali': 2, portali: 3,
+  organizzatori: 4, siti: 5, profili: 6,
+}
+const CHANNEL_ORDER: Record<SourceKind, number> = {
+  web: 0, instagram: 1, facebook: 2, tiktok: 3, youtube: 4,
+}
+
+function groupSources(rawSources: RawSource[]): SourceProfile[] {
+  const parent = rawSources.map((_, i) => i)
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])))
+  const byToken = new Map<string, number>()
+  rawSources.forEach((source, i) => {
+    for (const token of identityTokens(source)) {
+      const other = byToken.get(token)
+      if (other === undefined) byToken.set(token, i)
+      else parent[find(i)] = find(other)
+    }
+  })
+
+  const groups = new Map<number, RawSource[]>()
+  rawSources.forEach((source, i) => {
+    const root = find(i)
+    groups.set(root, [...(groups.get(root) ?? []), source])
+  })
+
+  return [...groups.values()]
+    .map((members) => {
+      const tokens = new Set(members.flatMap((m) => [...identityTokens(m)]))
+      const alias = ENTITY_ALIASES.find((a) => a.tokens.some((t) => tokens.has(t)))
+      const channels: SourceChannel[] = []
+      for (const m of [...members].sort((a, b) => CHANNEL_ORDER[a.kind] - CHANNEL_ORDER[b.kind])) {
+        const dup = channels.find(
+          (c) => c.kind === m.kind && identitySlug(c.detail) === identitySlug(m.detail)
+        )
+        if (dup) {
+          if (!dup.postHref && m.postHref) dup.postHref = m.postHref
+        } else {
+          channels.push({
+            kind: m.kind,
+            label: m.label.replace(/^Fonte · /, ''),
+            detail: m.detail,
+            href: m.href,
+            postHref: m.postHref,
+          })
+        }
+      }
+      const eventsById = new Map<string, CalendarEvent>()
+      const upcomingIds = new Set<string>()
+      for (const m of members) {
+        for (const e of m.events) eventsById.set(e.id, e)
+        for (const e of m.upcoming) upcomingIds.add(e.id)
+      }
+      const events = [...eventsById.values()].sort(
+        (a, b) => eventStart(a).getTime() - eventStart(b).getTime()
+      )
+      /* Nome della scheda: alias noto, altrimenti il detail più leggibile
+         (nome in chiaro > dominio > @handle). */
+      const nameScore = (d: string) => (d.startsWith('@') ? 2 : /\./.test(d) && !/\s/.test(d) ? 1 : 0)
+      const name =
+        alias?.name ??
+        [...members].sort((a, b) => nameScore(a.detail) - nameScore(b.detail) || b.detail.length - a.detail.length)[0].detail
+      const category =
+        alias?.category ??
+        [...members].sort((a, b) => CATEGORY_PRIORITY[a.category] - CATEGORY_PRIORITY[b.category])[0].category
+      const towns = [
+        ...new Set([...(alias?.town ? [alias.town] : []), ...members.flatMap((m) => m.towns)]),
+      ].sort((a, b) => a.localeCompare(b, 'it'))
+      return {
+        key: members.map((m) => m.key).sort().join('|'),
+        name,
+        category,
+        channels,
+        events,
+        upcoming: events.filter((e) => upcomingIds.has(e.id)),
+        towns,
+        searchText: normalizePlace(
+          [name, ...members.map((m) => m.searchText), ...channels.map((c) => `${c.label} ${c.detail} ${c.href}`)].join(' ')
+        ),
+        eventQuery: alias?.query ?? channels[0].detail.replace(/^@/, ''),
+      }
+    })
+    .sort(
+      (a, b) =>
+        b.upcoming.length - a.upcoming.length ||
+        b.events.length - a.events.length ||
+        a.name.localeCompare(b.name, 'it')
+    )
+}
+
 export function Fonti() {
   const { events, loading, error } = useCalendarEvents()
   const [query, setQuery] = useState('')
@@ -153,7 +331,7 @@ export function Fonti() {
 
   const sources = useMemo<SourceProfile[]>(() => {
     const now = new Date()
-    const byKey = new Map<string, SourceProfile>()
+    const byKey = new Map<string, RawSource>()
 
     for (const event of events) {
       const contacts = extractContacts(event.description).contacts
@@ -277,12 +455,7 @@ export function Fonti() {
       )
     }
 
-    return [...byKey.values()].sort(
-      (a, b) =>
-        b.upcoming.length - a.upcoming.length ||
-        b.events.length - a.events.length ||
-        a.detail.localeCompare(b.detail, 'it')
-    )
+    return groupSources([...byKey.values()])
   }, [events])
 
   const filtered = useMemo(() => {
@@ -290,13 +463,13 @@ export function Fonti() {
     return sources.filter(
       (source) =>
         (category === 'all' || source.category === category) &&
-        (platform === 'all' || source.kind === platform) &&
+        (platform === 'all' || source.channels.some((c) => c.kind === platform)) &&
         (!q || source.searchText.includes(q))
     )
   }, [sources, query, category, platform])
 
-  const socialCount = sources.filter((s) => s.kind !== 'web').length
-  const webCount = sources.length - socialCount
+  const socialCount = sources.reduce((n, s) => n + s.channels.filter((c) => c.kind !== 'web').length, 0)
+  const webCount = sources.reduce((n, s) => n + s.channels.filter((c) => c.kind === 'web').length, 0)
   const coveredEvents = new Set(sources.flatMap((s) => s.events.map((e) => e.id))).size
 
   return (
@@ -307,15 +480,15 @@ export function Fonti() {
           Fonti e <span className="italic text-vermiglio">profili social</span>
         </h1>
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft">
-          Tutti i profili e i siti collegati alle schede del cartellone, raccolti in un
-          unico elenco: comuni, pro loco, parrocchie, hotel, locali, organizzatori e
-          portali locali. Cerca per nome, paese, frazione o festa.
+          Una scheda per ogni location, con sito web e profili social insieme:
+          comuni, pro loco, parrocchie, hotel, locali, organizzatori e portali
+          locali. Cerca per nome, paese, frazione o festa.
         </p>
 
         {!loading && !error && (
           <dl className="mt-6 grid max-w-2xl grid-cols-3 border-y-2 border-ink py-4 text-center sm:text-left">
             <div>
-              <dt className="text-[0.65rem] font-extrabold tracking-[0.12em] uppercase text-ink-faint">Fonti</dt>
+              <dt className="text-[0.65rem] font-extrabold tracking-[0.12em] uppercase text-ink-faint">Location e fonti</dt>
               <dd className="font-display text-3xl font-black text-vermiglio">{sources.length}</dd>
             </div>
             <div>
@@ -367,7 +540,7 @@ export function Fonti() {
         </div>
         <div className="mt-2 flex flex-wrap gap-2" aria-label="Filtra per piattaforma">
           {PLATFORMS.map((p) => {
-            const n = p.key === 'all' ? sources.length : sources.filter((s) => s.kind === p.key).length
+            const n = p.key === 'all' ? sources.length : sources.filter((s) => s.channels.some((c) => c.kind === p.key)).length
             if (!n) return null
             return (
               <FilterChip key={p.key} active={platform === p.key} onClick={() => setPlatform(p.key)}>
@@ -379,7 +552,7 @@ export function Fonti() {
 
         {!loading && !error && (
           <p className="mt-3 text-sm text-ink-soft" role="status">
-            {filtered.length === 1 ? '1 fonte trovata' : `${filtered.length} fonti trovate`}
+            {filtered.length === 1 ? '1 scheda trovata' : `${filtered.length} schede trovate`}
           </p>
         )}
       </section>
@@ -462,19 +635,23 @@ function FilterChip({
 
 function SourceCard({ source }: { source: SourceProfile }) {
   const next = source.upcoming[0]
-  const eventQuery = source.detail.replace(/^@/, '')
+  const postHref = source.channels.find((c) => c.postHref)?.postHref
+  const channelSummary =
+    source.channels.length === 1
+      ? source.channels[0].label
+      : `${source.channels.length} canali · sito e social`
   return (
     <li className="flex flex-col border border-ink/20 bg-paper-hi p-4 shadow-[3px_3px_0_rgba(38,25,15,0.12)]">
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ottanio text-paper-hi">
-          {platformIcon(source.kind)}
+          <MapPin size={17} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[0.65rem] font-extrabold tracking-[0.12em] uppercase text-ink-faint">
-            {source.label}
+            {channelSummary}
           </p>
-          <h3 className="truncate font-display text-xl leading-tight font-black text-ink" title={source.detail}>
-            {source.detail}
+          <h3 className="font-display text-xl leading-tight font-black break-words text-ink" title={source.name}>
+            {source.name}
           </h3>
         </div>
         <span className="shrink-0 text-right">
@@ -486,6 +663,31 @@ function SourceCard({ source }: { source: SourceProfile }) {
           </span>
         </span>
       </div>
+
+      {/* Tutti i canali della location, uno per riga: sito e social insieme. */}
+      <ul className="mt-3 divide-y divide-ink/10 border-y border-ink/10" aria-label={`Canali di ${source.name}`}>
+        {source.channels.map((channel) => (
+          <li key={`${channel.kind}:${channel.detail}`}>
+            <a
+              href={channel.href}
+              target="_blank"
+              rel="noreferrer"
+              className="flex min-h-11 items-center gap-2.5 py-2 text-sm transition hover:text-vermiglio focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ottanio"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper-2 text-ottanio">
+                {platformIcon(channel.kind)}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[0.65rem] font-extrabold tracking-[0.12em] uppercase text-ink-faint">
+                  {channel.label}
+                </span>
+                <span className="block truncate font-bold text-ink">{channel.detail}</span>
+              </span>
+              <ExternalLink size={14} className="shrink-0 text-ink-faint" />
+            </a>
+          </li>
+        ))}
+      </ul>
 
       {source.towns.length > 0 && (
         <p className="mt-3 flex flex-wrap gap-1.5">
@@ -533,28 +735,19 @@ function SourceCard({ source }: { source: SourceProfile }) {
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <a
-          href={source.href}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 border border-vermiglio bg-vermiglio px-3 py-2 text-[0.8rem] font-bold text-paper-hi transition hover:bg-ink"
-        >
-          <ExternalLink size={14} />
-          Apri {source.kind === 'web' ? 'sito' : 'profilo'}
-        </a>
         <Link
-          to={`/?q=${encodeURIComponent(eventQuery)}&vista=list`}
-          className="inline-flex items-center gap-1.5 border border-ink/30 px-3 py-2 text-[0.8rem] font-bold text-ink transition hover:border-vermiglio hover:text-vermiglio"
+          to={`/?q=${encodeURIComponent(source.eventQuery)}&vista=list`}
+          className="inline-flex min-h-11 items-center gap-1.5 border border-vermiglio bg-vermiglio px-3 py-2 text-[0.8rem] font-bold text-paper-hi transition hover:bg-ink"
         >
           <CalendarDays size={14} />
           Vedi eventi
         </Link>
-        {source.postHref && (
+        {postHref && (
           <a
-            href={source.postHref}
+            href={postHref}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-2 py-2 text-[0.8rem] font-bold text-ottanio underline underline-offset-4"
+            className="inline-flex min-h-11 items-center gap-1.5 px-2 py-2 text-[0.8rem] font-bold text-ottanio underline underline-offset-4"
           >
             <Building2 size={14} />
             Post locandina
