@@ -16,7 +16,7 @@ export function BrandMark({ className = 'h-9 w-auto' }: { className?: string }) 
 export function Wordmark({ className = '', light = false }: { className?: string; light?: boolean }) {
   return (
     <span className={`font-display tracking-tight ${light ? 'text-paper-hi' : 'text-ink'} ${className}`}>
-      Yamm<span className="text-vermiglio">IT!</span>
+      Yamm<span className={light ? 'text-limone' : 'text-vermiglio'}>IT!</span>
     </span>
   )
 }
