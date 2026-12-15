@@ -1409,6 +1409,17 @@
       "town": "Sorrento",
       "keywords": "terrazza bosquet excelsior vittoria sorrento ristorante eventi",
       "label": "Sito web"
+    },
+    {
+      "id": "instagram-ristorante-dagigino",
+      "name": "Ristorante da Gigino",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "ristorante_dagigino",
+      "town": "",
+      "keywords": "",
+      "label": "ristorante",
+      "linkByName": true
     }
   ],
   "aliases": [
@@ -1451,6 +1462,7 @@
       ],
       "name": "Hotel dei Congressi",
       "category": "hotel-locali",
+      "town": "",
       "query": "hotel_dei_congressi_"
     },
     {
