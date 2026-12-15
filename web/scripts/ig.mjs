@@ -259,7 +259,7 @@ async function cmdPrepare(positionals, opts) {
   const rel = relative(webDir, outPath).replaceAll('\\', '/').replace(/^public\//, '')
   console.log(`Scritto public/${rel} (${info.width}x${info.height}, ${Math.round(info.size / 1024)} KB)`)
   console.log(`URL pubblico: ${publicBase()}/${rel}`)
-  console.log('Fai il deploy (commit e push su main) prima di pubblicare: l\'URL deve rispondere 200 JPEG.')
+  console.log('Fai il deploy (commit e push su main con [deploy] nel messaggio) prima di pubblicare: l\'URL deve rispondere 200 JPEG.')
 }
 
 async function checkPublicImage(raw) {
