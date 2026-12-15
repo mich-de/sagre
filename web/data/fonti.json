@@ -1387,13 +1387,25 @@
       "town": "Salerno",
       "keywords": "comune salerno cultura eventi teatro musica luci artista",
       "label": "Sito web"
+    },
+    {
+      "id": "grand-hotel-excelsior-vittoria-excelsiorvittoriasorrento",
+      "name": "Grand Hotel Excelsior Vittoria",
+      "detail": "Grand Hotel Excelsior Vittoria",
+      "category": "hotel-locali",
+      "platform": "facebook",
+      "handle": "ExcelsiorVittoriaSorrento",
+      "town": "Sorrento",
+      "keywords": "excelsior vittoria sorrento natale eventi",
+      "label": "Facebook"
     }
   ],
   "aliases": [
     {
       "tokens": [
         "excelsiorvittoria",
-        "exvitt"
+        "exvitt",
+        "excelsiorvittoriasorrento"
       ],
       "name": "Grand Hotel Excelsior Vittoria",
       "category": "hotel-locali",
