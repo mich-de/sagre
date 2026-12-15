@@ -13,9 +13,9 @@ export function BrandMark({ className = 'h-9 w-auto' }: { className?: string }) 
 }
 
 /** Wordmark coerente ovunque: Yamm in inchiostro notte, IT! in rosso manifesto. */
-export function Wordmark({ className = '' }: { className?: string }) {
+export function Wordmark({ className = '', light = false }: { className?: string; light?: boolean }) {
   return (
-    <span className={`font-display tracking-tight text-ink ${className}`}>
+    <span className={`font-display tracking-tight ${light ? 'text-paper-hi' : 'text-ink'} ${className}`}>
       Yamm<span className="text-vermiglio">IT!</span>
     </span>
   )

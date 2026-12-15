@@ -17,10 +17,12 @@ import {
   MapPin,
   Menu,
   ShieldCheck,
+  Globe,
   History,
+  Plus,
   X,
 } from 'lucide-react'
-import { SITE_WHERE_SHORT, SITE_WHERE_REST } from '../lib/site'
+import { SITE_PAYOFF, SITE_WHERE_SHORT, SITE_WHERE_REST } from '../lib/site'
 import { BrandMark, Wordmark } from './BrandMark'
 import { FlagIcon } from './FlagIcon'
 
@@ -50,6 +52,7 @@ export function Header() {
   const { pathname } = useLocation()
   const ref = useRef<HTMLElement | null>(null)
   const navRef = useRef<HTMLElement | null>(null)
+  const navBarRef = useRef<HTMLDivElement | null>(null)
   const langRef = useRef<HTMLDivElement | null>(null)
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
   const drawerPanelRef = useRef<HTMLDivElement | null>(null)
@@ -62,13 +65,16 @@ export function Header() {
   })
 
   useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const observer = new ResizeObserver(() => {
-      document.documentElement.style.setProperty('--header-h', `${el.offsetHeight}px`)
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
+    const update = () => {
+      const el = window.innerWidth >= 768 ? navBarRef.current : ref.current
+      if (el) document.documentElement.style.setProperty('--header-h', `${el.offsetHeight}px`)
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    if (ref.current) observer.observe(ref.current)
+    if (navBarRef.current) observer.observe(navBarRef.current)
+    window.addEventListener('resize', update)
+    return () => { observer.disconnect(); window.removeEventListener('resize', update) }
   }, [])
 
   useEffect(() => {
@@ -153,23 +159,32 @@ export function Header() {
   }
 
   return (
-    <header ref={ref} className="safe-x sticky top-0 z-40 bg-paper shadow-[0_1px_0_rgba(38,25,15,0.18)]">
+    <>
+    {/* Testata a banner, struttura tipo Macchina Zero in veste Banditore:
+        mast colorata con marchio e payoff, sotto barra inchiostro con tab
+        sottolineate e CTA limone. Su mobile resta la mast compatta sticky
+        (lingua sempre visibile) e naviga la bottom nav. */}
+    <header ref={ref} className="safe-x sticky top-0 z-40 bg-vermiglio shadow-[0_1px_0_rgba(27,35,64,0.35)] md:static md:shadow-none">
       <div className="tile-strip" aria-hidden />
-      <div className="mx-auto max-w-5xl px-4 pt-2 pb-2 sm:px-6 sm:pt-2.5 sm:pb-2.5 md:pt-3 md:pb-0">
-        <div className="flex items-center justify-between gap-2 sm:gap-3">
-          <Link to="/" className="group flex min-w-0 items-center gap-2.5 sm:gap-3" aria-label="YammIT! — Calendario">
-            <BrandMark className="h-8 w-auto shrink-0 sm:h-9 md:h-11" />
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5 sm:gap-3 sm:px-6 md:py-4">
+          <Link to="/" className="group flex min-w-0 items-center gap-2.5 sm:gap-3.5" aria-label="YammIT! — Calendario">
+            <span className="flex shrink-0 items-center justify-center border-2 border-ink bg-paper-hi px-1.5 py-1 shadow-[3px_3px_0_#1b2340] transition group-hover:-translate-y-px">
+              <BrandMark className="h-8 w-auto sm:h-9 md:h-12" />
+            </span>
             <span className="min-w-0">
-              <Wordmark className="block text-[1.35rem] leading-none sm:text-[1.4rem] md:text-3xl" />
-              <span className="mt-0.5 block truncate text-[0.58rem] font-bold tracking-[0.13em] uppercase text-ottanio sm:mt-1 sm:text-[0.68rem] sm:tracking-[0.16em]">
+              <Wordmark light className="block text-[1.45rem] leading-none md:text-4xl" />
+              <span className="mt-1 block truncate text-[0.58rem] font-black tracking-[0.16em] uppercase text-limone sm:text-[0.68rem]">
                 {SITE_WHERE_SHORT}
                 <span className="hidden sm:inline">{SITE_WHERE_REST}</span>
+              </span>
+              <span className="mt-0.5 hidden truncate text-[0.78rem] font-semibold text-paper-hi/90 italic md:block">
+                {SITE_PAYOFF}
               </span>
             </span>
           </Link>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <span className="hidden text-[0.72rem] font-semibold text-ink-soft capitalize lg:block">{todayLine}</span>
+            <span className="hidden text-[0.72rem] font-semibold text-paper-hi/85 capitalize lg:block">{todayLine}</span>
             <div ref={langRef} className="relative" data-no-translate>
               <button
                 type="button"
@@ -178,9 +193,10 @@ export function Header() {
                 aria-expanded={langOpen}
                 aria-controls="lang-menu"
                 aria-label={`Lingua / Language / Idioma / Língua: ${LANG_LABELS[lang]}`}
-                className="flex h-11 shrink-0 items-center gap-1.5 border-2 border-ink bg-paper-hi px-2.5 text-[0.8rem] font-black tracking-wide text-ink uppercase shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:shadow-[3px_3px_0_#d93a2b] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio active:translate-x-px active:translate-y-px active:shadow-none sm:gap-2 md:px-3 md:text-sm md:shadow-[3px_3px_0_#1b2340]"
+                className="flex h-11 shrink-0 items-center gap-1.5 border-2 border-ink bg-paper-hi px-2.5 text-[0.8rem] font-black tracking-wide text-ink uppercase shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:shadow-[3px_3px_0_#f2c230] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-limone active:translate-x-px active:translate-y-px active:shadow-none sm:gap-2 md:px-3 md:text-sm md:shadow-[3px_3px_0_#1b2340]"
               >
-                <FlagIcon lang={lang} className="h-[15px] w-[22px] md:h-4 md:w-6" />
+                <Globe size={16} strokeWidth={2.6} aria-hidden className="text-vermiglio" />
+                <FlagIcon lang={lang} className="hidden h-[15px] w-[22px] min-[400px]:block md:h-4 md:w-6" />
                 <span>{lang.toUpperCase()}</span>
                 <ChevronDown
                   size={15}
@@ -230,20 +246,22 @@ export function Header() {
               aria-label={menuOpen ? 'Chiudi il menu' : 'Apri il menu'}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink bg-paper-hi text-ink shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:shadow-[3px_3px_0_#d93a2b] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio active:translate-x-px active:translate-y-px active:shadow-none md:hidden"
+              className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink bg-paper-hi text-ink shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:shadow-[3px_3px_0_#f2c230] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-limone active:translate-x-px active:translate-y-px active:shadow-none md:hidden"
             >
               <Menu size={22} strokeWidth={2.6} aria-hidden />
             </button>
           </div>
-        </div>
+      </div>
+    </header>
 
-        <div className="relative -mx-4 mt-2 hidden sm:-mx-6 md:block">
+    <div ref={navBarRef} className="safe-x sticky top-0 z-40 hidden bg-ink shadow-[0_2px_0_rgba(27,35,64,0.25)] md:block">
+      <div className="mx-auto flex max-w-5xl items-stretch justify-between gap-4 px-4 sm:px-6">
           <nav
             ref={navRef}
             aria-label="Sezioni del cartellone"
-            className="no-scrollbar flex snap-x snap-mandatory items-center gap-1.5 overflow-x-auto px-4 pt-1.5 pb-3.5 sm:px-6 md:justify-start lg:justify-center"
+            className="no-scrollbar flex items-stretch gap-5 overflow-x-auto lg:gap-6"
           >
-            {NAV_MAIN.map(({ to, label, icon: Icon }) => {
+            {NAV_MAIN.map(({ to, label }) => {
               const active = isActive(to, pathname)
               return (
                 <Link
@@ -251,34 +269,40 @@ export function Header() {
                   to={to}
                   aria-label={label}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-11 shrink-0 snap-start items-center gap-1.5 rounded-full border px-3 py-2 text-[0.82rem] font-extrabold whitespace-nowrap transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio lg:gap-0 ${
-                    active
-                      ? 'border-ink bg-vermiglio text-white shadow-[3px_3px_0_#1b2340] -translate-y-px'
-                      : 'border-ink/25 bg-paper-hi text-ink-soft hover:border-ink hover:bg-limone/40 hover:text-ink'
+                  className={`relative flex min-h-12 shrink-0 items-center text-[0.85rem] font-extrabold whitespace-nowrap transition focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-limone ${
+                    active ? 'text-limone' : 'text-paper-hi/80 hover:text-white'
                   }`}
                 >
-                  <Icon size={15} strokeWidth={2.4} aria-hidden className="hidden lg:block" />
                   <span>{label}</span>
+                  <span aria-hidden className={`absolute inset-x-0 bottom-0 h-[3px] bg-limone transition-opacity ${active ? 'opacity-100' : 'opacity-0'}`} />
                 </Link>
               )
             })}
-            <span className="mx-0.5 h-6 w-px shrink-0 bg-ink/15" aria-hidden />
+          </nav>
+          <div className="flex shrink-0 items-center gap-4">
             <Link
               to="/admin/csv"
               aria-label="Ufficio CSV e fonti"
               aria-current={pathname.startsWith('/admin') ? 'page' : undefined}
-              className={`flex min-h-11 shrink-0 snap-start items-center gap-1.5 rounded-full border px-3 py-2 text-[0.82rem] font-extrabold whitespace-nowrap transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio ${
-                pathname.startsWith('/admin')
-                  ? 'border-ink bg-vermiglio text-white shadow-[3px_3px_0_#1b2340] -translate-y-px'
-                  : 'border-ink/25 bg-paper-hi text-ink-soft hover:border-ink hover:bg-limone/40 hover:text-ink'
+              className={`relative flex min-h-12 items-center text-[0.85rem] font-extrabold whitespace-nowrap transition focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-limone ${
+                pathname.startsWith('/admin') ? 'text-limone' : 'text-paper-hi/80 hover:text-white'
               }`}
             >
-              <FileSpreadsheet size={15} strokeWidth={2.4} aria-hidden className="hidden lg:block" />
               <span>Ufficio</span>
+              <span aria-hidden className={`absolute inset-x-0 bottom-0 h-[3px] bg-limone transition-opacity ${pathname.startsWith('/admin') ? 'opacity-100' : 'opacity-0'}`} />
             </Link>
-          </nav>
-        </div>
+            <a
+              href="https://chat.whatsapp.com/KBwseFF1v2m9xERd8jd3Z8?s=cl&p=a&iam=2"
+              target="_blank"
+              rel="noreferrer"
+              className="flex min-h-9 items-center gap-1 bg-limone px-3 text-[0.85rem] font-black whitespace-nowrap text-ink shadow-[2px_2px_0_#d93a2b] transition hover:-translate-y-px hover:bg-paper-hi focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-limone active:translate-x-px active:translate-y-px active:shadow-none"
+            >
+              <Plus size={16} strokeWidth={3} aria-hidden />
+              <span>Segnala una festa</span>
+            </a>
+          </div>
       </div>
+    </div>
 
       {menuOpen &&
         createPortal(
@@ -426,7 +450,7 @@ export function Header() {
           </div>,
           document.body
         )}
-    </header>
+    </>
   )
 }
 
