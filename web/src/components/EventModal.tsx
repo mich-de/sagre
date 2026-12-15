@@ -29,6 +29,9 @@ import {
   Mail,
   Bell,
   BellRing,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
 } from 'lucide-react'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { googleCalendarAddUrl } from '../lib/googleCalendar'
@@ -87,6 +90,11 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
   const [media, setMedia] = useState<EventMedia | null>(null)
   const [mediaLoading, setMediaLoading] = useState(true)
   const [zoomed, setZoomed] = useState(false)
+  const [zoomScale, setZoomScale] = useState(1)
+  const [zoomPan, setZoomPan] = useState({ x: 0, y: 0 })
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const pinchDist = useRef(0)
+  const dragStart = useRef<{ x: number; y: number; panX: number; panY: number; moved: boolean } | null>(null)
   const [index, setIndex] = useState(0)
   const [shared, setShared] = useState(false)
   const androidApp = (window as unknown as { AndroidApp?: { scheduleReminder: (id: string, title: string, loc: string, start: number, url: string) => boolean; cancelReminder: (id: string) => boolean; hasReminder: (id: string) => boolean } }).AndroidApp
@@ -206,6 +214,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
     setIndex(0)
     zoomedRef.current = false
     setZoomed(false)
+    setZoomScale(1); setZoomPan({ x: 0, y: 0 })
     setShared(false)
     if (!withExtras) {
       setMedia({ ...EMPTY_EXTRAS, eventId: event.id, cover: null, photos: [] })
@@ -345,6 +354,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
       zoomPushed.current = true
     }
     zoomedRef.current = true
+    setZoomScale(1); setZoomPan({ x: 0, y: 0 })
     setZoomed(true)
   }
 
@@ -366,10 +376,53 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  function clampZoom(v: number) { return Math.min(4, Math.max(1, v)) }
+  function applyZoom(v: number) {
+    const next = clampZoom(v)
+    setZoomScale(next)
+    if (next === 1) setZoomPan({ x: 0, y: 0 })
+  }
+  function onZoomPointerDown(e: React.PointerEvent) {
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()]
+      pinchDist.current = Math.hypot(a.x - b.x, a.y - b.y)
+    }
+    dragStart.current = { x: e.clientX, y: e.clientY, panX: zoomPan.x, panY: zoomPan.y, moved: false }
+  }
+  function onZoomPointerMove(e: React.PointerEvent) {
+    if (!pointers.current.has(e.pointerId)) return
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()]
+      const d = Math.hypot(a.x - b.x, a.y - b.y)
+      if (pinchDist.current > 0) applyZoom(zoomScale * (d / pinchDist.current))
+      pinchDist.current = d
+      if (dragStart.current) dragStart.current.moved = true
+      return
+    }
+    const from = dragStart.current
+    if (!from) return
+    const dx = e.clientX - from.x, dy = e.clientY - from.y
+    if (Math.abs(dx) + Math.abs(dy) > 6) from.moved = true
+    if (zoomScale > 1) setZoomPan({ x: from.panX + dx, y: from.panY + dy })
+  }
+  function onZoomPointerUp(e: React.PointerEvent) {
+    const from = dragStart.current
+    pointers.current.delete(e.pointerId)
+    if (pointers.current.size < 2) pinchDist.current = 0
+    if (!from || pointers.current.size > 0) return
+    dragStart.current = null
+    if (zoomScale > 1 || !from.moved) return
+    const dx = e.clientX - from.x, dy = e.clientY - from.y
+    if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.4) closeZoom()
+    else if (Math.abs(dx) > SWIPE_MIN && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1)
+  }
+
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-ink/55 p-0 pt-14 backdrop-blur-sm sm:items-center sm:p-5 lg:p-8"
+        className="festa-backdrop fixed inset-0 z-50 flex items-end justify-center bg-ink/55 p-0 pt-14 backdrop-blur-sm sm:items-center sm:p-5 lg:p-8"
         onClick={onClose}
         aria-label="Tocca fuori dalla scheda per chiuderla"
       >
@@ -383,7 +436,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
              `vh` misura uno schermo che non c'è e il fondo resta tagliato.
              `overscroll-contain` tiene lo scorrimento dentro la scheda invece
              di trascinarsi dietro la pagina. */
-          className="ink-box relative max-h-[calc(100dvh-3.5rem)] w-full max-w-xl animate-sheet-up overflow-y-auto overscroll-contain rounded-b-none outline-none sm:max-h-[94dvh] sm:max-w-2xl sm:animate-stamp-in lg:max-w-3xl"
+          className="ink-box festa-sheet relative max-h-[calc(100dvh-3.5rem)] w-full max-w-xl overflow-y-auto overscroll-contain rounded-t-[1.4rem] rounded-b-none outline-none sm:max-h-[94dvh] sm:max-w-2xl sm:rounded-[1.4rem] lg:max-w-3xl"
           onClick={(e) => e.stopPropagation()}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
@@ -392,7 +445,9 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
               dall'immagine, che non va coperta da badge e pulsanti. È
               `sticky`: scorrendo la scheda la X resta sempre in vista —
               prima spariva in cima e sul telefono non si usciva più. */}
-          <div className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-[#2b1d12] px-4 py-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.35)]">
+          <div className="sticky top-0 z-20 flex pt-5 items-center justify-between gap-3 bg-[#2b1d12] px-4 pb-2.5 shadow-[0_2px_10px_rgba(0,0,0,0.35)]">
+            <span className="festa-lights absolute inset-x-0 top-0" aria-hidden />
+            <span className="festa-burst" aria-hidden><i /><i /><i /><i /><i /></span>
             <span
               className="px-2.5 py-1 text-[0.72rem] font-extrabold tracking-[0.12em] uppercase text-white"
               style={{ backgroundColor: category.color }}
@@ -418,14 +473,14 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
               <button
                 type="button"
                 onClick={openZoom}
-                className="group relative block w-full cursor-zoom-in"
+                className="festa-poster group relative block w-full cursor-zoom-in"
                 aria-label="Ingrandisci la locandina"
               >
                 {/* La locandina intera, come sul muro: niente sfocature, niente tagli. */}
                 <img referrerPolicy="no-referrer"
                   src={current}
                   alt={`Locandina di ${displayTitle}`}
-                  className="mx-auto block max-h-[50dvh] w-auto max-w-full object-contain p-2 sm:max-h-[56dvh] sm:p-3 lg:max-h-[58dvh]"
+                  className="poster-pin mx-auto block max-h-[50dvh] w-auto max-w-full object-contain p-2 sm:max-h-[56dvh] sm:p-3 lg:max-h-[58dvh]"
                 />
               </button>
             ) : (
@@ -488,7 +543,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
           )}
 
           {/* --------------------------------------------------- biglietto -- */}
-          <div className="space-y-4 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:space-y-5 sm:p-7 sm:pb-7 lg:p-8 lg:pb-8">
+          <div className="festa-cascade space-y-4 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:space-y-5 sm:p-7 sm:pb-7 lg:p-8 lg:pb-8">
             <div>
               <h2
                 className={`font-display text-[1.5rem] leading-[1.08] [overflow-wrap:anywhere] font-black text-ink sm:text-4xl ${
@@ -821,63 +876,58 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
       {/* --------------------------------------------------------- lightbox -- */}
       {zoomed && current && (
         <div
-          className="fixed inset-0 z-[60] flex touch-none items-center justify-center overscroll-contain bg-ink/95 px-4 pt-[max(3.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-10"
-          onClick={() => closeZoom()}
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
+          className="festa-backdrop fixed inset-0 z-[60] flex touch-none items-center justify-center overscroll-contain bg-[#160f08]/97 px-3 pt-[max(4.2rem,env(safe-area-inset-top))] pb-[max(5.2rem,env(safe-area-inset-bottom))] sm:px-10"
+          onClick={() => { if (zoomScale === 1) closeZoom() }}
         >
+          <span className="festa-lights absolute inset-x-0 top-0" aria-hidden />
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              closeZoom()
-            }}
-            className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-10 flex min-h-12 items-center gap-1.5 rounded-full bg-vermiglio px-4 py-2.5 text-[0.95rem] font-extrabold text-white shadow-lg transition hover:bg-paper-hi hover:text-ink"
+            onClick={(e) => { e.stopPropagation(); closeZoom() }}
+            className="absolute right-4 top-[max(1.1rem,env(safe-area-inset-top))] z-20 flex min-h-12 items-center gap-1.5 rounded-full bg-vermiglio px-5 py-2.5 text-[0.95rem] font-extrabold text-white shadow-[0_10px_24px_rgba(217,58,43,.45)] transition hover:bg-paper-hi hover:text-ink active:scale-95"
             aria-label="Chiudi ingrandimento"
           >
-            <X size={22} strokeWidth={2.75} />
-            Chiudi
+            <X size={22} strokeWidth={2.75} /> Chiudi
           </button>
+          <span className="absolute left-4 top-[max(1.35rem,env(safe-area-inset-top))] z-20 rounded-full bg-paper-hi/12 px-3 py-1.5 text-[0.8rem] font-extrabold text-paper-hi backdrop-blur">
+            {Math.round(zoomScale * 100)}%
+          </span>
 
-          {images.length > 1 && (
+          {images.length > 1 && zoomScale === 1 && (
             <>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  step(-1)
-                }}
-                className="tap absolute left-2 top-1/2 -translate-y-1/2 rounded-full border border-paper-hi/60 p-2.5 text-paper-hi transition hover:bg-paper-hi hover:text-ink sm:left-6"
-                aria-label="Foto precedente"
-              >
-                <ChevronLeft size={22} />
-              </button>
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  step(1)
-                }}
-                className="tap absolute right-2 top-1/2 -translate-y-1/2 rounded-full border border-paper-hi/60 p-2.5 text-paper-hi transition hover:bg-paper-hi hover:text-ink sm:right-6"
-                aria-label="Foto successiva"
-              >
-                <ChevronRight size={22} />
-              </button>
+              <button onClick={(e) => { e.stopPropagation(); step(-1) }} className="tap absolute left-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-paper-hi p-3 text-ink shadow-lg transition hover:bg-limone active:scale-90 sm:left-6" aria-label="Foto precedente"><ChevronLeft size={24} /></button>
+              <button onClick={(e) => { e.stopPropagation(); step(1) }} className="tap absolute right-2 top-1/2 z-20 -translate-y-1/2 rounded-full bg-paper-hi p-3 text-ink shadow-lg transition hover:bg-limone active:scale-90 sm:right-6" aria-label="Foto successiva"><ChevronRight size={24} /></button>
             </>
           )}
 
-          <figure className="flex max-h-full min-h-0 max-w-full flex-col items-center gap-3">
-            {/* Toccare la locandina ingrandita la richiude: prima il tocco
-                sull'immagine era bloccato e restava solo la X piccola. */}
+          <figure
+            className="festa-zoom flex max-h-full min-h-0 max-w-full flex-col items-center gap-3"
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={onZoomPointerDown}
+            onPointerMove={onZoomPointerMove}
+            onPointerUp={onZoomPointerUp}
+            onPointerCancel={onZoomPointerUp}
+            onDoubleClick={() => applyZoom(zoomScale > 1 ? 1 : 2.2)}
+            onWheel={(e) => applyZoom(zoomScale * (e.deltaY < 0 ? 1.12 : 0.89))}
+            style={{ cursor: zoomScale > 1 ? 'grab' : 'zoom-in' }}
+          >
             <img referrerPolicy="no-referrer"
               src={current}
               alt={`Locandina di ${displayTitle}`}
-              className="min-h-0 max-h-[calc(100dvh-11rem)] w-auto max-w-full cursor-zoom-out border-4 border-paper-hi object-contain shadow-2xl sm:max-h-[calc(100vh-11rem)]"
+              draggable={false}
+              className="poster-pin min-h-0 max-h-[calc(100dvh-12rem)] w-auto max-w-full object-contain shadow-[0_34px_70px_-18px_rgba(0,0,0,.85)] sm:max-h-[calc(100vh-12rem)]"
+              style={{ transform: `translate(${zoomPan.x}px, ${zoomPan.y}px) scale(${zoomScale})`, transition: pointers.current.size ? 'none' : 'transform 260ms cubic-bezier(.22,1,.36,1)' }}
             />
-            <figcaption className="text-center text-[0.85rem] font-semibold text-paper-hi/85">
-              {displayTitle}
-              {images.length > 1 && ` · ${index + 1} di ${images.length}`}
-              <span className="block text-paper-hi/60">Tocca la locandina o Chiudi per uscire</span>
+            <figcaption className="pointer-events-none max-w-[92vw] text-center text-[0.85rem] font-semibold text-paper-hi/90">
+              <span className="block truncate">{displayTitle}{images.length > 1 && ` · ${index + 1} di ${images.length}`}</span>
+              <span className="text-paper-hi/60">Doppio tocco o pizzica per zoomare · trascina per guardare · scorri giù per chiudere</span>
             </figcaption>
           </figure>
+
+          <div className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full bg-paper-hi p-1.5 shadow-[0_14px_34px_rgba(0,0,0,.5)]" onClick={(e) => e.stopPropagation()}>
+            <button type="button" onClick={() => applyZoom(zoomScale / 1.4)} disabled={zoomScale <= 1} className="flex h-11 w-11 items-center justify-center rounded-full text-ink transition hover:bg-paper-2 active:scale-90 disabled:opacity-35" aria-label="Riduci zoom"><ZoomOut size={20} /></button>
+            <button type="button" onClick={() => applyZoom(1)} className="flex h-11 items-center gap-1.5 rounded-full px-3 text-[0.82rem] font-extrabold text-ink transition hover:bg-paper-2 active:scale-95" aria-label="Zoom intero"><RotateCcw size={16} /> Intera</button>
+            <button type="button" onClick={() => applyZoom(zoomScale * 1.4)} disabled={zoomScale >= 4} className="flex h-11 w-11 items-center justify-center rounded-full bg-vermiglio text-white transition hover:bg-ink active:scale-90 disabled:opacity-35" aria-label="Aumenta zoom"><ZoomIn size={20} /></button>
+          </div>
         </div>
       )}
     </>

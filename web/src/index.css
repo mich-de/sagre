@@ -860,3 +860,70 @@ button:not(:disabled) {
 @media (prefers-reduced-motion: reduce) {
   .mast-light,.mast-lemon,.banditore-bob,.payoff-caret { animation:none !important; }
 }
+
+/* =========================================================================
+   WOW BANDITORE — il manifesto si stacca dal muro
+   Apertura scheda come foglio strappato dalla bacheca: sale, si raddrizza,
+   luci di festa in cima, contenuti a cascata. Solo transform/opacity. */
+@keyframes festa-backdrop { from { opacity:0; } to { opacity:1; } }
+@keyframes festa-sheet {
+  0% { opacity:0; transform:translateY(9%) rotate(1.1deg) scale(.985); }
+  60% { opacity:1; transform:translateY(-6px) rotate(-.35deg) scale(1.002); }
+  100% { opacity:1; transform:none; }
+}
+@keyframes festa-pop {
+  0% { opacity:0; transform:translateY(14px) scale(.97) rotate(-.6deg); }
+  100% { opacity:1; transform:none; }
+}
+@keyframes festa-rise { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+@keyframes festa-lights { 0%,100% { background-position:0 0; } 50% { background-position:56px 0; } }
+@keyframes festa-burst {
+  0% { opacity:0; transform:translateY(6px) scale(.6); }
+  35% { opacity:1; }
+  100% { opacity:0; transform:translateY(-26px) scale(1.15) rotate(24deg); }
+}
+.festa-backdrop { animation:festa-backdrop 240ms ease-out both; }
+.festa-sheet { animation:festa-sheet 460ms cubic-bezier(.22,1.25,.36,1) both; transform-origin:50% 100%; }
+@media (min-width:640px){ .festa-sheet{ transform-origin:50% 60%; } }
+.festa-lights {
+  height:12px;
+  background:
+    radial-gradient(circle at 7px 6px, var(--color-limone) 3.2px, transparent 4px),
+    radial-gradient(circle at 35px 6px, #fff 2.6px, transparent 3.4px),
+    repeating-linear-gradient(90deg, var(--color-vermiglio) 0 28px, var(--color-ink) 28px 56px);
+  background-size:56px 12px,56px 12px,56px 12px;
+  animation:festa-lights 2.6s ease-in-out infinite;
+}
+.festa-poster { animation:festa-pop 520ms cubic-bezier(.22,1.3,.36,1) 90ms both; }
+.festa-poster img { transition:transform 320ms cubic-bezier(.22,1,.36,1); }
+.festa-poster:hover img { transform:scale(1.018) rotate(-.25deg); }
+.festa-cascade > * { animation:festa-rise 480ms cubic-bezier(.22,1,.36,1) both; }
+.festa-cascade > *:nth-child(1){animation-delay:140ms}.festa-cascade > *:nth-child(2){animation-delay:200ms}
+.festa-cascade > *:nth-child(3){animation-delay:260ms}.festa-cascade > *:nth-child(4){animation-delay:320ms}
+.festa-cascade > *:nth-child(5){animation-delay:380ms}.festa-cascade > *:nth-child(n+6){animation-delay:430ms}
+.festa-burst { position:absolute; inset:auto 0 -4px 0; height:34px; pointer-events:none; overflow:visible; }
+.festa-burst i { position:absolute; bottom:0; width:7px; height:11px; border-radius:2px; opacity:0; animation:festa-burst 900ms ease-out 160ms both; }
+.festa-burst i:nth-child(1){left:12%;background:var(--color-limone);transform:rotate(-18deg)}
+.festa-burst i:nth-child(2){left:30%;background:#fff;animation-delay:230ms}
+.festa-burst i:nth-child(3){left:52%;background:var(--color-vermiglio);animation-delay:190ms}
+.festa-burst i:nth-child(4){left:71%;background:var(--color-limone);animation-delay:280ms}
+.festa-burst i:nth-child(5){left:88%;background:#fff;animation-delay:240ms}
+/* Liste: righe che entrano a cascata breve, locandina che si raddrizza. */
+.event-row { animation:festa-rise 420ms cubic-bezier(.22,1,.36,1) both; transition:background-color 160ms ease, transform 160ms ease; }
+.event-row:nth-child(2){animation-delay:35ms}.event-row:nth-child(3){animation-delay:70ms}
+.event-row:nth-child(4){animation-delay:105ms}.event-row:nth-child(5){animation-delay:140ms}
+.event-row:nth-child(n+6){animation-delay:165ms}
+.event-row .poster-pin { transition:transform 240ms cubic-bezier(.22,1.3,.36,1), box-shadow 240ms ease; transform:rotate(-1deg); }
+.event-row:hover .poster-pin, .event-row:focus-visible .poster-pin { transform:rotate(0) translateY(-3px) scale(1.045); box-shadow:0 16px 26px -14px rgba(84,52,20,.65); }
+.event-row:active { transform:scale(.992); }
+.event-row:active .poster-pin { transform:scale(.97); }
+/* Lightbox locandina: entra come manifesto srotolato, zoom/pan veri. */
+@keyframes festa-zoom-in { 0%{opacity:0;transform:scale(.86) rotate(-1.6deg) translateY(18px)} 100%{opacity:1;transform:none} }
+.festa-zoom { animation:festa-zoom-in 380ms cubic-bezier(.22,1.3,.36,1) both; touch-action:none; }
+.festa-zoom img { user-select:none; -webkit-user-drag:none; }
+@media (prefers-reduced-motion: reduce) {
+  .festa-backdrop,.festa-sheet,.festa-poster,.festa-cascade > *,.event-row,.festa-zoom,.festa-lights,.festa-burst i { animation:none !important; }
+  .festa-burst { display:none; }
+  .event-row .poster-pin,.event-row:hover .poster-pin { transform:none; transition:none; }
+  .festa-poster img { transition:none; }
+}

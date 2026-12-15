@@ -1,6 +1,11 @@
 import type { TranslationEntry } from './translations'
 
 export const TRANSLATIONS_EXTRA: Record<string, TranslationEntry> = {
+  "Doppio tocco o pizzica per zoomare · trascina per guardare · scorri giù per chiudere": { en: "Double-tap or pinch to zoom · drag to look around · swipe down to close", es: "Doble toque o pellizca para ampliar · arrastra para mirar · desliza hacia abajo para cerrar", pt: "Toque duplo ou aperte para ampliar · arraste para ver · deslize para baixo para fechar" },
+  "Intera": { en: "Full", es: "Completa", pt: "Inteira" },
+  "Zoom intero": { en: "Full view", es: "Vista completa", pt: "Vista completa" },
+  "Aumenta zoom": { en: "Zoom in", es: "Ampliar", pt: "Ampliar" },
+  "Riduci zoom": { en: "Zoom out", es: "Reducir", pt: "Reduzir" },
   "Tocca fuori dalla scheda per chiuderla": { en: "Tap outside the card to close it", es: "Toca fuera de la ficha para cerrarla", pt: "Toque fora da ficha para a fechar" },
   "Chiudi la scheda": { en: "Close the card", es: "Cerrar la ficha", pt: "Fechar a ficha" },
   "Ingrandisci la locandina": { en: "Enlarge the poster", es: "Ampliar el cartel", pt: "Ampliar o cartaz" },
