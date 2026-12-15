@@ -1,0 +1,77 @@
+name: Traduci eventi EN ES PT
+
+# Traduzione automatica gratuita senza Muse: quando cambiano i CSV
+# eventi, GitHub esegue lo script Argos locale e committa solo i JSON
+# lingua/mese aggiornati. Il trigger guarda solo i CSV (non i JSON),
+# quindi il commit del bot non riattiva questo workflow: niente loop.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/data/eventi-*.csv'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: translate-events
+  cancel-in-progress: false
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Installa dipendenze Argos
+        run: pip install ctranslate2==4.9.3 sentencepiece==0.2.3
+
+      - name: Cache modelli Argos
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/yammit-argos
+          key: yammit-argos-models-v1
+
+      - name: Scarica modelli mancanti
+        run: |
+          mkdir -p ~/.cache/yammit-argos
+          for model in translate-it_en-1_0.argosmodel translate-en_es-1_0.argosmodel translate-en_pt-1_9.argosmodel; do
+            if [ ! -f ~/.cache/yammit-argos/$model ]; then
+              curl -fsSL -o ~/.cache/yammit-argos/$model https://argos-net.com/v1/$model
+            fi
+          done
+
+      - name: Traduci eventi nuovi o modificati
+        working-directory: web
+        run: python3 scripts/translate-events.py
+
+      - name: Committa traduzioni aggiornate
+        id: commit
+        run: |
+          if git diff --quiet -- web/data/i18n; then
+            echo "Traduzioni già aggiornate, nessun commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/data/i18n
+          git commit -m "Traduzioni automatiche eventi EN/ES/PT"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # I push fatti con GITHUB_TOKEN non attivano altri workflow:
+      # senza questo dispatch GitHub Pages non pubblicherebbe i nuovi
+      # JSON finché non arriva un altro push umano.
+      - name: Pubblica dati aggiornati su GitHub Pages
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-web.yml --ref main
