@@ -197,6 +197,7 @@ const ENTITY_ALIASES: Array<{
   { tokens: ['comunepompei'], name: 'Comune di Pompei', category: 'comuni', town: 'Pompei', query: 'comunepompeiofficial' },
   { tokens: ['prositsorrento', 'prositsorrentoit'], name: 'Prosit Sorrento', category: 'hotel-locali', town: 'Sorrento', query: 'prosit_sorrento' },
   { tokens: ['francescopollio'], name: 'Francesco Pollio', category: 'organizzatori', town: 'Sorrento', query: 'francesco.pollio.5' },
+  { tokens: ['salernocultura', 'salernoculturacomunesalerno', 'culturacomunesalerno'], name: 'Salerno Cultura — Comune di Salerno', category: 'comuni', town: 'Salerno', query: 'salernocultura_comunesalerno' },
   { tokens: ['comunevicoequense'], name: 'Comune di Vico Equense', category: 'comuni', town: 'Vico Equense', query: 'comunevicoequense.it' },
 ]
 
@@ -601,6 +602,22 @@ export function Fonti() {
           searchText: normalizePlace(`${name} @${handle} ${town} artista ${kindLabel}`),
         })
       }
+    }
+    if (!byKey.has('instagram:salernocultura_comunesalerno')) {
+      byKey.set('instagram:salernocultura_comunesalerno', {
+        key: 'instagram:salernocultura_comunesalerno', kind: 'instagram', label: 'Instagram',
+        detail: 'Salerno Cultura — Comune di Salerno',
+        href: 'https://www.instagram.com/salernocultura_comunesalerno/',
+        category: 'comuni', events: [], upcoming: [], towns: ['Salerno'],
+        searchText: 'comune salerno cultura eventi teatro musica luci artista salernocultura_comunesalerno',
+      })
+    }
+    if (!byKey.has('web:cultura.comune.salerno.it')) {
+      byKey.set('web:cultura.comune.salerno.it', {
+        key: 'web:cultura.comune.salerno.it', kind: 'web', label: 'Sito web', detail: 'cultura.comune.salerno.it',
+        href: 'https://cultura.comune.salerno.it/', category: 'comuni', events: [], upcoming: [],
+        towns: ['Salerno'], searchText: 'comune salerno cultura eventi teatro musica luci artista',
+      })
     }
     if (!byKey.has('web:villaggiomusicale.com/francesco-pollio')) {
       byKey.set('web:villaggiomusicale.com/francesco-pollio', {
