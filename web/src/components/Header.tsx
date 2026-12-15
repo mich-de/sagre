@@ -48,6 +48,28 @@ function isActive(to: string, pathname: string): boolean {
   return pathname === to || pathname.startsWith(`${to}/`)
 }
 
+
+/** Fascia illustrata originale della testata: skyline della penisola,
+ *  limoni e luci di festa. Solo CSS/SVG leggero, nessun asset esterno. */
+function MastScene() {
+  const lights = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+  return (
+    <svg aria-hidden viewBox="0 0 1200 170" preserveAspectRatio="xMidYMax slice" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-full w-full opacity-70 md:opacity-100">
+      <path d="M0 170 L0 138 Q180 104 360 128 T760 118 T1200 132 L1200 170 Z" fill="#1b2340" opacity="0.38" />
+      <path d="M620 170 L620 118 h54 v52 M690 170 V96 h62 v74 M770 170 V126 h70 v44 M860 170 V82 h34 v88 M910 170 V112 h76 v58 M1004 170 V100 h58 v70 M1080 170 V124 h84 v46" fill="#1b2340" opacity="0.55" />
+      <path d="M682 96 L721 72 L760 96 M852 82 L877 54 L902 82 M996 100 L1033 76 L1070 100" fill="none" stroke="#1b2340" strokeWidth="10" opacity="0.55" />
+      <circle cx="877" cy="46" r="7" fill="#f2c230" className="mast-light" />
+      <path d="M560 34 Q820 92 1180 26" fill="none" stroke="#fff3dc" strokeWidth="2" opacity="0.65" />
+      {lights.map((i) => (
+        <circle key={i} cx={590 + i * 52} cy={42 + Math.sin(i * 1.15) * 13 + (i % 3) * 5} r="6.5" fill={i % 3 === 0 ? '#f2c230' : i % 3 === 1 ? '#fff3dc' : '#1b2340'} className="mast-light" style={{ animationDelay: `${i * 0.18}s` }} />
+      ))}
+      <g className="mast-lemon"><ellipse cx="1128" cy="132" rx="17" ry="12" fill="#f2c230" transform="rotate(-24 1128 132)" /><path d="M1140 120 q14-10 22-2 q-10 10-22 2" fill="#3f7a2e" /></g>
+      <g className="mast-lemon mast-lemon-late"><ellipse cx="1052" cy="146" rx="13" ry="9" fill="#f2c230" transform="rotate(18 1052 146)" /><path d="M1061 137 q11-8 17-1 q-8 8-17 1" fill="#3f7a2e" /></g>
+      <g fill="#fff3dc"><rect x="706" y="116" width="10" height="14" /><rect x="730" y="116" width="10" height="14" /><rect x="930" y="130" width="10" height="14" /><rect x="1024" y="120" width="10" height="14" /></g>
+    </svg>
+  )
+}
+
 export function Header() {
   const { pathname } = useLocation()
   const ref = useRef<HTMLElement | null>(null)
@@ -164,21 +186,23 @@ export function Header() {
         mast colorata con marchio e payoff, sotto barra inchiostro con tab
         sottolineate e CTA limone. Su mobile resta la mast compatta sticky
         (lingua sempre visibile) e naviga la bottom nav. */}
-    <header ref={ref} className="safe-x sticky top-0 z-40 bg-vermiglio shadow-[0_1px_0_rgba(27,35,64,0.35)] md:static md:shadow-none">
-      <div className="tile-strip" aria-hidden />
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5 sm:gap-3 sm:px-6 md:py-4">
+    <header ref={ref} className="safe-x sticky top-0 z-40 overflow-visible bg-vermiglio shadow-[0_1px_0_rgba(27,35,64,0.35)] md:static md:shadow-none">
+      <div className="tile-strip relative z-10" aria-hidden />
+      <MastScene />
+      <div className="animate-ink-rise relative z-10 mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5 sm:gap-3 sm:px-6 md:py-4">
           <Link to="/" className="group flex min-w-0 items-center gap-2.5 sm:gap-3.5" aria-label="YammIT! — Calendario">
-            <span className="flex shrink-0 items-center justify-center border-2 border-ink bg-paper-hi px-1.5 py-1 shadow-[3px_3px_0_#1b2340] transition group-hover:-translate-y-px">
+            <span className="banditore-bob flex shrink-0 items-center justify-center border-2 border-ink bg-paper-hi px-1.5 py-1 shadow-[3px_3px_0_#1b2340] transition group-hover:-translate-y-px">
               <BrandMark className="h-8 w-auto sm:h-9 md:h-12" />
             </span>
             <span className="min-w-0">
               <Wordmark light className="block text-[1.45rem] leading-none md:text-4xl" />
-              <span className="mt-1 block truncate text-[0.58rem] font-black tracking-[0.16em] uppercase text-limone sm:text-[0.68rem]">
-                {SITE_WHERE_SHORT}
-                <span className="hidden sm:inline">{SITE_WHERE_REST}</span>
+              <span className="mt-1 block text-[0.56rem] leading-[1.2] font-black tracking-[0.09em] uppercase text-limone sm:text-[0.68rem] sm:tracking-[0.16em]">
+                <span className="block sm:inline">{SITE_WHERE_SHORT}</span>
+                <span className="block sm:inline">{SITE_WHERE_REST}</span>
               </span>
               <span className="mt-0.5 hidden truncate text-[0.78rem] font-semibold text-paper-hi/90 italic md:block">
                 {SITE_PAYOFF}
+                <span aria-hidden className="payoff-caret" />
               </span>
             </span>
           </Link>
@@ -329,8 +353,8 @@ export function Header() {
                   <BrandMark className="h-9 w-auto shrink-0" />
                   <span className="min-w-0">
                     <Wordmark className="block text-[1.35rem] leading-none" />
-                    <span className="mt-1 block truncate text-[0.58rem] font-bold tracking-[0.14em] uppercase text-ottanio">
-                      {SITE_WHERE_SHORT}
+                    <span className="mt-1 block text-[0.58rem] leading-snug font-bold tracking-[0.1em] uppercase text-ottanio">
+                      {SITE_WHERE_SHORT}{SITE_WHERE_REST}
                     </span>
                   </span>
                 </Link>

@@ -845,3 +845,18 @@ button:not(:disabled) {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* Testata animata Banditore: luci di festa, limoni, megafono e cursore.
+   Leggera, originale, ferma per chi preferisce meno movimento. */
+@keyframes mast-twinkle { 0%,100% { opacity:.45; transform:scale(.82);} 50% { opacity:1; transform:scale(1.18);} }
+@keyframes mast-bob { 0%,100% { transform:translateY(0) rotate(0);} 50% { transform:translateY(-3px) rotate(-1.2deg);} }
+@keyframes mast-sway { 0%,100% { transform:translateY(0) rotate(0);} 50% { transform:translateY(-4px) rotate(2deg);} }
+@keyframes payoff-blink { 0%,49% { opacity:1;} 50%,100% { opacity:0;} }
+.mast-light { transform-box:fill-box; transform-origin:center; animation:mast-twinkle 1.8s ease-in-out infinite; }
+.mast-lemon { transform-box:fill-box; transform-origin:center; animation:mast-sway 3.6s ease-in-out infinite; }
+.mast-lemon-late { animation-delay:1.2s; }
+.banditore-bob { animation:mast-bob 3.2s ease-in-out infinite; }
+.payoff-caret { display:inline-block; width:.55em; height:1em; margin-left:.35em; vertical-align:-.12em; background:var(--color-limone); animation:payoff-blink 1.05s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .mast-light,.mast-lemon,.banditore-bob,.payoff-caret { animation:none !important; }
+}
