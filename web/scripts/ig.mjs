@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Pubblica su Instagram @yammit.app con la Graph API ufficiale
-// (Instagram API with Instagram Login): nessuna password, nessun browser,
-// nessuna API non ufficiale. Legge IG_ACCESS_TOKEN e IG_USER_ID da
-// web/.env.local (ignorato da git) oppure dall'ambiente; i token non
-// vengono mai stampati.
+// (API Instagram con accesso unificato / Instagram Login): nessuna password,
+// nessun browser, nessuna API non ufficiale. Legge IG_ACCESS_TOKEN e
+// IG_USER_ID da web/.env.local (ignorato da git) oppure dall'ambiente;
+// i token non vengono mai stampati.
 //
 // Uso: node scripts/ig.mjs <comando> [opzioni]
 //   login    scambia un eventuale IG_SHORT_TOKEN e salva token + IG_USER_ID
@@ -20,7 +20,6 @@ import sharp from 'sharp'
 const webDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const envPath = join(webDir, '.env.local')
 const igOutDir = join(webDir, 'public', 'posters', 'ig')
-const GRAPH = 'https://graph.instagram.com'
 
 const HELP = `Uso: node scripts/ig.mjs <comando> [opzioni]
 
@@ -42,10 +41,12 @@ Comandi:
 Variabili (web/.env.local o ambiente):
   IG_ACCESS_TOKEN, IG_USER_ID, IG_APP_SECRET, IG_SHORT_TOKEN
   IG_PUBLIC_BASE (default https://yammit.app), IG_API_VERSION (default v27.0)
+  IG_GRAPH_HOST (default graph.facebook.com per l'accesso unificato;
+    per un token Instagram Login: graph.instagram.com)
 
 Note:
-  - Il token della dashboard (Instagram > API setup with Instagram business login >
-    Generate token) e' gia' long-lived: salvalo in IG_ACCESS_TOKEN e lancia "login".
+  - Il token della dashboard (API Instagram con accesso unificato > Genera token)
+    e' gia' long-lived: salvalo in IG_ACCESS_TOKEN con IG_USER_ID e lancia "login".
   - L'API accetta solo JPEG su URL HTTPS pubblici: dopo "prepare" serve il deploy.
   - Limite API: 100 post ogni 24 ore; caroselli contano come un post.
 `
@@ -90,8 +91,12 @@ function publicBase() {
   return (process.env.IG_PUBLIC_BASE || 'https://yammit.app').replace(/\/+$/, '')
 }
 
-async function graphCall(pathname, { token, method = 'GET', query = {}, form } = {}) {
-  const url = new URL(`${GRAPH}${pathname}`)
+function graphBase() {
+  return `https://${process.env.IG_GRAPH_HOST || 'graph.facebook.com'}`
+}
+
+async function graphCall(pathname, { token, method = 'GET', query = {}, form, base = graphBase() } = {}) {
+  const url = new URL(`${base}${pathname}`)
   for (const [k, v] of Object.entries(query)) {
     if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v))
   }
@@ -137,20 +142,32 @@ function requireAuth() {
   return { token, userId }
 }
 
-async function fetchMe(token) {
+async function fetchMe(token, userIdHint) {
+  // Con l'accesso unificato il token e' di un System User: /me non e'
+  // l'account Instagram, quindi si interroga direttamente IG_USER_ID.
+  if (userIdHint) {
+    const user = await graphCall(`/${apiVersion()}/${userIdHint}`, { token, query: { fields: 'id,username' } })
+    if (!user.username) throw new Error(`L'account Instagram ${userIdHint} non ha restituito username.`)
+    return { userId: String(user.id || userIdHint), username: user.username }
+  }
   const me = await graphCall(`/${apiVersion()}/me`, { token, query: { fields: 'user_id,username' } })
-  const userId = String(me.user_id || me.id || '')
-  if (!userId) throw new Error('Risposta /me senza user_id.')
-  return { userId, username: me.username || '?' }
+  const userId = String(me.user_id || '')
+  if (!userId || !me.username) {
+    throw new Error('Impossibile ricavare l\'account Instagram da /me: imposta IG_USER_ID in web/.env.local.')
+  }
+  return { userId, username: me.username }
 }
 
 async function publishingLimit(token, userId) {
   const res = await graphCall(`/${apiVersion()}/${userId}/content_publishing_limit`, {
     token,
-    query: { fields: 'quota_total,quota_used,config' },
+    query: { fields: 'quota_used,config' },
   })
   const data = (res.data && res.data[0]) || {}
-  return { total: Number(data.quota_total), used: Number(data.quota_used) }
+  const config = data.config || {}
+  const total = Number(config.quota_total ?? data.quota_total)
+  const used = Number(data.quota_used ?? config.quota_used ?? 0)
+  return { total, used }
 }
 
 function sleep(ms) {
@@ -184,9 +201,9 @@ async function cmdLogin(opts) {
     console.log(`Token long-lived ottenuto: ${Math.round(Number(exchanged.expires_in || 0) / 86400)} giorni.`)
   }
   if (!token) throw new Error('Nessun token: metti IG_ACCESS_TOKEN in web/.env.local.')
-  const me = await fetchMe(token)
+  const me = await fetchMe(token, process.env.IG_USER_ID)
   if (process.env.IG_USER_ID && process.env.IG_USER_ID !== me.userId) {
-    console.warn(`Nota: IG_USER_ID precedente (${process.env.IG_USER_ID}) diverso da /me; lo aggiorno.`)
+    console.warn(`Nota: IG_USER_ID precedente (${process.env.IG_USER_ID}) diverso da quello dell'account; lo aggiorno.`)
   }
   saveEnvLocal({ IG_ACCESS_TOKEN: token, IG_USER_ID: me.userId })
   console.log(`OK: @${me.username} (user_id ${me.userId}). Credenziali salvate in web/.env.local.`)
@@ -194,18 +211,22 @@ async function cmdLogin(opts) {
 
 async function cmdStatus() {
   const { token, userId } = requireAuth()
-  const me = await fetchMe(token)
+  const me = await fetchMe(token, userId)
   if (me.userId !== userId) {
-    console.warn(`Attenzione: IG_USER_ID in .env.local (${userId}) diverso da /me (${me.userId}).`)
+    console.warn(`Attenzione: IG_USER_ID in .env.local (${userId}) diverso dall'account (${me.userId}).`)
   }
   console.log(`Account: @${me.username} (user_id ${me.userId})`)
   try {
     const limit = await publishingLimit(token, userId)
-    console.log(`Quota pubblicazione: ${limit.used}/${limit.total} nelle ultime 24 ore.`)
+    if (Number.isFinite(limit.total) && Number.isFinite(limit.used)) {
+      console.log(`Quota pubblicazione: ${limit.used}/${limit.total} nelle ultime 24 ore.`)
+    } else {
+      console.warn('Quota pubblicazione: risposta senza totali, riprova piu\' tardi.')
+    }
   } catch (err) {
     console.warn(`Quota non verificata: ${err.message}`)
   }
-  console.log('Token valido. Rinnovalo con "refresh" prima di 60 giorni dalla generazione.')
+  console.log('Token valido. Rigenera il token dalla dashboard prima della scadenza.')
 }
 
 async function cmdRefresh() {
