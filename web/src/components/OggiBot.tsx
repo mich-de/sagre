@@ -146,7 +146,7 @@ export function OggiBot() {
           aria-haspopup="dialog"
           aria-expanded={false}
           aria-label={`Apri il Banditore: cosa c’è oggi${count != null ? `, ${count} appuntamenti` : ''}`}
-          className="stamp-btn fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-3 md:bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex h-12 w-12 items-center justify-center rounded-2xl bg-vermiglio text-white sm:w-auto sm:gap-2 sm:px-3.5"
+          className="stamp-btn fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 md:bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex h-12 w-12 items-center justify-center rounded-2xl bg-vermiglio text-white sm:w-auto sm:gap-2 sm:px-3.5"
         >
           <Megaphone size={20} aria-hidden />
           <span className="hidden text-[0.88rem] font-extrabold sm:inline">Oggi</span>

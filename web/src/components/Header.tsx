@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { LANGS, LANG_LABELS, currentLocale, type Lang } from '../lib/i18n'
 import { useLanguage } from '../hooks/useLanguage'
 import { Link, useLocation } from 'react-router-dom'
@@ -8,18 +9,22 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
+  ChevronRight,
   CloudSun,
+  FileSpreadsheet,
   Globe2,
   Images,
   Info,
   MapPin,
+  Menu,
   ShieldCheck,
   History,
+  X,
 } from 'lucide-react'
 import { SITE_WHERE_SHORT, SITE_WHERE_REST } from '../lib/site'
 import { BrandMark, Wordmark } from './BrandMark'
 
-const NAV = [
+const NAV_MAIN = [
   { to: '/', label: 'Calendario', icon: CalendarDays },
   { to: '/paesi', label: 'Paesi', icon: MapPin },
   { to: '/locandine', label: 'Locandine', icon: Images },
@@ -28,15 +33,29 @@ const NAV = [
   { to: '/statistiche', label: 'Statistiche', icon: BarChart3 },
   { to: '/aggiornamenti', label: 'Ultimi aggiornamenti', icon: History },
   { to: '/cosa-e', label: 'Cos’è', icon: Info },
-  { to: '/admin', label: 'Admin', icon: ShieldCheck },
 ] as const
+
+const NAV_ADMIN = [
+  { to: '/admin', label: 'Admin manifesti', icon: ShieldCheck },
+  { to: '/admin/csv', label: 'CSV e fonti', icon: FileSpreadsheet },
+] as const
+
+function isActive(to: string, pathname: string): boolean {
+  if (to === '/') return pathname === '/' || pathname.startsWith('/evento')
+  if (to === '/admin') return pathname === '/admin'
+  return pathname === to || pathname.startsWith(`${to}/`)
+}
 
 export function Header() {
   const { pathname } = useLocation()
   const ref = useRef<HTMLElement | null>(null)
   const navRef = useRef<HTMLElement | null>(null)
   const langRef = useRef<HTMLDivElement | null>(null)
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null)
+  const drawerPanelRef = useRef<HTMLDivElement | null>(null)
+  const drawerCloseRef = useRef<HTMLButtonElement | null>(null)
   const [langOpen, setLangOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const { lang, setLang } = useLanguage()
   const todayLine = new Date().toLocaleDateString(currentLocale(), {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
@@ -68,15 +87,42 @@ export function Header() {
     }
   }, [langOpen])
 
+  // Cambio pagina: il menu mobile si chiude da solo.
+  useEffect(() => {
+    setMenuOpen(false)
+    setLangOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    drawerCloseRef.current?.focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false)
+        menuButtonRef.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [menuOpen])
+
   useEffect(() => {
     const nav = navRef.current
-    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]')
-    if (nav && active) {
-      nav.scrollTo({
-        left: active.offsetLeft - (nav.clientWidth - active.clientWidth) / 2,
-        behavior: 'smooth',
-      })
+    if (!nav) return
+    const active = nav.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!active || nav.scrollWidth <= nav.clientWidth) {
+      nav.scrollTo({ left: 0, behavior: 'smooth' })
+      return
     }
+    nav.scrollTo({
+      left: active.offsetLeft - (nav.clientWidth - active.clientWidth) / 2,
+      behavior: 'smooth',
+    })
   }, [pathname, lang])
 
   const chooseLang = (code: Lang) => {
@@ -84,23 +130,45 @@ export function Header() {
     setLangOpen(false)
   }
 
+  const closeMenu = (restoreFocus = false) => {
+    setMenuOpen(false)
+    if (restoreFocus) menuButtonRef.current?.focus()
+  }
+
+  const trapFocus = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab') return
+    const focusables = drawerPanelRef.current?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )
+    if (!focusables || focusables.length === 0) return
+    const first = focusables[0]
+    const last = focusables[focusables.length - 1]
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
+
   return (
     <header ref={ref} className="safe-x sticky top-0 z-40 bg-paper shadow-[0_1px_0_rgba(38,25,15,0.18)]">
       <div className="tile-strip" aria-hidden />
-      <div className="mx-auto max-w-5xl px-4 pt-2.5 sm:px-6 sm:pt-3">
-        <div className="flex items-center justify-between gap-3">
-          <Link to="/" className="group flex min-w-0 items-center gap-3" aria-label="YammIT! — Calendario">
-            <BrandMark className="h-9 w-auto shrink-0 sm:h-11" />
+      <div className="mx-auto max-w-5xl px-4 pt-2 pb-2 sm:px-6 sm:pt-2.5 sm:pb-2.5 md:pt-3 md:pb-0">
+        <div className="flex items-center justify-between gap-2 sm:gap-3">
+          <Link to="/" className="group flex min-w-0 items-center gap-2.5 sm:gap-3" aria-label="YammIT! — Calendario">
+            <BrandMark className="h-8 w-auto shrink-0 sm:h-9 md:h-11" />
             <span className="min-w-0">
-              <Wordmark className="block text-[1.4rem] leading-none sm:text-3xl" />
-              <span className="mt-1 block truncate text-[0.68rem] font-bold tracking-[0.16em] uppercase text-ottanio">
+              <Wordmark className="block text-[1.35rem] leading-none sm:text-[1.4rem] md:text-3xl" />
+              <span className="mt-0.5 block truncate text-[0.58rem] font-bold tracking-[0.13em] uppercase text-ottanio sm:mt-1 sm:text-[0.68rem] sm:tracking-[0.16em]">
                 {SITE_WHERE_SHORT}
                 <span className="hidden sm:inline">{SITE_WHERE_REST}</span>
               </span>
             </span>
           </Link>
 
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <span className="hidden text-[0.72rem] font-semibold text-ink-soft capitalize lg:block">{todayLine}</span>
             <div ref={langRef} className="relative" data-no-translate>
               <button
@@ -109,12 +177,12 @@ export function Header() {
                 aria-haspopup="listbox"
                 aria-expanded={langOpen}
                 aria-label={`Lingua / Language / Idioma / Língua: ${LANG_LABELS[lang]}`}
-                className="flex min-h-11 items-center gap-2 border-2 border-ink bg-paper-hi px-3 py-2 text-sm font-black tracking-wide text-ink uppercase shadow-[3px_3px_0_#1b2340] transition hover:-translate-y-px hover:shadow-[4px_4px_0_#d93a2b] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio"
+                className="flex min-h-11 items-center gap-1.5 border-2 border-ink bg-paper-hi px-2.5 py-1.5 text-[0.8rem] font-black tracking-wide text-ink uppercase shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:shadow-[3px_3px_0_#d93a2b] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio sm:gap-2 md:px-3 md:py-2 md:text-sm md:shadow-[3px_3px_0_#1b2340]"
               >
-                <Globe2 size={19} strokeWidth={2.4} className="text-vermiglio" aria-hidden />
+                <Globe2 size={18} strokeWidth={2.4} className="text-vermiglio md:size-[19px]" aria-hidden />
                 <span>{lang.toUpperCase()}</span>
                 <ChevronDown
-                  size={16}
+                  size={15}
                   strokeWidth={2.8}
                   aria-hidden
                   className={`transition-transform ${langOpen ? 'rotate-180' : ''}`}
@@ -151,37 +219,181 @@ export function Header() {
                 </div>
               )}
             </div>
+
+            <button
+              ref={menuButtonRef}
+              type="button"
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-label={menuOpen ? 'Chiudi il menu' : 'Apri il menu'}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+              className="flex h-11 w-11 items-center justify-center border-2 border-ink bg-paper-hi text-ink shadow-[2px_2px_0_#1b2340] transition hover:shadow-[3px_3px_0_#d93a2b] active:translate-x-px active:translate-y-px active:shadow-none md:hidden"
+            >
+              <Menu size={22} strokeWidth={2.6} aria-hidden />
+            </button>
           </div>
         </div>
 
-        <div className="relative -mx-4 mt-2 sm:-mx-6">
+        <div className="relative -mx-4 mt-2 hidden sm:-mx-6 md:block">
           <nav
             ref={navRef}
             aria-label="Sezioni del cartellone"
-            className="no-scrollbar flex snap-x snap-mandatory items-center gap-1.5 overflow-x-auto px-4 pt-1.5 pb-3.5 sm:justify-center sm:px-6"
+            className="no-scrollbar flex snap-x snap-mandatory items-center gap-1.5 overflow-x-auto px-4 pt-1.5 pb-3.5 sm:px-6 md:justify-start lg:justify-center"
           >
-            {NAV.map(({ to, label, icon: Icon }) => {
-              const active = to === '/' ? pathname === '/' : pathname.startsWith(to)
+            {NAV_MAIN.map(({ to, label, icon: Icon }) => {
+              const active = isActive(to, pathname)
               return (
                 <Link
                   key={to}
                   to={to}
                   aria-label={label}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-11 shrink-0 snap-start items-center gap-1.5 rounded-full border px-3.5 py-2 text-[0.85rem] font-extrabold whitespace-nowrap transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio ${
+                  className={`flex min-h-11 shrink-0 snap-start items-center gap-1.5 rounded-full border px-3 py-2 text-[0.82rem] font-extrabold whitespace-nowrap transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio lg:gap-0 ${
                     active
                       ? 'border-ink bg-vermiglio text-white shadow-[3px_3px_0_#1b2340] -translate-y-px'
                       : 'border-ink/25 bg-paper-hi text-ink-soft hover:border-ink hover:bg-limone/40 hover:text-ink'
                   }`}
                 >
-                  <Icon size={15} strokeWidth={2.4} aria-hidden />
+                  <Icon size={15} strokeWidth={2.4} aria-hidden className="hidden lg:block" />
                   <span>{label}</span>
                 </Link>
               )
             })}
+            <span className="mx-0.5 h-6 w-px shrink-0 bg-ink/15" aria-hidden />
+            <Link
+              to="/admin/csv"
+              aria-label="Ufficio CSV e fonti"
+              aria-current={pathname.startsWith('/admin') ? 'page' : undefined}
+              className={`flex min-h-11 shrink-0 snap-start items-center gap-1.5 rounded-full border px-3 py-2 text-[0.82rem] font-extrabold whitespace-nowrap transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio ${
+                pathname.startsWith('/admin')
+                  ? 'border-ink bg-vermiglio text-white shadow-[3px_3px_0_#1b2340] -translate-y-px'
+                  : 'border-ink/25 bg-paper-hi text-ink-soft hover:border-ink hover:bg-limone/40 hover:text-ink'
+              }`}
+            >
+              <FileSpreadsheet size={15} strokeWidth={2.4} aria-hidden className="hidden lg:block" />
+              <span>Ufficio</span>
+            </Link>
           </nav>
         </div>
       </div>
+
+      {menuOpen &&
+        createPortal(
+          <div
+            id="mobile-menu"
+            className="fixed inset-0 z-[60] md:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu di navigazione"
+          >
+            <button
+              type="button"
+              aria-label="Chiudi il menu"
+              onClick={() => closeMenu(true)}
+              className="drawer-backdrop absolute inset-0 h-full w-full cursor-default bg-ink/60 backdrop-blur-[2px]"
+            />
+            <div
+              ref={drawerPanelRef}
+              onKeyDown={trapFocus}
+              className="drawer-panel absolute top-0 right-0 flex h-[100dvh] w-[min(21.5rem,88vw)] flex-col border-l-2 border-ink bg-paper shadow-[-14px_0_38px_rgba(27,35,64,0.38)]"
+            >
+              <div className="flex items-center justify-between gap-3 border-b-2 border-ink bg-paper-hi px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+                <Link to="/" onClick={() => closeMenu()} className="flex min-w-0 items-center gap-2.5">
+                  <BrandMark className="h-9 w-auto shrink-0" />
+                  <span className="min-w-0">
+                    <Wordmark className="block text-[1.35rem] leading-none" />
+                    <span className="mt-1 block truncate text-[0.58rem] font-bold tracking-[0.14em] uppercase text-ottanio">
+                      {SITE_WHERE_SHORT}
+                    </span>
+                  </span>
+                </Link>
+                <button
+                  ref={drawerCloseRef}
+                  type="button"
+                  onClick={() => closeMenu(true)}
+                  aria-label="Chiudi il menu"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink bg-paper-hi text-ink shadow-[2px_2px_0_#1b2340] transition active:translate-x-px active:translate-y-px active:shadow-none"
+                >
+                  <X size={22} strokeWidth={2.6} aria-hidden />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-3">
+                <p className="eyebrow px-2 pt-1 pb-2">Sezioni del cartellone</p>
+                <ul className="space-y-1">
+                  {NAV_MAIN.map(({ to, label, icon: Icon }) => {
+                    const active = isActive(to, pathname)
+                    return (
+                      <li key={to}>
+                        <Link
+                          to={to}
+                          onClick={() => closeMenu()}
+                          aria-current={active ? 'page' : undefined}
+                          className={`flex min-h-12 items-center gap-3 rounded-[4px] border px-2.5 py-2 text-[0.95rem] font-extrabold transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio ${
+                            active
+                              ? 'border-ink bg-vermiglio text-white shadow-[2px_2px_0_#1b2340]'
+                              : 'border-transparent text-ink hover:border-ink/15 hover:bg-paper-hi'
+                          }`}
+                        >
+                          <span
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                              active ? 'bg-white/20 text-white' : 'bg-paper-2 text-vermiglio'
+                            }`}
+                          >
+                            <Icon size={17} strokeWidth={2.4} aria-hidden />
+                          </span>
+                          <span className="min-w-0 flex-1">{label}</span>
+                          <ChevronRight size={16} strokeWidth={2.6} aria-hidden className={active ? 'text-white' : 'text-ink-faint'} />
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ul>
+
+                <p className="eyebrow px-2 pt-5 pb-2">Ufficio</p>
+                <ul className="space-y-1">
+                  {NAV_ADMIN.map(({ to, label, icon: Icon }) => {
+                    const active = isActive(to, pathname)
+                    return (
+                      <li key={to}>
+                        <Link
+                          to={to}
+                          onClick={() => closeMenu()}
+                          aria-current={active ? 'page' : undefined}
+                          className={`flex min-h-12 items-center gap-3 rounded-[4px] border px-2.5 py-2 text-[0.95rem] font-extrabold transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio ${
+                            active
+                              ? 'border-ink bg-vermiglio text-white shadow-[2px_2px_0_#1b2340]'
+                              : 'border-transparent text-ink hover:border-ink/15 hover:bg-paper-hi'
+                          }`}
+                        >
+                          <span
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                              active ? 'bg-white/20 text-white' : 'bg-paper-2 text-vermiglio'
+                            }`}
+                          >
+                            <Icon size={17} strokeWidth={2.4} aria-hidden />
+                          </span>
+                          <span className="min-w-0 flex-1">{label}</span>
+                          <ChevronRight size={16} strokeWidth={2.6} aria-hidden className={active ? 'text-white' : 'text-ink-faint'} />
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+
+              <div className="border-t border-ink/15 bg-paper-hi px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <p className="text-[0.68rem] leading-relaxed font-semibold text-ink-soft capitalize">{todayLine}</p>
+                <p className="mt-0.5 text-[0.64rem] font-semibold text-ink-faint">
+                  YammIT! · {SITE_WHERE_SHORT}
+                  {SITE_WHERE_REST}
+                </p>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </header>
   )
 }
+

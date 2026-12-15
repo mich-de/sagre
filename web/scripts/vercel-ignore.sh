@@ -18,7 +18,7 @@ files="$(git diff --name-only "$base" HEAD 2>/dev/null)" || { echo "Diff incerto
 
 while IFS= read -r f; do
   case "$f" in
-    web/data/*.csv|web/data/i18n/*|web/data/changelog.json|web/posters-src/*|web/public/posters/*) ;;
+    web/data/*.csv|web/data/i18n/*|web/data/changelog.json|web/data/fonti.json|web/posters-src/*|web/public/posters/*) ;;
     *) echo "Cambia anche $f: build."; exit 1 ;;
   esac
 done <<EOF

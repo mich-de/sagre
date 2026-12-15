@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import {
   LogIn,
   LogOut,
@@ -28,6 +29,7 @@ import {
   CalendarSync,
   Pencil,
   Unlink,
+  FileSpreadsheet,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
@@ -87,7 +89,20 @@ export function Admin() {
   }
 
   return (
-    <main className="page-x mx-auto max-w-5xl pt-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
+    <main className="page-x mx-auto max-w-5xl pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] sm:pt-8">
+      <Link
+        to="/admin/csv"
+        className="ink-box mb-5 flex min-h-14 items-center gap-3 p-3 transition hover:-translate-y-px hover:shadow-[3px_3px_0_#1b2340] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio"
+      >
+        <FileSpreadsheet size={22} className="shrink-0 text-vermiglio" aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-[1.05rem] leading-tight font-black text-ink">CSV eventi e fonti</span>
+          <span className="mt-0.5 block text-[0.78rem] leading-snug text-ink-soft">
+            Modifica eventi, file mensili e profili della pagina Fonti.
+          </span>
+        </span>
+        <ChevronRight size={18} className="shrink-0 text-ink-faint" aria-hidden />
+      </Link>
       {user ? <PosterManager userEmail={user.email ?? ''} onLogout={logout} /> : <LoginForm onLogin={login} onReset={resetPassword} />}
     </main>
   )

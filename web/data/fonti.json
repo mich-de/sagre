@@ -1,0 +1,1529 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "pro-loco-prolocosorrentoofficial",
+      "name": "Pro Loco Sorrento",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "prolocosorrentoofficial",
+      "town": "Sorrento",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-prolocosantagnello",
+      "name": "Pro Loco Sant'Agnello",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "prolocosantagnello",
+      "town": "Sant'Agnello",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-prolocopianodisorrento",
+      "name": "Pro Loco Piano di Sorrento",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "prolocopianodisorrento",
+      "town": "Piano di Sorrento",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-prolocometaofficial",
+      "name": "Pro Loco Terra delle Sirene · Meta",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "prolocometaofficial",
+      "town": "Meta",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-official-pro-loco-vico",
+      "name": "Pro Loco Vico Equense",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "official_pro_loco_vico",
+      "town": "Vico Equense",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-prolocomassalubrense",
+      "name": "Pro Loco Massa Lubrense",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "prolocomassalubrense",
+      "town": "Massa Lubrense",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-proloco2golfi",
+      "name": "Pro Loco Due Golfi · Sant’Agata",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "proloco2golfi",
+      "town": "Sant’Agata sui Due Golfi",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-prolocoagerola",
+      "name": "Pro Loco Agerola",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "prolocoagerola",
+      "town": "Agerola",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-proloco-castellammaredistabia",
+      "name": "Pro Loco Castellammare di Stabia",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "proloco_castellammaredistabia",
+      "town": "Castellammare di Stabia",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-prolocopompei",
+      "name": "Pro Loco Pompei",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "prolocopompei",
+      "town": "Pompei",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-proloco-gragnano",
+      "name": "Pro Loco Gragnano",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "proloco_gragnano",
+      "town": "Gragnano",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-proloco-pimonte",
+      "name": "Pro Loco Pimonte",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "proloco_pimonte",
+      "town": "Pimonte",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-prolocolettere",
+      "name": "Pro Loco Lettere",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "prolocolettere",
+      "town": "Lettere",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-proloco-casoladinapoli",
+      "name": "Pro Loco Casola di Napoli",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "proloco_casoladinapoli",
+      "town": "Casola di Napoli",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-prolocofurore2026",
+      "name": "Pro Loco Furore",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "prolocofurore2026",
+      "town": "Furore",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-prolocominori",
+      "name": "Pro Loco Minori",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "prolocominori",
+      "town": "Minori",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-prolococetara",
+      "name": "Pro Loco Cetara",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "prolococetara",
+      "town": "Cetara",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-prolocotramonti",
+      "name": "Pro Loco Tramonti",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "prolocotramonti",
+      "town": "Tramonti",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "pro-loco-prolocovietrisulmare",
+      "name": "Pro Loco Vietri sul Mare",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "prolocovietrisulmare",
+      "town": "Vietri sul Mare",
+      "keywords": "pro loco",
+      "label": "Instagram · Pro Loco"
+    },
+    {
+      "id": "locale-musicontherocksofficial",
+      "name": "Music on the Rocks",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "musicontherocksofficial",
+      "town": "Positano",
+      "keywords": "club discoteca grotta Cosmic Love DJ house serate",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-prosit-sorrento",
+      "name": "Prosit Sorrento",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "prosit_sorrento",
+      "town": "Sorrento",
+      "keywords": "prosciutteria wine bar ristorante musica dal vivo Corso Italia",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-bar-ercolano",
+      "name": "Bar Ercolano",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "bar_ercolano",
+      "town": "Sorrento",
+      "keywords": "bar pasticceria bistrot cocktail Piazza Tasso",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-fauno-bar",
+      "name": "Fauno Bar",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "fauno.bar",
+      "town": "Sorrento",
+      "keywords": "bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-faunoclubsorrento",
+      "name": "Fauno Notte Club",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "faunoclubsorrento",
+      "town": "Sorrento",
+      "keywords": "club",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-englishinnsorrento",
+      "name": "English Inn",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "englishinnsorrento",
+      "town": "Sorrento",
+      "keywords": "pub",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-bananasplitsorrento",
+      "name": "Banana Split",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "bananasplitsorrento",
+      "town": "Sorrento",
+      "keywords": "bar serale",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-shubsorrento",
+      "name": "SHUB Sorrento",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "shubsorrento",
+      "town": "Sorrento",
+      "keywords": "cocktail bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-ninos-sorrento",
+      "name": "Nino's",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "ninos_sorrento",
+      "town": "Sorrento",
+      "keywords": "ristorante cocktail bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-bellavistacocktailbar",
+      "name": "Bellavista Cocktail Bar",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "bellavistacocktailbar",
+      "town": "Sorrento",
+      "keywords": "cocktail bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-lenzi-trufflebar-sorrento",
+      "name": "Truffle Bar Lenzi",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "lenzi_trufflebar_sorrento",
+      "town": "Sorrento",
+      "keywords": "cocktail bar bistrot",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-old-taverna-sorrentina",
+      "name": "Old Taverna Sorrentina",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "old_taverna_sorrentina_",
+      "town": "Sorrento",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-zaza-sorrento",
+      "name": "Zazà Sorrento",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "zaza_sorrento",
+      "town": "Sorrento",
+      "keywords": "ristorante bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-barsyrenuse",
+      "name": "Bar Syrenuse",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "barsyrenuse",
+      "town": "Sorrento",
+      "keywords": "bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-bollicine-wine-bar",
+      "name": "Bollicine Wine Bar",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "bollicine_wine_bar",
+      "town": "Sorrento",
+      "keywords": "wine bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-laccademia-sorrento",
+      "name": "L'Accademia Bar à Vin",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "laccademia.sorrento",
+      "town": "Sorrento",
+      "keywords": "wine bar cucina",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-skylinesorrento",
+      "name": "Skyline Rooftop Bar",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "skylinesorrento",
+      "town": "Sorrento",
+      "keywords": "rooftop bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-loungebar-tasso",
+      "name": "Lounge Bar Tasso",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "loungebar_tasso",
+      "town": "Sorrento",
+      "keywords": "lounge bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-shot-bar-sorrento",
+      "name": "Shot Bar Sorrento",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "shot_bar_sorrento",
+      "town": "Sorrento",
+      "keywords": "bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-join-bar-sorrento",
+      "name": "Join Bar",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "join_bar_sorrento",
+      "town": "Sorrento",
+      "keywords": "bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-piccadillypubsorrento",
+      "name": "Piccadilly Pub",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "piccadillypubsorrento",
+      "town": "Sorrento",
+      "keywords": "pub",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-marameobeachclub",
+      "name": "Marameo Beach Club",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "marameobeachclub",
+      "town": "Sorrento",
+      "keywords": "lido beach club",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-leonellisbeach",
+      "name": "Leonelli's Beach",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "leonellisbeach",
+      "town": "Sorrento",
+      "keywords": "lido beach club",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-la-marinella",
+      "name": "La Marinella",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "la_marinella",
+      "town": "Sorrento",
+      "keywords": "beach restaurant",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-innbufalito-sorrentorestaurant",
+      "name": "Inn Bufalito",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "innbufalito.sorrentorestaurant",
+      "town": "Sorrento",
+      "keywords": "mozzarella bar ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-kontattosorrento",
+      "name": "Kontatto",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "kontattosorrento",
+      "town": "Sorrento",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-ristorantevelabianca",
+      "name": "Ristorante Vela Bianca",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "ristorantevelabianca",
+      "town": "Sorrento",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-zestsorrento",
+      "name": "Zest Restaurant",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "zestsorrento",
+      "town": "Sorrento",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-hortus-sorrento",
+      "name": "Hortus Sorrento",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "hortus.sorrento",
+      "town": "Sorrento",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-parrucchianosorrento",
+      "name": "'O Parrucchiano",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "parrucchianosorrento",
+      "town": "Sorrento",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-momo-kitchen-sorrento",
+      "name": "Mo'Mo' Kitchen",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "momo.kitchen.sorrento",
+      "town": "Sorrento",
+      "keywords": "ristorante bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-lanticatrattoria1930",
+      "name": "L'Antica Trattoria",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "lanticatrattoria1930",
+      "town": "Sorrento",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-pizzeriaaurorasorrento",
+      "name": "Pizzeria Aurora",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "pizzeriaaurorasorrento",
+      "town": "Sorrento",
+      "keywords": "pizzeria",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-nazare-restaurant",
+      "name": "Nazaré",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "nazare_restaurant",
+      "town": "Sant'Agnello",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-oasi-bar-santagnello",
+      "name": "Oasi Bar",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "oasi_bar_santagnello_",
+      "town": "Sant'Agnello",
+      "keywords": "bar eventi musica",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-barjollysantagnello",
+      "name": "Bar Jolly",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "barjollysantagnello",
+      "town": "Sant'Agnello",
+      "keywords": "bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-blossoms-pub",
+      "name": "Blossoms Pub",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "blossoms.pub",
+      "town": "Piano di Sorrento",
+      "keywords": "pub serate",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-whitebar-piano",
+      "name": "White Bar Piano",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "whitebar_piano",
+      "town": "Piano di Sorrento",
+      "keywords": "coffee cocktail bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-mybarpiano",
+      "name": "MyBar",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "mybarpiano",
+      "town": "Piano di Sorrento",
+      "keywords": "bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-bar-tramonto-rosso",
+      "name": "Bar Tramonto Rosso",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "bar_tramonto_rosso",
+      "town": "Piano di Sorrento",
+      "keywords": "bar aperitivi cocktail",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-animaepizza",
+      "name": "Anima e Pizza",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "animaepizza__",
+      "town": "Piano di Sorrento",
+      "keywords": "pizzeria",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-anticobagnonettuno",
+      "name": "Antico Bagno Nettuno",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "anticobagnonettuno",
+      "town": "Piano di Sorrento",
+      "keywords": "lido lounge bar eventi",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-ristorante-fracatell",
+      "name": "Ristorante Fracatell'",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "ristorante_fracatell",
+      "town": "Piano di Sorrento",
+      "keywords": "ristorante bar aperitivi",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-capasantarestaurant",
+      "name": "Capasanta",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "capasantarestaurant",
+      "town": "Piano di Sorrento",
+      "keywords": "osteria di mare",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-crew-bar-meta",
+      "name": "Crew Bar Meta",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "crew_bar_meta",
+      "town": "Meta",
+      "keywords": "bar club cocktail",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-terrazzaigradonimeta",
+      "name": "Terrazza I Gradoni",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "terrazzaigradonimeta",
+      "town": "Meta",
+      "keywords": "sunset bar brunch aperitivi",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-barlaurometa",
+      "name": "Bar Lauro",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "barlaurometa",
+      "town": "Meta",
+      "keywords": "bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-golden-beach-meta",
+      "name": "Golden Beach Meta",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "golden_beach_meta",
+      "town": "Meta",
+      "keywords": "beach club lounge eventi",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-kymabeachmeta",
+      "name": "Kyma Beach",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "kymabeachmeta",
+      "town": "Meta",
+      "keywords": "beach restaurant lounge",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-lido-marinella-meta",
+      "name": "Lido Marinella",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "lido_marinella_meta",
+      "town": "Meta",
+      "keywords": "lido terrazza",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-ristorante-marinella-meta",
+      "name": "Ristorante Marinella",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "ristorante_marinella_meta",
+      "town": "Meta",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-lido-metamare",
+      "name": "Lido Metamare",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "lido.metamare",
+      "town": "Meta",
+      "keywords": "lido bar ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-alimuriresort",
+      "name": "Alimuri Resort",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "alimuriresort",
+      "town": "Meta",
+      "keywords": "hotel beach club ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-annare-meta-di-sorrento",
+      "name": "Annarè",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "annare_meta_di_sorrento",
+      "town": "Meta",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-ristorantegiosueamare",
+      "name": "Ristorante Giosuè a Mare",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "ristorantegiosueamare",
+      "town": "Meta",
+      "keywords": "ristorante cocktail eventi",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-cherry-light-pub-vico-equense",
+      "name": "Cherry Light Pub",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "cherry_light_pub_vico_equense_",
+      "town": "Vico Equense",
+      "keywords": "lounge pub",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-zerilli-vicoequense",
+      "name": "Zerilli",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "zerilli.vicoequense",
+      "town": "Vico Equense",
+      "keywords": "caffetteria cocktail",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-terrazzaalfonso",
+      "name": "Terrazza Alfonso",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "terrazzaalfonso",
+      "town": "Vico Equense",
+      "keywords": "ristorante cocktail bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-titos-ristorante",
+      "name": "Tito's",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "titos_ristorante",
+      "town": "Vico Equense",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-mima-restaurant",
+      "name": "Mimà",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "mima_restaurant",
+      "town": "Vico Equense",
+      "keywords": "ristorante rooftop",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-pizzametrodagiginovicoequense",
+      "name": "Pizza a Metro da Gigino",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "pizzametrodagiginovicoequense",
+      "town": "Vico Equense",
+      "keywords": "pizzeria",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-latradizione-di-vico-equense",
+      "name": "La Tradizione",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "latradizione_di_vico_equense",
+      "town": "Vico Equense",
+      "keywords": "ristorante enoteca",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-anticaosteria-peppeguida",
+      "name": "Antica Osteria Nonna Rosa",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "anticaosteria_peppeguida",
+      "town": "Vico Equense",
+      "keywords": "osteria",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-camillotorreferano",
+      "name": "Camillo Oste Verace",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "camillotorreferano",
+      "town": "Vico Equense",
+      "keywords": "osteria",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-dongiulio-pool-n-events",
+      "name": "Don Giulio Pool & Events",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "dongiulio_pool_n_events",
+      "town": "Vico Equense",
+      "keywords": "pool cocktail eventi",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-scrajomare",
+      "name": "Scrajo Mare",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "scrajomare",
+      "town": "Vico Equense",
+      "keywords": "beach club",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-acquachetarestaurant",
+      "name": "Acquacheta",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "acquachetarestaurant_",
+      "town": "Vico Equense",
+      "keywords": "ristorante di mare",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-leaxidie-resort",
+      "name": "Le Axidie",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "leaxidie_resort",
+      "town": "Vico Equense",
+      "keywords": "hotel beach pool eventi",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-capolagala-official",
+      "name": "Capo La Gala",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "capolagala_official",
+      "town": "Vico Equense",
+      "keywords": "hotel ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-laqua-countryside",
+      "name": "Laqua Countryside",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "laqua.countryside",
+      "town": "Ticciano, Vico Equense",
+      "keywords": "hotel ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-torredelsaracino",
+      "name": "La Torre del Saracino",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "torredelsaracino",
+      "town": "Seiano, Vico Equense",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-ristorantedegliamici",
+      "name": "Ristorante degli Amici",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "ristorantedegliamici_",
+      "town": "Seiano, Vico Equense",
+      "keywords": "ristorante pizzeria",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-capri-blu-seiano-marina",
+      "name": "Capri Blu Seiano Marina",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "capri.blu.seiano.marina",
+      "town": "Seiano, Vico Equense",
+      "keywords": "ristorante pizzeria",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-i-baretti-seiano",
+      "name": "i Baretti Seiano",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "i_baretti_seiano",
+      "town": "Seiano, Vico Equense",
+      "keywords": "cocktail food",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-anticobagnodiseiano",
+      "name": "Antico Bagno di Seiano",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "anticobagnodiseiano",
+      "town": "Seiano, Vico Equense",
+      "keywords": "lido beach bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-sapori-seiano",
+      "name": "Sapori",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "sapori_seiano",
+      "town": "Seiano, Vico Equense",
+      "keywords": "pizzeria",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-machebontaseiano",
+      "name": "Ma che Bontà",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "machebontaseiano",
+      "town": "Seiano, Vico Equense",
+      "keywords": "pizzeria ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-cuoredipizza",
+      "name": "Cuore di Pizza",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "cuoredipizza_",
+      "town": "Moiano, Vico Equense",
+      "keywords": "ristorante pizzeria",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-bar-massa1955",
+      "name": "Bar Massa",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "bar_massa1955",
+      "town": "Moiano, Vico Equense",
+      "keywords": "bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-barterzotempo-moiano",
+      "name": "Bar Terzo Tempo",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "barterzotempo_moiano",
+      "town": "Moiano, Vico Equense",
+      "keywords": "bar feste eventi",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-la-pergola-moiano",
+      "name": "Bar La Pergola",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "la_pergola_moiano",
+      "town": "Moiano, Vico Equense",
+      "keywords": "bar aperitivi musica",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-nonno-luigino",
+      "name": "Agriturismo Nonno Luigino",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "nonno_luigino",
+      "town": "Massaquano, Vico Equense",
+      "keywords": "agriturismo ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-casaledelmirto",
+      "name": "Il Casale del Mirto",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "casaledelmirto",
+      "town": "Vico Equense",
+      "keywords": "ristorante agriturismo",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-ristorante-la-falanghina-bonea",
+      "name": "Ristorante La Falanghina",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "ristorante_la_falanghina_bonea",
+      "town": "Bonea, Vico Equense",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-barsport-massalubrense",
+      "name": "Bar Sport",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "barsport_massalubrense",
+      "town": "Massa Lubrense",
+      "keywords": "bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-donalfonso1890",
+      "name": "Don Alfonso 1890",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "donalfonso1890",
+      "town": "Sant'Agata sui Due Golfi",
+      "keywords": "ristorante hotel eventi",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-fattoriaterranova",
+      "name": "Fattoria Terranova",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "fattoriaterranova",
+      "town": "Sant'Agata sui Due Golfi",
+      "keywords": "agriturismo",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-whitebar-santagata",
+      "name": "White Bar Sant'Agata",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "whitebar_santagata",
+      "town": "Sant'Agata sui Due Golfi",
+      "keywords": "bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-relaisblu",
+      "name": "Relais Blu",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "relaisblu",
+      "town": "Termini, Massa Lubrense",
+      "keywords": "hotel ristorante eventi",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-quattropassi-massalubrense",
+      "name": "Quattro Passi",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "quattropassi_massalubrense",
+      "town": "Nerano, Massa Lubrense",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-ristoranteloscoglio",
+      "name": "Lo Scoglio",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "ristoranteloscoglio",
+      "town": "Nerano, Massa Lubrense",
+      "keywords": "ristorante lido",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-ristorantemariagrazia",
+      "name": "Ristorante Maria Grazia",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "ristorantemariagrazia",
+      "town": "Nerano, Massa Lubrense",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-la-perla-nerano",
+      "name": "La Perla Nerano",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "la_perla_nerano",
+      "town": "Nerano, Massa Lubrense",
+      "keywords": "lido ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-ristorante-baia-nerano",
+      "name": "Ristorante Baia Nerano",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "ristorante_baia_nerano",
+      "town": "Nerano, Massa Lubrense",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-musdeayachtbar",
+      "name": "Musdea Beach & Yacht Bar",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "musdeayachtbar",
+      "town": "Nerano, Massa Lubrense",
+      "keywords": "beach bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-marys-da-luigi-nerano",
+      "name": "Mary's Da Luigi",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "marys_da_luigi_nerano",
+      "town": "Nerano, Massa Lubrense",
+      "keywords": "ristorante lido",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-villarusso-nerano",
+      "name": "Villa Russo",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "villarusso_nerano",
+      "town": "Nerano, Massa Lubrense",
+      "keywords": "location eventi",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-concadelsogno",
+      "name": "La Conca del Sogno",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "concadelsogno",
+      "town": "Marina del Cantone, Massa Lubrense",
+      "keywords": "beach club ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-tavernadelcapitano",
+      "name": "Taverna del Capitano",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "tavernadelcapitano",
+      "town": "Marina del Cantone, Massa Lubrense",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-numbertwoclubcapri",
+      "name": "Number Two Club Capri",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "numbertwoclubcapri",
+      "town": "Capri",
+      "keywords": "club discoteca",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-caprirooftop",
+      "name": "Capri Rooftop",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "caprirooftop",
+      "town": "Capri",
+      "keywords": "rooftop bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-aummaumm-capri",
+      "name": "Aumm Aumm Capri",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "aummaumm.capri",
+      "town": "Capri",
+      "keywords": "ristorante serate",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-lafontelinacapri",
+      "name": "La Fontelina",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "lafontelinacapri",
+      "town": "Capri",
+      "keywords": "lido ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-lacanzonedelmare",
+      "name": "La Canzone del Mare",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "lacanzonedelmare",
+      "town": "Capri",
+      "keywords": "beach club ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-bagnitiberiocapri",
+      "name": "Bagni Tiberio Capri",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "bagnitiberiocapri",
+      "town": "Capri",
+      "keywords": "lido ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-losmeraldocapri",
+      "name": "Lo Smeraldo",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "losmeraldocapri",
+      "town": "Capri",
+      "keywords": "beach club ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-loscogliodellesirenecapri",
+      "name": "Lo Scoglio delle Sirene",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "loscogliodellesirenecapri",
+      "town": "Capri",
+      "keywords": "ristorante lido",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-da-luigi-ai-faraglioni",
+      "name": "Da Luigi ai Faraglioni",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "da_luigi_ai_faraglioni",
+      "town": "Capri",
+      "keywords": "lido ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-cantina-villaverde-capri",
+      "name": "Cantina Villa Verde",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "cantina_villaverde_capri",
+      "town": "Capri",
+      "keywords": "wine bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-ilricciocapri",
+      "name": "Il Riccio",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "ilricciocapri",
+      "town": "Anacapri",
+      "keywords": "beach club ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-bargrottazzurra",
+      "name": "Bar Grotta Azzurra",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "bargrottazzurra",
+      "town": "Anacapri",
+      "keywords": "bar",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "locale-lanternaverde-anacapri",
+      "name": "La Lanterna Verde",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "lanternaverde_anacapri",
+      "town": "Anacapri",
+      "keywords": "ristorante",
+      "label": "Instagram · Locale"
+    },
+    {
+      "id": "artista-francesco-pollio-5",
+      "name": "Francesco Pollio",
+      "category": "organizzatori",
+      "platform": "instagram",
+      "handle": "francesco.pollio.5",
+      "town": "Sorrento",
+      "keywords": "piano bar live show musica dal vivo prosit",
+      "label": "Instagram · Artista",
+      "linkByName": true
+    },
+    {
+      "id": "web-villaggiomusicale-francesco-pollio",
+      "name": "villaggiomusicale.com/francesco-pollio",
+      "detail": "villaggiomusicale.com/francesco-pollio",
+      "category": "organizzatori",
+      "platform": "web",
+      "url": "https://www.villaggiomusicale.com/servizio/francesco-pollio",
+      "town": "Sorrento",
+      "keywords": "francesco pollio piano bar live show sorrento",
+      "label": "Scheda artista"
+    },
+    {
+      "id": "web-musicontherocks",
+      "name": "musicontherocks.it",
+      "detail": "musicontherocks.it",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "https://www.musicontherocks.it/",
+      "town": "Positano",
+      "keywords": "music on the rocks positano club discoteca grotta cosmic love",
+      "label": "Sito web"
+    },
+    {
+      "id": "web-prositsorrento",
+      "name": "prositsorrento.it",
+      "detail": "prositsorrento.it",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "https://www.prositsorrento.it/",
+      "town": "Sorrento",
+      "keywords": "prosit sorrento prosciutteria wine bar corso italia",
+      "label": "Sito web"
+    },
+    {
+      "id": "web-sorrentoweb",
+      "name": "sorrentoweb.com",
+      "detail": "sorrentoweb.com",
+      "category": "portali",
+      "platform": "web",
+      "url": "https://www.sorrentoweb.com/",
+      "town": "",
+      "keywords": "",
+      "label": "Sito web"
+    },
+    {
+      "id": "salerno-cultura-salernocultura-comunesalerno",
+      "name": "Salerno Cultura ? Comune di Salerno",
+      "detail": "Salerno Cultura ? Comune di Salerno",
+      "category": "comuni",
+      "platform": "instagram",
+      "handle": "salernocultura_comunesalerno",
+      "town": "Salerno",
+      "keywords": "comune salerno cultura eventi teatro musica luci artista",
+      "label": "Instagram"
+    },
+    {
+      "id": "web-cultura-comune-salerno-it",
+      "name": "cultura.comune.salerno.it",
+      "detail": "cultura.comune.salerno.it",
+      "category": "comuni",
+      "platform": "web",
+      "url": "https://cultura.comune.salerno.it/",
+      "town": "Salerno",
+      "keywords": "comune salerno cultura eventi teatro musica luci artista",
+      "label": "Sito web"
+    }
+  ],
+  "aliases": [
+    {
+      "tokens": [
+        "excelsiorvittoria",
+        "exvitt"
+      ],
+      "name": "Grand Hotel Excelsior Vittoria",
+      "category": "hotel-locali",
+      "town": "Sorrento",
+      "query": "excelsiorvittoria"
+    },
+    {
+      "tokens": [
+        "grandhotellafavorita",
+        "hotellafavorita"
+      ],
+      "name": "Grand Hotel La Favorita",
+      "category": "hotel-locali",
+      "town": "Sorrento",
+      "query": "grandhotellafavorita"
+    },
+    {
+      "tokens": [
+        "hotelcesareaugusto",
+        "cesareaugusto"
+      ],
+      "name": "Hotel Cesare Augusto",
+      "category": "hotel-locali",
+      "town": "Sorrento",
+      "query": "hotelcesareaugusto"
+    },
+    {
+      "tokens": [
+        "hoteldeicongressi",
+        "hotelcongressi"
+      ],
+      "name": "Hotel dei Congressi",
+      "category": "hotel-locali",
+      "query": "hotel_dei_congressi_"
+    },
+    {
+      "tokens": [
+        "comunesorrento"
+      ],
+      "name": "Comune di Sorrento",
+      "category": "comuni",
+      "town": "Sorrento",
+      "query": "comunesorrento"
+    },
+    {
+      "tokens": [
+        "comunesantagnello"
+      ],
+      "name": "Comune di Sant'Agnello",
+      "category": "comuni",
+      "town": "Sant'Agnello",
+      "query": "comune.santagnello.official"
+    },
+    {
+      "tokens": [
+        "comunedimeta",
+        "comunemeta"
+      ],
+      "name": "Comune di Meta",
+      "category": "comuni",
+      "town": "Meta",
+      "query": "comunedimeta"
+    },
+    {
+      "tokens": [
+        "comunepositano"
+      ],
+      "name": "Comune di Positano",
+      "category": "comuni",
+      "town": "Positano",
+      "query": "comunepositanoofficial"
+    },
+    {
+      "tokens": [
+        "cittapianodisorrento",
+        "cittadipianodisorrento",
+        "comunepianodisorrento"
+      ],
+      "name": "Comune di Piano di Sorrento",
+      "category": "comuni",
+      "town": "Piano di Sorrento",
+      "query": "citta.di.pianodisorrento"
+    },
+    {
+      "tokens": [
+        "comunepompei"
+      ],
+      "name": "Comune di Pompei",
+      "category": "comuni",
+      "town": "Pompei",
+      "query": "comunepompeiofficial"
+    },
+    {
+      "tokens": [
+        "prositsorrento",
+        "prositsorrentoit"
+      ],
+      "name": "Prosit Sorrento",
+      "category": "hotel-locali",
+      "town": "Sorrento",
+      "query": "prosit_sorrento"
+    },
+    {
+      "tokens": [
+        "francescopollio"
+      ],
+      "name": "Francesco Pollio",
+      "category": "organizzatori",
+      "town": "Sorrento",
+      "query": "francesco.pollio.5"
+    },
+    {
+      "tokens": [
+        "comunevicoequense"
+      ],
+      "name": "Comune di Vico Equense",
+      "category": "comuni",
+      "town": "Vico Equense",
+      "query": "comunevicoequense.it"
+    },
+    {
+      "tokens": [
+        "salernocultura",
+        "salernoculturacomunesalerno",
+        "culturacomunesalerno"
+      ],
+      "name": "Salerno Cultura ? Comune di Salerno",
+      "category": "comuni",
+      "town": "Salerno",
+      "query": "salernocultura_comunesalerno"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { currentLocale } from '../lib/i18n'
 import { localizedLocation, localizedTitle } from '../lib/eventI18n'
 import { Link } from 'react-router-dom'
@@ -30,6 +30,12 @@ import { extractContacts, type ContactKind } from '../lib/social'
 import { useSearchStats } from '../lib/searchStats'
 import { eventSlug } from '../lib/eventUrl'
 import { resolvePoster } from '../lib/postersPure'
+import {
+  loadFontiConfig,
+  platformProfileUrl,
+  type FontiAliasConfig,
+  type FontiConfig,
+} from '../lib/fontiConfig'
 
 type SourceKind = Exclude<ContactKind, 'phone' | 'email'>
 type CategoryKey =
@@ -176,30 +182,9 @@ function platformIcon(kind: SourceKind) {
    Due canali sono della stessa location se condividono un'identità:
    handle Instagram = dominio senza TLD (@excelsiorvittoria =
    excelsiorvittoria.com), handle = nome in chiaro (Pro Loco Meta =
-   prolocometa.com), oppure un alias noto qui sotto per i casi in cui
-   sito e social si chiamano in modo diverso. */
-const ENTITY_ALIASES: Array<{
-  tokens: string[]
-  name: string
-  category?: CategoryKey
-  town?: string
-  query: string
-}> = [
-  { tokens: ['excelsiorvittoria', 'exvitt'], name: 'Grand Hotel Excelsior Vittoria', category: 'hotel-locali', town: 'Sorrento', query: 'excelsiorvittoria' },
-  { tokens: ['grandhotellafavorita', 'hotellafavorita'], name: 'Grand Hotel La Favorita', category: 'hotel-locali', town: 'Sorrento', query: 'grandhotellafavorita' },
-  { tokens: ['hotelcesareaugusto', 'cesareaugusto'], name: 'Hotel Cesare Augusto', category: 'hotel-locali', town: 'Sorrento', query: 'hotelcesareaugusto' },
-  { tokens: ['hoteldeicongressi', 'hotelcongressi'], name: 'Hotel dei Congressi', category: 'hotel-locali', query: 'hotel_dei_congressi_' },
-  { tokens: ['comunesorrento'], name: 'Comune di Sorrento', category: 'comuni', town: 'Sorrento', query: 'comunesorrento' },
-  { tokens: ['comunesantagnello'], name: "Comune di Sant'Agnello", category: 'comuni', town: "Sant'Agnello", query: 'comune.santagnello.official' },
-  { tokens: ['comunedimeta', 'comunemeta'], name: 'Comune di Meta', category: 'comuni', town: 'Meta', query: 'comunedimeta' },
-  { tokens: ['comunepositano'], name: 'Comune di Positano', category: 'comuni', town: 'Positano', query: 'comunepositanoofficial' },
-  { tokens: ['cittapianodisorrento', 'cittadipianodisorrento', 'comunepianodisorrento'], name: 'Comune di Piano di Sorrento', category: 'comuni', town: 'Piano di Sorrento', query: 'citta.di.pianodisorrento' },
-  { tokens: ['comunepompei'], name: 'Comune di Pompei', category: 'comuni', town: 'Pompei', query: 'comunepompeiofficial' },
-  { tokens: ['prositsorrento', 'prositsorrentoit'], name: 'Prosit Sorrento', category: 'hotel-locali', town: 'Sorrento', query: 'prosit_sorrento' },
-  { tokens: ['francescopollio'], name: 'Francesco Pollio', category: 'organizzatori', town: 'Sorrento', query: 'francesco.pollio.5' },
-  { tokens: ['salernocultura', 'salernoculturacomunesalerno', 'culturacomunesalerno'], name: 'Salerno Cultura — Comune di Salerno', category: 'comuni', town: 'Salerno', query: 'salernocultura_comunesalerno' },
-  { tokens: ['comunevicoequense'], name: 'Comune di Vico Equense', category: 'comuni', town: 'Vico Equense', query: 'comunevicoequense.it' },
-]
+   prolocometa.com), oppure un alias noto (web/data/fonti.json, editabile
+   dall'ufficio) per i casi in cui sito e social si chiamano in modo
+   diverso. */
 
 const GENERIC_TOKENS = new Set([
   'comune', 'sorrento', 'positano', 'instagram', 'facebook', 'youtube',
@@ -214,7 +199,7 @@ function identitySlug(text: string): string {
     .replace(/official|ufficiale/g, '')
 }
 
-function identityTokens(source: RawSource): Set<string> {
+function identityTokens(source: RawSource, aliases: FontiAliasConfig[]): Set<string> {
   const tokens = new Set<string>()
   const add = (raw: string) => {
     const slug = identitySlug(raw)
@@ -236,8 +221,8 @@ function identityTokens(source: RawSource): Set<string> {
   } catch {
     /* href non valido: resta il token dal detail */
   }
-  for (const alias of ENTITY_ALIASES) {
-    if (alias.tokens.some((t) => tokens.has(t))) tokens.add(`alias:${alias.tokens[0]}`)
+  for (const alias of aliases) {
+    if (alias.tokens.some((t) => tokens.has(identitySlug(t)))) tokens.add(`alias:${identitySlug(alias.tokens[0])}`)
   }
   return tokens
 }
@@ -250,12 +235,12 @@ const CHANNEL_ORDER: Record<SourceKind, number> = {
   web: 0, instagram: 1, facebook: 2, tiktok: 3, youtube: 4,
 }
 
-function groupSources(rawSources: RawSource[]): SourceProfile[] {
+function groupSources(rawSources: RawSource[], aliases: FontiAliasConfig[]): SourceProfile[] {
   const parent = rawSources.map((_, i) => i)
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])))
   const byToken = new Map<string, number>()
   rawSources.forEach((source, i) => {
-    for (const token of identityTokens(source)) {
+    for (const token of identityTokens(source, aliases)) {
       const other = byToken.get(token)
       if (other === undefined) byToken.set(token, i)
       else parent[find(i)] = find(other)
@@ -270,8 +255,8 @@ function groupSources(rawSources: RawSource[]): SourceProfile[] {
 
   return [...groups.values()]
     .map((members) => {
-      const tokens = new Set(members.flatMap((m) => [...identityTokens(m)]))
-      const alias = ENTITY_ALIASES.find((a) => a.tokens.some((t) => tokens.has(t)))
+      const tokens = new Set(members.flatMap((m) => [...identityTokens(m, aliases)]))
+      const alias = aliases.find((a) => a.tokens.some((t) => tokens.has(identitySlug(t))))
       const channels: SourceChannel[] = []
       for (const m of [...members].sort((a, b) => CHANNEL_ORDER[a.kind] - CHANNEL_ORDER[b.kind])) {
         const dup = channels.find(
@@ -321,7 +306,7 @@ function groupSources(rawSources: RawSource[]): SourceProfile[] {
         searchText: normalizePlace(
           [name, ...members.map((m) => m.searchText), ...channels.map((c) => `${c.label} ${c.detail} ${c.href}`)].join(' ')
         ),
-        eventQuery: alias?.query ?? channels[0].detail.replace(/^@/, ''),
+        eventQuery: alias?.query || channels[0].detail.replace(/^@/, ''),
       }
     })
     .sort(
@@ -338,8 +323,20 @@ export function Fonti() {
   useSearchStats('fonti', query)
   const [category, setCategory] = useState<'all' | CategoryKey>('all')
   const [platform, setPlatform] = useState<'all' | SourceKind>('all')
+  const [config, setConfig] = useState<FontiConfig | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    loadFontiConfig().then((loaded) => {
+      if (alive) setConfig(loaded)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   const sources = useMemo<SourceProfile[]>(() => {
+    if (!config) return []
     const now = new Date()
     const byKey = new Map<string, RawSource>()
 
@@ -392,262 +389,105 @@ export function Fonti() {
       }
     }
 
-    /* Tutte le Pro Loco di penisola sorrentina e dintorni con profilo
-       ufficiale verificato (14/12/2026): presenti anche se non hanno
-       ancora una festa collegata nel cartellone. Se il profilo è già
-       arrivato da una scheda evento, si arricchisce senza doppioni. */
-    const PRO_LOCO: Array<[string, string, string]> = [
-      // [nome, handle Instagram, paese]
-      ['Pro Loco Sorrento', 'prolocosorrentoofficial', 'Sorrento'],
-      ["Pro Loco Sant'Agnello", 'prolocosantagnello', "Sant'Agnello"],
-      ['Pro Loco Piano di Sorrento', 'prolocopianodisorrento', 'Piano di Sorrento'],
-      ['Pro Loco Terra delle Sirene · Meta', 'prolocometaofficial', 'Meta'],
-      ['Pro Loco Vico Equense', 'official_pro_loco_vico', 'Vico Equense'],
-      ['Pro Loco Massa Lubrense', 'prolocomassalubrense', 'Massa Lubrense'],
-      ['Pro Loco Due Golfi · Sant’Agata', 'proloco2golfi', 'Sant’Agata sui Due Golfi'],
-      ['Pro Loco Agerola', 'prolocoagerola', 'Agerola'],
-      ['Pro Loco Castellammare di Stabia', 'proloco_castellammaredistabia', 'Castellammare di Stabia'],
-      ['Pro Loco Pompei', 'prolocopompei', 'Pompei'],
-      ['Pro Loco Gragnano', 'proloco_gragnano', 'Gragnano'],
-      ['Pro Loco Pimonte', 'proloco_pimonte', 'Pimonte'],
-      ['Pro Loco Lettere', 'prolocolettere', 'Lettere'],
-      ['Pro Loco Casola di Napoli', 'proloco_casoladinapoli', 'Casola di Napoli'],
-      ['Pro Loco Furore', 'prolocofurore2026', 'Furore'],
-      ['Pro Loco Minori', 'prolocominori', 'Minori'],
-      ['Pro Loco Cetara', 'prolococetara', 'Cetara'],
-      ['Pro Loco Tramonti', 'prolocotramonti', 'Tramonti'],
-      ['Pro Loco Vietri sul Mare', 'prolocovietrisulmare', 'Vietri sul Mare'],
-    ]
-    for (const [name, handle, town] of PRO_LOCO) {
-      const existing = [...byKey.values()].find(
-        (s) => normalizePlace(s.detail).replace(/[^a-z0-9]/g, '') === handle.replace(/[^a-z0-9]/g, '')
-      )
-      if (existing) {
-        existing.detail = name
-        existing.category = 'comunita'
-        if (!existing.towns.includes(town)) existing.towns.push(town)
-        existing.searchText += ` ${normalizePlace(`${name} @${handle} ${town} pro loco`)}`
-      } else {
-        byKey.set(`instagram:${handle}`, {
-          key: `instagram:${handle}`, kind: 'instagram', label: 'Instagram · Pro Loco',
-          detail: name, href: `https://www.instagram.com/${handle}/`,
-          category: 'comunita', events: [], upcoming: [], towns: [town],
-          searchText: normalizePlace(`${name} @${handle} ${town} pro loco`),
-        })
-      }
+    /* Profili, siti e raggruppamenti vengono da web/data/fonti.json
+       (editabile dall'ufficio CSV e fonti). Se un profilo è già arrivato
+       da una scheda evento, si arricchisce senza doppioni. */
+    const aliases = config.aliases
+    const validCategory = (value: string): value is CategoryKey =>
+      CATEGORIES.some((c) => c.key === value)
+    const platformLabel: Record<SourceKind, string> = {
+      instagram: 'Instagram',
+      facebook: 'Facebook',
+      tiktok: 'TikTok',
+      youtube: 'YouTube',
+      web: 'Sito web',
     }
 
+    for (const cs of config.sources) {
+      if (!cs || !cs.name) continue
+      const name = cs.name.trim()
+      const platform: SourceKind = cs.platform
+      const category: CategoryKey = validCategory(cs.category) ? cs.category : 'profili'
+      const town = (cs.town || '').trim()
+      const keywords = (cs.keywords || '').trim()
+      const label = (cs.label || '').trim() || platformLabel[platform]
+      const words = normalizePlace(`${name} ${town} ${keywords} ${label}`)
 
-    /* Locali della penisola sorrentina (e Capri) con Instagram ufficiale
-       verificato via account-search il 14/12/2026: bar, pub, club,
-       ristoranti, lidi e beach club da seguire per serate ed eventi,
-       presenti anche senza una festa collegata. Deduplica per handle. */
-    const LOCALI: Array<[string, string, string, string]> = [
-      ["Music on the Rocks", 'musicontherocksofficial', "Positano", 'club discoteca grotta Cosmic Love DJ house serate'],
-      ["Prosit Sorrento", 'prosit_sorrento', "Sorrento", 'prosciutteria wine bar ristorante musica dal vivo Corso Italia'],
-      ["Bar Ercolano", 'bar_ercolano', "Sorrento", 'bar pasticceria bistrot cocktail Piazza Tasso'],
-      ["Fauno Bar", 'fauno.bar', "Sorrento", 'bar'],
-      ["Fauno Notte Club", 'faunoclubsorrento', "Sorrento", 'club'],
-      ["English Inn", 'englishinnsorrento', "Sorrento", 'pub'],
-      ["Banana Split", 'bananasplitsorrento', "Sorrento", 'bar serale'],
-      ["SHUB Sorrento", 'shubsorrento', "Sorrento", 'cocktail bar'],
-      ["Nino's", 'ninos_sorrento', "Sorrento", 'ristorante cocktail bar'],
-      ["Bellavista Cocktail Bar", 'bellavistacocktailbar', "Sorrento", 'cocktail bar'],
-      ["Truffle Bar Lenzi", 'lenzi_trufflebar_sorrento', "Sorrento", 'cocktail bar bistrot'],
-      ["Old Taverna Sorrentina", 'old_taverna_sorrentina_', "Sorrento", 'ristorante'],
-      ["Zazà Sorrento", 'zaza_sorrento', "Sorrento", 'ristorante bar'],
-      ["Bar Syrenuse", 'barsyrenuse', "Sorrento", 'bar'],
-      ["Bollicine Wine Bar", 'bollicine_wine_bar', "Sorrento", 'wine bar'],
-      ["L'Accademia Bar à Vin", 'laccademia.sorrento', "Sorrento", 'wine bar cucina'],
-      ["Skyline Rooftop Bar", 'skylinesorrento', "Sorrento", 'rooftop bar'],
-      ["Lounge Bar Tasso", 'loungebar_tasso', "Sorrento", 'lounge bar'],
-      ["Shot Bar Sorrento", 'shot_bar_sorrento', "Sorrento", 'bar'],
-      ["Join Bar", 'join_bar_sorrento', "Sorrento", 'bar'],
-      ["Piccadilly Pub", 'piccadillypubsorrento', "Sorrento", 'pub'],
-      ["Marameo Beach Club", 'marameobeachclub', "Sorrento", 'lido beach club'],
-      ["Leonelli's Beach", 'leonellisbeach', "Sorrento", 'lido beach club'],
-      ["La Marinella", 'la_marinella', "Sorrento", 'beach restaurant'],
-      ["Inn Bufalito", 'innbufalito.sorrentorestaurant', "Sorrento", 'mozzarella bar ristorante'],
-      ["Kontatto", 'kontattosorrento', "Sorrento", 'ristorante'],
-      ["Ristorante Vela Bianca", 'ristorantevelabianca', "Sorrento", 'ristorante'],
-      ["Zest Restaurant", 'zestsorrento', "Sorrento", 'ristorante'],
-      ["Hortus Sorrento", 'hortus.sorrento', "Sorrento", 'ristorante'],
-      ["'O Parrucchiano", 'parrucchianosorrento', "Sorrento", 'ristorante'],
-      ["Mo'Mo' Kitchen", 'momo.kitchen.sorrento', "Sorrento", 'ristorante bar'],
-      ["L'Antica Trattoria", 'lanticatrattoria1930', "Sorrento", 'ristorante'],
-      ["Pizzeria Aurora", 'pizzeriaaurorasorrento', "Sorrento", 'pizzeria'],
-      ["Nazaré", 'nazare_restaurant', "Sant'Agnello", 'ristorante'],
-      ["Oasi Bar", 'oasi_bar_santagnello_', "Sant'Agnello", 'bar eventi musica'],
-      ["Bar Jolly", 'barjollysantagnello', "Sant'Agnello", 'bar'],
-      ["Blossoms Pub", 'blossoms.pub', "Piano di Sorrento", 'pub serate'],
-      ["White Bar Piano", 'whitebar_piano', "Piano di Sorrento", 'coffee cocktail bar'],
-      ["MyBar", 'mybarpiano', "Piano di Sorrento", 'bar'],
-      ["Bar Tramonto Rosso", 'bar_tramonto_rosso', "Piano di Sorrento", 'bar aperitivi cocktail'],
-      ["Anima e Pizza", 'animaepizza__', "Piano di Sorrento", 'pizzeria'],
-      ["Antico Bagno Nettuno", 'anticobagnonettuno', "Piano di Sorrento", 'lido lounge bar eventi'],
-      ["Ristorante Fracatell'", 'ristorante_fracatell', "Piano di Sorrento", 'ristorante bar aperitivi'],
-      ["Capasanta", 'capasantarestaurant', "Piano di Sorrento", 'osteria di mare'],
-      ["Crew Bar Meta", 'crew_bar_meta', "Meta", 'bar club cocktail'],
-      ["Terrazza I Gradoni", 'terrazzaigradonimeta', "Meta", 'sunset bar brunch aperitivi'],
-      ["Bar Lauro", 'barlaurometa', "Meta", 'bar'],
-      ["Golden Beach Meta", 'golden_beach_meta', "Meta", 'beach club lounge eventi'],
-      ["Kyma Beach", 'kymabeachmeta', "Meta", 'beach restaurant lounge'],
-      ["Lido Marinella", 'lido_marinella_meta', "Meta", 'lido terrazza'],
-      ["Ristorante Marinella", 'ristorante_marinella_meta', "Meta", 'ristorante'],
-      ["Lido Metamare", 'lido.metamare', "Meta", 'lido bar ristorante'],
-      ["Alimuri Resort", 'alimuriresort', "Meta", 'hotel beach club ristorante'],
-      ["Annarè", 'annare_meta_di_sorrento', "Meta", 'ristorante'],
-      ["Ristorante Giosuè a Mare", 'ristorantegiosueamare', "Meta", 'ristorante cocktail eventi'],
-      ["Cherry Light Pub", 'cherry_light_pub_vico_equense_', "Vico Equense", 'lounge pub'],
-      ["Zerilli", 'zerilli.vicoequense', "Vico Equense", 'caffetteria cocktail'],
-      ["Terrazza Alfonso", 'terrazzaalfonso', "Vico Equense", 'ristorante cocktail bar'],
-      ["Tito's", 'titos_ristorante', "Vico Equense", 'ristorante'],
-      ["Mimà", 'mima_restaurant', "Vico Equense", 'ristorante rooftop'],
-      ["Pizza a Metro da Gigino", 'pizzametrodagiginovicoequense', "Vico Equense", 'pizzeria'],
-      ["La Tradizione", 'latradizione_di_vico_equense', "Vico Equense", 'ristorante enoteca'],
-      ["Antica Osteria Nonna Rosa", 'anticaosteria_peppeguida', "Vico Equense", 'osteria'],
-      ["Camillo Oste Verace", 'camillotorreferano', "Vico Equense", 'osteria'],
-      ["Don Giulio Pool & Events", 'dongiulio_pool_n_events', "Vico Equense", 'pool cocktail eventi'],
-      ["Scrajo Mare", 'scrajomare', "Vico Equense", 'beach club'],
-      ["Acquacheta", 'acquachetarestaurant_', "Vico Equense", 'ristorante di mare'],
-      ["Le Axidie", 'leaxidie_resort', "Vico Equense", 'hotel beach pool eventi'],
-      ["Capo La Gala", 'capolagala_official', "Vico Equense", 'hotel ristorante'],
-      ["Laqua Countryside", 'laqua.countryside', "Ticciano, Vico Equense", 'hotel ristorante'],
-      ["La Torre del Saracino", 'torredelsaracino', "Seiano, Vico Equense", 'ristorante'],
-      ["Ristorante degli Amici", 'ristorantedegliamici_', "Seiano, Vico Equense", 'ristorante pizzeria'],
-      ["Capri Blu Seiano Marina", 'capri.blu.seiano.marina', "Seiano, Vico Equense", 'ristorante pizzeria'],
-      ["i Baretti Seiano", 'i_baretti_seiano', "Seiano, Vico Equense", 'cocktail food'],
-      ["Antico Bagno di Seiano", 'anticobagnodiseiano', "Seiano, Vico Equense", 'lido beach bar'],
-      ["Sapori", 'sapori_seiano', "Seiano, Vico Equense", 'pizzeria'],
-      ["Ma che Bontà", 'machebontaseiano', "Seiano, Vico Equense", 'pizzeria ristorante'],
-      ["Cuore di Pizza", 'cuoredipizza_', "Moiano, Vico Equense", 'ristorante pizzeria'],
-      ["Bar Massa", 'bar_massa1955', "Moiano, Vico Equense", 'bar'],
-      ["Bar Terzo Tempo", 'barterzotempo_moiano', "Moiano, Vico Equense", 'bar feste eventi'],
-      ["Bar La Pergola", 'la_pergola_moiano', "Moiano, Vico Equense", 'bar aperitivi musica'],
-      ["Agriturismo Nonno Luigino", 'nonno_luigino', "Massaquano, Vico Equense", 'agriturismo ristorante'],
-      ["Il Casale del Mirto", 'casaledelmirto', "Vico Equense", 'ristorante agriturismo'],
-      ["Ristorante La Falanghina", 'ristorante_la_falanghina_bonea', "Bonea, Vico Equense", 'ristorante'],
-      ["Bar Sport", 'barsport_massalubrense', "Massa Lubrense", 'bar'],
-      ["Don Alfonso 1890", 'donalfonso1890', "Sant'Agata sui Due Golfi", 'ristorante hotel eventi'],
-      ["Fattoria Terranova", 'fattoriaterranova', "Sant'Agata sui Due Golfi", 'agriturismo'],
-      ["White Bar Sant'Agata", 'whitebar_santagata', "Sant'Agata sui Due Golfi", 'bar'],
-      ["Relais Blu", 'relaisblu', "Termini, Massa Lubrense", 'hotel ristorante eventi'],
-      ["Quattro Passi", 'quattropassi_massalubrense', "Nerano, Massa Lubrense", 'ristorante'],
-      ["Lo Scoglio", 'ristoranteloscoglio', "Nerano, Massa Lubrense", 'ristorante lido'],
-      ["Ristorante Maria Grazia", 'ristorantemariagrazia', "Nerano, Massa Lubrense", 'ristorante'],
-      ["La Perla Nerano", 'la_perla_nerano', "Nerano, Massa Lubrense", 'lido ristorante'],
-      ["Ristorante Baia Nerano", 'ristorante_baia_nerano', "Nerano, Massa Lubrense", 'ristorante'],
-      ["Musdea Beach & Yacht Bar", 'musdeayachtbar', "Nerano, Massa Lubrense", 'beach bar'],
-      ["Mary's Da Luigi", 'marys_da_luigi_nerano', "Nerano, Massa Lubrense", 'ristorante lido'],
-      ["Villa Russo", 'villarusso_nerano', "Nerano, Massa Lubrense", 'location eventi'],
-      ["La Conca del Sogno", 'concadelsogno', "Marina del Cantone, Massa Lubrense", 'beach club ristorante'],
-      ["Taverna del Capitano", 'tavernadelcapitano', "Marina del Cantone, Massa Lubrense", 'ristorante'],
-      ["Number Two Club Capri", 'numbertwoclubcapri', "Capri", 'club discoteca'],
-      ["Capri Rooftop", 'caprirooftop', "Capri", 'rooftop bar'],
-      ["Aumm Aumm Capri", 'aummaumm.capri', "Capri", 'ristorante serate'],
-      ["La Fontelina", 'lafontelinacapri', "Capri", 'lido ristorante'],
-      ["La Canzone del Mare", 'lacanzonedelmare', "Capri", 'beach club ristorante'],
-      ["Bagni Tiberio Capri", 'bagnitiberiocapri', "Capri", 'lido ristorante'],
-      ["Lo Smeraldo", 'losmeraldocapri', "Capri", 'beach club ristorante'],
-      ["Lo Scoglio delle Sirene", 'loscogliodellesirenecapri', "Capri", 'ristorante lido'],
-      ["Da Luigi ai Faraglioni", 'da_luigi_ai_faraglioni', "Capri", 'lido ristorante'],
-      ["Cantina Villa Verde", 'cantina_villaverde_capri', "Capri", 'wine bar'],
-      ["Il Riccio", 'ilricciocapri', "Anacapri", 'beach club ristorante'],
-      ["Bar Grotta Azzurra", 'bargrottazzurra', "Anacapri", 'bar'],
-      ["La Lanterna Verde", 'lanternaverde_anacapri', "Anacapri", 'ristorante'],
-    ]
-    for (const [name, handle, town, kindLabel] of LOCALI) {
-      const existing = [...byKey.values()].find(
-        (s) => normalizePlace(s.detail).replace(/[^a-z0-9]/g, '') === handle.replace(/[^a-z0-9]/g, '')
-      )
-      if (existing) {
-        existing.detail = name
-        existing.category = 'hotel-locali'
-        if (!existing.towns.includes(town)) existing.towns.push(town)
-        existing.searchText += ` ${normalizePlace(`${name} @${handle} ${town} locale ${kindLabel}`)}`
-      } else {
-        byKey.set(`instagram:${handle}`, {
-          key: `instagram:${handle}`, kind: 'instagram', label: 'Instagram · Locale',
-          detail: name, href: `https://www.instagram.com/${handle}/`,
-          category: 'hotel-locali', events: [], upcoming: [], towns: [town],
-          searchText: normalizePlace(`${name} @${handle} ${town} locale ${kindLabel}`),
-        })
+      if (platform === 'web') {
+        const url = (cs.url || '').trim()
+        const detail = (cs.detail || '').trim() || name
+        let existing = [...byKey.values()].find(
+          (s) =>
+            s.kind === 'web' &&
+            ((url && s.href === url) ||
+              normalizePlace(s.detail) === normalizePlace(detail) ||
+              normalizePlace(s.detail) === normalizePlace(name))
+        )
+        if (!existing) {
+          const key = `web:${normalizePlace(detail)}`
+          existing = {
+            key,
+            kind: 'web',
+            label,
+            detail,
+            href: url,
+            category,
+            events: [],
+            upcoming: [],
+            towns: [],
+            searchText: '',
+          }
+          byKey.set(key, existing)
+        } else {
+          existing.detail = detail
+          existing.label = label
+          existing.category = category
+          if (url) existing.href = url
+        }
+        if (town && !existing.towns.includes(town)) existing.towns.push(town)
+        existing.searchText += ` ${words}`
+        continue
       }
-    }
 
-    /* Artisti/organizzatori segnalati: categoria organizzatori, non locali.
-       Gli eventi collegati si agganciano anche per nome in titolo/descrizione
-       (le locandine li annunciano senza sempre taggare il profilo). */
-    const ARTISTI: Array<[string, string, string, string]> = [
-      ['Francesco Pollio', 'francesco.pollio.5', 'Sorrento', 'piano bar live show musica dal vivo prosit'],
-    ]
-    for (const [name, handle, town, kindLabel] of ARTISTI) {
-      const linked = events.filter((e) =>
-        normalizePlace(`${e.title} ${e.description}`).includes(normalizePlace(name))
-      )
-      const existing = [...byKey.values()].find(
-        (src) => normalizePlace(src.detail).replace(/[^a-z0-9]/g, '') === handle.replace(/[^a-z0-9]/g, '')
+      const handle = (cs.handle || '').trim().replace(/^@+/, '')
+      if (!handle) continue
+      const handleSlug = handle.toLowerCase().replace(/[^a-z0-9]/g, '')
+      let existing = [...byKey.values()].find(
+        (s) =>
+          s.kind === platform &&
+          (normalizePlace(s.detail).replace(/^@/, '').replace(/[^a-z0-9]/g, '') === handleSlug ||
+            s.href.toLowerCase().includes(`/${handle.toLowerCase()}`))
       )
       if (existing) {
         existing.detail = name
-        existing.category = 'organizzatori'
-        if (!existing.towns.includes(town)) existing.towns.push(town)
+        existing.category = category
+        existing.label = label
+        if (cs.url) existing.href = cs.url
+        if (town && !existing.towns.includes(town)) existing.towns.push(town)
+        existing.searchText += ` ${words}`
+      } else {
+        const key = `${platform}:${handle.toLowerCase()}`
+        existing = {
+          key,
+          kind: platform,
+          label,
+          detail: name,
+          href: cs.url || platformProfileUrl(platform, handle),
+          category,
+          events: [],
+          upcoming: [],
+          towns: town ? [town] : [],
+          searchText: words,
+        }
+        byKey.set(key, existing)
+      }
+      if (cs.linkByName) {
+        const needle = normalizePlace(name)
+        const linked = events.filter((e) =>
+          normalizePlace(`${e.title} ${e.description}`).includes(needle)
+        )
         for (const e of linked) if (!existing.events.some((x) => x.id === e.id)) existing.events.push(e)
-        existing.searchText += ` ${normalizePlace(`${name} @${handle} ${town} artista ${kindLabel}`)}`
-      } else {
-        byKey.set(`instagram:${handle}`, {
-          key: `instagram:${handle}`, kind: 'instagram', label: 'Instagram · Artista',
-          detail: name, href: `https://www.instagram.com/${handle}/`,
-          category: 'organizzatori', events: linked, upcoming: [], towns: [town],
-          searchText: normalizePlace(`${name} @${handle} ${town} artista ${kindLabel}`),
-        })
       }
-    }
-    if (!byKey.has('instagram:salernocultura_comunesalerno')) {
-      byKey.set('instagram:salernocultura_comunesalerno', {
-        key: 'instagram:salernocultura_comunesalerno', kind: 'instagram', label: 'Instagram',
-        detail: 'Salerno Cultura — Comune di Salerno',
-        href: 'https://www.instagram.com/salernocultura_comunesalerno/',
-        category: 'comuni', events: [], upcoming: [], towns: ['Salerno'],
-        searchText: 'comune salerno cultura eventi teatro musica luci artista salernocultura_comunesalerno',
-      })
-    }
-    if (!byKey.has('web:cultura.comune.salerno.it')) {
-      byKey.set('web:cultura.comune.salerno.it', {
-        key: 'web:cultura.comune.salerno.it', kind: 'web', label: 'Sito web', detail: 'cultura.comune.salerno.it',
-        href: 'https://cultura.comune.salerno.it/', category: 'comuni', events: [], upcoming: [],
-        towns: ['Salerno'], searchText: 'comune salerno cultura eventi teatro musica luci artista',
-      })
-    }
-    if (!byKey.has('web:villaggiomusicale.com/francesco-pollio')) {
-      byKey.set('web:villaggiomusicale.com/francesco-pollio', {
-        key: 'web:villaggiomusicale.com/francesco-pollio', kind: 'web', label: 'Scheda artista',
-        detail: 'villaggiomusicale.com/francesco-pollio',
-        href: 'https://www.villaggiomusicale.com/servizio/francesco-pollio',
-        category: 'organizzatori', events: [], upcoming: [], towns: ['Sorrento'],
-        searchText: 'francesco pollio piano bar live show sorrento',
-      })
-    }
-
-    if (!byKey.has('web:musicontherocks.it')) {
-      byKey.set('web:musicontherocks.it', {
-        key: 'web:musicontherocks.it', kind: 'web', label: 'Sito web', detail: 'musicontherocks.it',
-        href: 'https://www.musicontherocks.it/', category: 'hotel-locali', events: [], upcoming: [],
-        towns: ['Positano'], searchText: 'music on the rocks positano club discoteca grotta cosmic love',
-      })
-    }
-    if (!byKey.has('web:prositsorrento.it')) {
-      byKey.set('web:prositsorrento.it', {
-        key: 'web:prositsorrento.it', kind: 'web', label: 'Sito web', detail: 'prositsorrento.it',
-        href: 'https://www.prositsorrento.it/', category: 'hotel-locali', events: [], upcoming: [],
-        towns: ['Sorrento'], searchText: 'prosit sorrento prosciutteria wine bar corso italia',
-      })
-    }
-    if (![...byKey.values()].some((s) => /sorrentoweb/i.test(s.detail))) {
-      byKey.set('web:sorrentoweb.com', {
-        key: 'web:sorrentoweb.com', kind: 'web', label: 'Sito web', detail: 'sorrentoweb.com',
-        href: 'https://www.sorrentoweb.com/', category: 'portali', events: [], upcoming: [], towns: [], searchText: '',
-      })
     }
 
     for (const source of byKey.values()) {
@@ -671,8 +511,8 @@ export function Fonti() {
       )
     }
 
-    return groupSources([...byKey.values()])
-  }, [events])
+    return groupSources([...byKey.values()], aliases)
+  }, [events, config])
 
   const filtered = useMemo(() => {
     const q = normalizePlace(query)
@@ -687,6 +527,7 @@ export function Fonti() {
   const socialCount = sources.reduce((n, s) => n + s.channels.filter((c) => c.kind !== 'web').length, 0)
   const webCount = sources.reduce((n, s) => n + s.channels.filter((c) => c.kind === 'web').length, 0)
   const coveredEvents = new Set(sources.flatMap((s) => s.events.map((e) => e.id))).size
+  const ready = !loading && config !== null
 
   return (
     <main className="page-x mx-auto max-w-5xl pb-[max(4rem,env(safe-area-inset-bottom))]">
@@ -701,19 +542,19 @@ export function Fonti() {
           locali. Cerca per nome, paese, frazione o festa e tocca una fonte per vedere gli eventi già postati sul sito.
         </p>
 
-        {!loading && !error && (
-          <dl className="mt-6 grid max-w-2xl grid-cols-3 border-y-2 border-ink py-4 text-center sm:text-left">
+        {ready && !error && (
+          <dl className="mt-6 grid max-w-2xl grid-cols-3 gap-x-2 border-y-2 border-ink py-4 text-center sm:gap-x-4 sm:text-left">
             <div>
-              <dt className="text-[0.65rem] font-extrabold tracking-[0.12em] uppercase text-ink-faint">Location e fonti</dt>
-              <dd className="font-display text-3xl font-black text-vermiglio">{sources.length}</dd>
+              <dt className="text-[0.62rem] leading-tight font-extrabold tracking-[0.08em] uppercase text-ink-faint sm:text-[0.65rem] sm:tracking-[0.12em]">Location e fonti</dt>
+              <dd className="mt-1 font-display text-2xl leading-none font-black tracking-tight whitespace-nowrap text-vermiglio sm:text-3xl">{sources.length}</dd>
             </div>
             <div>
-              <dt className="text-[0.65rem] font-extrabold tracking-[0.12em] uppercase text-ink-faint">Social / siti</dt>
-              <dd className="font-display text-3xl font-black text-vermiglio">{socialCount} / {webCount}</dd>
+              <dt className="text-[0.62rem] leading-tight font-extrabold tracking-[0.08em] uppercase text-ink-faint sm:text-[0.65rem] sm:tracking-[0.12em]">Social / siti</dt>
+              <dd className="mt-1 font-display text-2xl leading-none font-black tracking-tight whitespace-nowrap text-vermiglio sm:text-3xl">{socialCount} / {webCount}</dd>
             </div>
             <div>
-              <dt className="text-[0.65rem] font-extrabold tracking-[0.12em] uppercase text-ink-faint">Schede collegate</dt>
-              <dd className="font-display text-3xl font-black text-vermiglio">{coveredEvents}</dd>
+              <dt className="text-[0.62rem] leading-tight font-extrabold tracking-[0.08em] uppercase text-ink-faint sm:text-[0.65rem] sm:tracking-[0.12em]">Schede collegate</dt>
+              <dd className="mt-1 font-display text-2xl leading-none font-black tracking-tight whitespace-nowrap text-vermiglio sm:text-3xl">{coveredEvents}</dd>
             </div>
           </dl>
         )}
@@ -740,7 +581,7 @@ export function Fonti() {
           )}
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2" aria-label="Filtra per tipo di fonte">
+        <div className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pt-0.5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" aria-label="Filtra per tipo di fonte">
           <FilterChip active={category === 'all'} onClick={() => setCategory('all')}>
             Tutte le fonti
           </FilterChip>
@@ -754,7 +595,7 @@ export function Fonti() {
             )
           })}
         </div>
-        <div className="mt-2 flex flex-wrap gap-2" aria-label="Filtra per piattaforma">
+        <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" aria-label="Filtra per piattaforma">
           {PLATFORMS.map((p) => {
             const n = p.key === 'all' ? sources.length : sources.filter((s) => s.channels.some((c) => c.kind === p.key)).length
             if (!n) return null
@@ -766,14 +607,14 @@ export function Fonti() {
           })}
         </div>
 
-        {!loading && !error && (
+        {ready && !error && (
           <p className="mt-3 text-sm text-ink-soft" role="status">
             {filtered.length === 1 ? '1 scheda trovata' : `${filtered.length} schede trovate`}
           </p>
         )}
       </section>
 
-      {loading ? (
+      {!ready ? (
         <div className="space-y-3" aria-hidden>
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="h-28 animate-pulse bg-paper-2" />
@@ -838,7 +679,7 @@ function FilterChip({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-full border px-3 py-1.5 text-[0.8rem] font-bold transition ${
+      className={`shrink-0 rounded-full border px-3 py-1.5 text-[0.8rem] font-bold whitespace-nowrap transition ${
         active
           ? 'border-vermiglio bg-vermiglio text-paper-hi'
           : 'border-ink/25 bg-paper-hi text-ink-soft hover:border-vermiglio hover:text-vermiglio'

@@ -1,0 +1,359 @@
+// Azioni dell'ufficio CSV: leggere, modificare, eliminare eventi e fonti.
+// Non conosce GitHub ne' il filesystem: riceve uno storage con
+// listCsvFiles(), readTextFile() e commitFiles(). Lo usano sia la funzione
+// Vercel (storage GitHub) sia il dev server Vite (storage locale).
+
+import {
+  CSV_FILE_RE,
+  parseEventsCsv,
+  serializeEventRows,
+  normalizeEvent,
+  validateEvent,
+  validateEventsFiles,
+  monthFileOf,
+  rowKey,
+  nowIso,
+  generateEventId,
+} from './_csv.mjs'
+
+export const FONTI_CATEGORIES = [
+  'comuni',
+  'comunita',
+  'hotel-locali',
+  'organizzatori',
+  'portali',
+  'siti',
+  'profili',
+]
+export const FONTI_PLATFORMS = ['instagram', 'facebook', 'tiktok', 'youtube', 'web']
+
+const emptyFonti = () => ({ version: 1, sources: [], aliases: [] })
+
+class AdminError extends Error {
+  constructor(message, status = 400) {
+    super(message)
+    this.status = status
+  }
+}
+
+function slugify(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48)
+}
+
+export function sanitizeFontiConfig(input) {
+  const errors = []
+  const src = input && typeof input === 'object' ? input : {}
+  const rawSources = Array.isArray(src.sources) ? src.sources : []
+  const rawAliases = Array.isArray(src.aliases) ? src.aliases : []
+  if (rawSources.length > 2000) errors.push('Troppe fonti (massimo 2000).')
+  if (rawAliases.length > 500) errors.push('Troppi raggruppamenti (massimo 500).')
+
+  const seenIds = new Set()
+  const sources = rawSources.map((raw, i) => {
+    const s = raw && typeof raw === 'object' ? raw : {}
+    const platform = String(s.platform || 'instagram').trim().toLowerCase()
+    const category = String(s.category || 'profili').trim()
+    const name = String(s.name || '').trim()
+    if (!FONTI_PLATFORMS.includes(platform)) errors.push(`Fonte ${i + 1}: piattaforma non valida.`)
+    if (!FONTI_CATEGORIES.includes(category)) errors.push(`Fonte ${i + 1}${name ? ` (${name})` : ''}: categoria non valida.`)
+    if (!name) errors.push(`Fonte ${i + 1}: nome mancante.`)
+
+    let handle = String(s.handle || '').trim().replace(/^@+/, '')
+    let url = String(s.url || '').trim()
+    let detail = String(s.detail || '').trim()
+    if (platform === 'web') {
+      if (!url) errors.push(`Fonte ${i + 1}${name ? ` (${name})` : ''}: URL mancante.`)
+      else if (!/^https?:\/\//i.test(url)) url = `https://${url}`
+      if (url) {
+        try {
+          new URL(url)
+        } catch {
+          errors.push(`Fonte ${i + 1}${name ? ` (${name})` : ''}: URL non valido.`)
+        }
+      }
+      handle = ''
+    } else {
+      if (!handle) errors.push(`Fonte ${i + 1}${name ? ` (${name})` : ''}: handle mancante.`)
+      else if (!/^[A-Za-z0-9._-]+$/.test(handle)) errors.push(`Fonte ${i + 1}${name ? ` (${name})` : ''}: handle non valido.`)
+      url = ''
+    }
+    let id = String(s.id || '').trim() || `${platform}-${slugify(handle || name || `fonte-${i + 1}`)}`
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id)) id = slugify(id) || `fonte-${i + 1}`
+    let unique = id
+    let n = 2
+    while (seenIds.has(unique)) unique = `${id}-${n++}`
+    id = unique
+    seenIds.add(id)
+    return {
+      id,
+      name,
+      detail: detail || undefined,
+      category,
+      platform,
+      ...(platform === 'web' ? { url } : { handle }),
+      town: String(s.town || '').trim(),
+      keywords: String(s.keywords || '').trim(),
+      label: String(s.label || '').trim(),
+      ...(s.linkByName ? { linkByName: true } : {}),
+    }
+  })
+
+  const aliases = rawAliases.map((raw, i) => {
+    const a = raw && typeof raw === 'object' ? raw : {}
+    const tokens = (Array.isArray(a.tokens) ? a.tokens : String(a.tokens || '').split(/[,\s]+/))
+      .map((t) => String(t || '').trim().toLowerCase().replace(/^@/, ''))
+      .filter(Boolean)
+    const name = String(a.name || '').trim()
+    const category = String(a.category || '').trim()
+    if (tokens.length === 0) errors.push(`Raggruppamento ${i + 1}: serve almeno un token/alias.`)
+    if (!name && tokens.length > 0) errors.push(`Raggruppamento ${i + 1} (${tokens[0]}): nome mancante.`)
+    if (category && !FONTI_CATEGORIES.includes(category)) {
+      errors.push(`Raggruppamento ${i + 1}${name ? ` (${name})` : ''}: categoria non valida.`)
+    }
+    return {
+      tokens,
+      name,
+      ...(category ? { category } : {}),
+      town: String(a.town || '').trim(),
+      query: String(a.query || '').trim(),
+    }
+  })
+
+  if (errors.length > 0) throw new AdminError(errors.join(' '))
+  return { version: 1, sources, aliases }
+}
+
+function parseFonti(text) {
+  if (!text || !String(text).trim()) return emptyFonti()
+  try {
+    const raw = JSON.parse(text)
+    const sources = Array.isArray(raw.sources) ? raw.sources : []
+    const aliases = Array.isArray(raw.aliases) ? raw.aliases : []
+    return { version: 1, sources, aliases }
+  } catch {
+    return emptyFonti()
+  }
+}
+
+export function createAdminActions({ storage, mode = 'github', writable = true }) {
+  const guardWrite = () => {
+    if (!writable) throw new AdminError('Archivio in sola lettura: manca il token GitHub sul server.', 503)
+  }
+
+  async function loadFiles() {
+    const listed = await storage.listCsvFiles()
+    return listed
+      .filter((f) => CSV_FILE_RE.test(f.name))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((f) => ({
+        name: f.name,
+        content: f.content,
+        bom: f.content.startsWith('\uFEFF'),
+        sha: f.sha,
+      }))
+  }
+
+  function publicFiles(files) {
+    return files.map((f) => ({ name: f.name, content: f.content }))
+  }
+
+  async function commit(message, changes) {
+    if (Object.keys(changes).length === 0) throw new AdminError('Nessuna modifica da salvare.')
+    const result = await storage.commitFiles(message, changes)
+    return result || {}
+  }
+
+  async function loadFonti() {
+    const text = await storage.readTextFile('data/fonti.json')
+    return parseFonti(text)
+  }
+
+  async function getData() {
+    const files = await loadFiles()
+    const fonti = await loadFonti()
+    return { mode, writable, files: publicFiles(files), fonti }
+  }
+
+  async function saveEvent(payload) {
+    guardWrite()
+    const input = payload?.event || {}
+    const original = payload?.original || null
+    const files = await loadFiles()
+    const byName = new Map(files.map((f) => [f.name, f]))
+    const now = nowIso()
+
+    let existing = null
+    let existingFile = null
+    if (original && original.id && original.inizio) {
+      const originalKey = `${original.id}|${original.inizio}`
+      for (const f of files) {
+        const row = parseEventsCsv(f.content).rows.find((r) => rowKey(normalizeEvent(r)) === originalKey)
+        if (row) {
+          existing = normalizeEvent(row)
+          existingFile = f
+          break
+        }
+      }
+      if (!existing) throw new AdminError('Evento da modificare non trovato nell\'archivio: ricarica i dati.', 409)
+    }
+
+    const row = normalizeEvent(input)
+    if (!row.id) row.id = generateEventId()
+    if (existing) row.creato = existing.creato || row.creato || now
+    else row.creato = row.creato || now
+    row.aggiornato = now
+
+    const errors = validateEvent(row)
+    if (errors.length > 0) throw new AdminError(errors.join(' '))
+
+    const targetName = monthFileOf(row.inizio)
+    if (!CSV_FILE_RE.test(targetName || '')) throw new AdminError('Data di inizio non valida per scegliere il file mensile.')
+
+    // Controllo doppioni su tutto l'archivio, escludendo la riga originale.
+    const originalKey = existing ? rowKey(existing) : null
+    const allRows = []
+    for (const f of files) {
+      const parsed = parseEventsCsv(f.content)
+      for (const r of parsed.rows) {
+        const nr = normalizeEvent(r)
+        if (originalKey && rowKey(nr) === originalKey) continue
+        allRows.push(nr)
+      }
+    }
+    const newKey = rowKey(row)
+    if (allRows.some((r) => rowKey(r) === newKey)) {
+      throw new AdminError(`Esiste già un evento con lo stesso ID e la stessa data di inizio (${newKey}).`, 409)
+    }
+    if (allRows.some((r) => r.id === row.id)) {
+      throw new AdminError(`L'ID "${row.id}" è già usato da un altro evento.`, 409)
+    }
+    allRows.push(row)
+
+    const changes = {}
+    const nextFiles = files.map((f) => ({ ...f }))
+
+    // 1. Rimuovi la riga originale dal suo file (se esisteva).
+    if (existing && existingFile) {
+      const parsed = parseEventsCsv(existingFile.content)
+      const kept = parsed.rows.map(normalizeEvent).filter((r) => rowKey(r) !== originalKey)
+      const nextContent = (existingFile.bom ? '\uFEFF' : '') + serializeEventRows(kept)
+      const nextFile = nextFiles.find((f) => f.name === existingFile.name)
+      nextFile.content = nextContent
+    }
+
+    // 2. Aggiungi/sostituisci nel file del mese di inizio.
+    let target = nextFiles.find((f) => f.name === targetName)
+    if (!target) {
+      target = { name: targetName, content: '', bom: false }
+      nextFiles.push(target)
+      nextFiles.sort((a, b) => a.name.localeCompare(b.name))
+    }
+    const targetParsed = parseEventsCsv(target.content)
+    const targetRows = (targetParsed.headerOk ? targetParsed.rows.map(normalizeEvent) : [])
+      .filter((r) => !(existing && rowKey(r) === originalKey))
+    targetRows.push(row)
+    targetRows.sort((a, b) => `${a.inizio}|${a.id}`.localeCompare(`${b.inizio}|${b.id}`))
+    target.content = (target.bom ? '\uFEFF' : '') + serializeEventRows(targetRows)
+
+    // 3. Solo i file davvero cambiati finiscono nel commit.
+    for (const f of nextFiles) {
+      const old = byName.get(f.name)
+      const oldContent = old ? old.content : null
+      if (f.content !== oldContent) changes[`data/${f.name}`] = f.content
+    }
+
+    const verb = existing ? 'aggiorna' : 'nuovo'
+    const commitResult = await commit(`YammIT! ufficio CSV: ${verb} "${row.titolo}"`, changes)
+    return {
+      ok: true,
+      files: publicFiles(nextFiles),
+      event: row,
+      replaced: existing ? { id: existing.id, inizio: existing.inizio } : null,
+      commit: commitResult,
+    }
+  }
+
+  async function deleteEvent(payload) {
+    guardWrite()
+    const id = String(payload?.id || '').trim()
+    const inizio = String(payload?.inizio || '').trim()
+    if (!id) throw new AdminError('ID evento mancante.')
+    const files = await loadFiles()
+    const changes = {}
+    let found = null
+    const nextFiles = files.map((f) => {
+      const parsed = parseEventsCsv(f.content)
+      if (!parsed.headerOk) return f
+      const rows = parsed.rows.map(normalizeEvent)
+      const kept = rows.filter((r) => !(r.id === id && (!inizio || r.inizio === inizio)))
+      if (kept.length === rows.length) return f
+      found = rows.find((r) => r.id === id && (!inizio || r.inizio === inizio)) || null
+      const content = (f.bom ? '\uFEFF' : '') + serializeEventRows(kept)
+      changes[`data/${f.name}`] = content
+      return { ...f, content }
+    })
+    if (!found) throw new AdminError('Evento non trovato: potrebbe essere già stato eliminato.', 404)
+    const commitResult = await commit(`YammIT! ufficio CSV: elimina "${found.titolo}"`, changes)
+    return { ok: true, files: publicFiles(nextFiles), deleted: found, commit: commitResult }
+  }
+
+  async function saveCsvFile(payload) {
+    guardWrite()
+    const name = String(payload?.name || '').trim()
+    if (!CSV_FILE_RE.test(name)) throw new AdminError('Nome file non valido: usa eventi-AAAA-MM.csv.')
+    let content = String(payload?.content ?? '')
+    if (!content.trim()) throw new AdminError('Il file è vuoto.')
+    content = content.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+    if (!content.endsWith('\n')) content += '\n'
+    content = content.replace(/\n/g, '\r\n')
+
+    const files = await loadFiles()
+    const previous = files.find((f) => f.name === name)
+    const bom = previous ? previous.bom : false
+    const candidate = { name, content: (bom ? '\uFEFF' : '') + content }
+    const allFiles = [...files.filter((f) => f.name !== name), candidate].sort((a, b) => a.name.localeCompare(b.name))
+
+    const errors = validateEventsFiles(allFiles)
+    if (errors.length > 0) throw new AdminError(errors.slice(0, 12).join(' ') + (errors.length > 12 ? ` … e altri ${errors.length - 12} errori.` : ''))
+
+    // Convenzione archivio: ogni riga sta nel file del mese del suo inizio.
+    const month = name.slice(7, 14)
+    parseEventsCsv(content).rows.forEach((raw, i) => {
+      const row = normalizeEvent(raw)
+      if (row.inizio && !row.inizio.startsWith(month)) {
+        errors.push(`${name} riga ${i + 2}: inizio ${row.inizio} fuori dal mese ${name.slice(7, 14)}.`)
+      }
+    })
+    if (errors.length > 0) {
+      const onlyMonth = errors.filter((e) => e.includes('fuori dal mese'))
+      throw new AdminError(onlyMonth.slice(0, 8).join(' ') + (onlyMonth.length > 8 ? ` … e altri ${onlyMonth.length - 8}.` : ''))
+    }
+
+    const oldContent = previous ? previous.content : null
+    if (oldContent === candidate.content) return { ok: true, files: publicFiles(files), commit: null, unchanged: true }
+    const commitResult = await commit(`YammIT! ufficio CSV: aggiorna ${name}`, { [`data/${name}`]: candidate.content })
+    return { ok: true, files: publicFiles(allFiles), commit: commitResult }
+  }
+
+  async function saveFonti(payload) {
+    guardWrite()
+    const config = sanitizeFontiConfig(payload?.config)
+    const content = JSON.stringify(config, null, 2) + '\n'
+    const previous = await storage.readTextFile('data/fonti.json')
+    if (previous === content) return { ok: true, fonti: config, commit: null, unchanged: true }
+    const commitResult = await commit('YammIT! ufficio fonti: aggiorna elenco fonti e raggruppamenti', {
+      'data/fonti.json': content,
+    })
+    return { ok: true, fonti: config, commit: commitResult }
+  }
+
+  return { getData, saveEvent, deleteEvent, saveCsvFile, saveFonti }
+}
+
+export { AdminError }

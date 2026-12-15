@@ -11,6 +11,7 @@ const Fonti = lazy(() => import('./pages/Fonti').then(m => ({ default: m.Fonti }
 const Statistiche = lazy(() => import('./pages/Statistiche').then(m => ({ default: m.Statistiche })))
 const Aggiornamenti = lazy(() => import('./pages/Aggiornamenti').then(m => ({ default: m.Aggiornamenti })))
 const Admin = lazy(() => import('./pages/Admin').then(m => ({ default: m.Admin })))
+const AdminCsv = lazy(() => import('./pages/AdminCsv').then(m => ({ default: m.AdminCsv })))
 import { InstallApp } from './components/InstallApp'
 import { OggiBot } from './components/OggiBot'
 import { statsApiUrl } from './lib/statsApi'
@@ -19,7 +20,7 @@ import { LanguageProvider } from './components/LanguageProvider'
 function App() {
   return (
     <HashRouter><LanguageProvider><ErrorBoundary>
-      <div className="min-h-screen pb-16 md:pb-0">
+      <div className="min-h-screen pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0">
         <ScrollToTop />
         <VisitCounter />
         <Header />
@@ -35,6 +36,7 @@ function App() {
           <Route path="/cosa-e" element={<About />} />
           <Route path="/aggiornamenti" element={<Aggiornamenti />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/admin/csv" element={<AdminCsv />} />
         </Routes>
         </Suspense>
         <InstallApp />

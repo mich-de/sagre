@@ -276,4 +276,9 @@ const changelogPath = join(dataDir, 'changelog.json')
 if (existsSync(changelogPath)) {
   writeFileSync(join(root, 'public', 'data', 'changelog.json'), readFileSync(changelogPath))
 }
+// Fonti e raggruppamenti per la pagina Fonti, modificabili dall'ufficio admin.
+const fontiPath = join(dataDir, 'fonti.json')
+if (existsSync(fontiPath)) {
+  writeFileSync(join(root, 'public', 'data', 'fonti.json'), readFileSync(fontiPath))
+}
 console.log(`events.json + eventi.ics: ${events.length} eventi, ${events.filter((e) => e.photoUrl).length} con locandina`)

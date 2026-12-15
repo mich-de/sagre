@@ -146,7 +146,7 @@ export function Locandine() {
         <>
           {present.length > 1 && (
             <div
-              className="mb-7 flex flex-wrap items-center gap-1.5"
+              className="no-scrollbar -mx-4 mb-7 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
               role="group"
               aria-label="Filtra le locandine per categoria"
             >
@@ -200,7 +200,7 @@ function CategoryChip({
     <button
       onClick={onClick}
       aria-pressed={on}
-      className={`tap-grow tile-chip flex items-center gap-1.5 border px-3 py-1.5 text-[0.82rem] font-bold transition ${
+      className={`tap-grow tile-chip flex shrink-0 items-center gap-1.5 border px-3 py-1.5 text-[0.82rem] font-bold whitespace-nowrap transition ${
         on
           ? 'border-transparent text-white'
           : 'border-ink/30 bg-paper-hi text-ink-soft hover:border-ink hover:text-ink'

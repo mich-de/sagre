@@ -89,3 +89,12 @@ export function changelogUrl(
   const local = `${baseUrl}data/changelog.json`
   return readsGithubData(hostname) ? [`${GITHUB_SITE}data/changelog.json`, local] : [local]
 }
+
+/** Elenco fonti e raggruppamenti editabile dall'admin, stessa logica dati da GitHub. */
+export function fontiJsonUrls(
+  baseUrl: string = import.meta.env.BASE_URL,
+  hostname: string = window.location.hostname,
+): string[] {
+  const local = `${baseUrl}data/fonti.json`
+  return readsGithubData(hostname) ? [`${GITHUB_SITE}data/fonti.json`, local] : [local]
+}
