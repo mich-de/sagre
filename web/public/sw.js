@@ -16,8 +16,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).then((res) => {
-      const copy = res.clone()
-      caches.open(CACHE).then((c) => c.put(scope, copy))
+      // Solo risposte valide: una navigazione a vuoto (404) non deve
+      // diventare la copia offline della home.
+      if (res.ok) {
+        const copy = res.clone()
+        caches.open(CACHE).then((c) => c.put(scope, copy))
+      }
       return res
     }).catch(() => caches.match(scope)))
     return

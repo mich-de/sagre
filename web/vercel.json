@@ -1,4 +1,28 @@
 {
+  "redirects": [
+    {
+      "source": "/sagre",
+      "destination": "/",
+      "statusCode": 301
+    },
+    {
+      "source": "/sagre/:path*",
+      "destination": "/:path*",
+      "statusCode": 301
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "e",
+          "value": "(?<slug>[A-Za-z0-9_-]+)"
+        }
+      ],
+      "destination": "/evento/:slug/",
+      "statusCode": 301
+    }
+  ],
   "headers": [
     {
       "headers": [

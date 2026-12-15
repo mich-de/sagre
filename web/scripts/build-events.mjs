@@ -4,10 +4,13 @@ import { readdirSync, readFileSync, mkdirSync, writeFileSync, rmSync, existsSync
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
+import { buildNotFoundPage } from './not-found.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const dataDir = join(root, 'data')
 const ORIGIN = 'https://yammit.app'
+// Stessa regola di base di vite.config.ts: GitHub Pages sotto /sagre/, Vercel alla radice.
+const BASE = process.env.VITE_BASE ?? (process.env.VERCEL ? '/' : '/sagre/')
 
 function parseCsv(text) {
   const rows = []
@@ -218,9 +221,11 @@ function ogImage(e) {
 }
 const eventoDir = join(root, 'public', 'evento')
 rmSync(eventoDir, { recursive: true, force: true })
+const slugById = Object.create(null)
 const future = events.filter((e) => new Date(e.end || e.start) >= new Date(Date.now() - 864e5))
 for (const e of events) {
   const slug = slugOf(e), url = eventUrl(e), img = posterAbs(e), og = ogImage(e)
+  slugById[e.id] = slug
   const when = fmtDate(e)
   const desc = plain(`${e.title}: ${when}${e.location ? `, ${e.location}` : ''}. ${plain(e.description).slice(0, 220)}`).slice(0, 300)
   const target = `/#/evento/${slug}`
@@ -261,7 +266,10 @@ const sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',
   ...future.map((e) => `<url><loc>${eventUrl(e)}</loc></url>`),
   '</urlset>'].join('\n')
 writeFileSync(join(root, 'public', 'sitemap.xml'), sitemap)
-console.log(`pagine SEO evento: ${events.length}, sitemap: ${future.length + 1} URL`)
+// 404 statica per Vercel/GitHub Pages; i vecchi /evento/<id>/ vengono rimandati
+// alla scheda canonica quando l'id esiste ancora.
+writeFileSync(join(root, 'public', '404.html'), buildNotFoundPage({ base: BASE, slugById }))
+console.log(`pagine SEO evento: ${events.length}, sitemap: ${future.length + 1} URL, 404 statica generata`)
 
 mkdirSync(join(root, 'public', 'data'), { recursive: true })
 writeFileSync(join(root, 'public', 'data', 'events.json'), JSON.stringify(events))

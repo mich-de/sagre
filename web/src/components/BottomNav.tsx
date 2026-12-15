@@ -16,7 +16,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Sezioni del cartellone"
-      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-paper-hi/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-paper-hi/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_24px_-18px_rgba(27,35,64,0.55)] backdrop-blur md:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-5">
         {ITEMS.map(({ to, label, icon: Icon, ...rest }) => {
@@ -28,18 +28,26 @@ export function BottomNav() {
               to={to}
               aria-label={label}
               aria-current={active ? 'page' : undefined}
-              className="flex min-h-[4.25rem] min-w-0 flex-col items-center justify-center gap-1 px-0.5 py-2.5 text-[0.61rem] font-extrabold tracking-[0.04em] uppercase transition focus-visible:outline-3 focus-visible:outline-vermiglio"
+              className={`relative flex min-h-[4.5rem] min-w-0 flex-col items-center justify-center gap-1 px-0.5 py-2.5 text-[0.64rem] font-extrabold tracking-[0.04em] uppercase transition focus-visible:outline-3 focus-visible:outline-vermiglio ${
+                active ? '' : 'hover:bg-paper-2/50'
+              }`}
             >
               <span
-                className={`flex h-8 w-11 items-center justify-center rounded-full transition-all ${
+                aria-hidden
+                className={`absolute top-0 h-[3px] w-9 rounded-b-full bg-vermiglio transition-opacity ${
+                  active ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+              <span
+                className={`flex h-9 w-12 items-center justify-center rounded-full transition-all ${
                   active
                     ? 'bg-vermiglio text-white shadow-[2px_2px_0_#1b2340]'
                     : 'text-ink-soft'
                 }`}
               >
-                <Icon size={19} strokeWidth={2.4} aria-hidden />
+                <Icon size={20} strokeWidth={2.4} aria-hidden />
               </span>
-              <span className={`block max-w-full whitespace-nowrap ${active ? 'text-vermiglio' : 'text-ink-soft'}`}>{short}</span>
+              <span className={`block max-w-full truncate ${active ? 'text-vermiglio' : 'text-ink-soft'}`}>{short}</span>
             </Link>
           )
         })}

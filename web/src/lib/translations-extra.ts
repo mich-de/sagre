@@ -117,4 +117,11 @@ export const TRANSLATIONS_EXTRA: Record<string, TranslationEntry> = {
   "Apri il post originale": { en: "Open the original post", es: "Abrir la publicación original", pt: "Abrir a publicação original" },
   "Apri il video originale": { en: "Open the original video", es: "Abrir el vídeo original", pt: "Abrir o vídeo original" },
   "Articolo": { en: "Article", es: "Artículo", pt: "Artigo" },
+  "Lingua": { en: "Language", es: "Idioma", pt: "Língua" },
+  "Errore 404": { en: "404 error", es: "Error 404", pt: "Erro 404" },
+  "Evento non trovato": { en: "Event not found", es: "Evento no encontrado", pt: "Evento não encontrado" },
+  "Questa pagina non è nel cartellone": { en: "This page is not on the board", es: "Esta página no está en el cartel", pt: "Esta página não está no cartaz" },
+  "Questo evento non è nel cartellone oppure il link non è corretto.": { en: "This event is not on the board, or the link is not correct.", es: "Este evento no está en el cartel o el enlace no es correcto.", pt: "Este evento não está no cartaz ou a ligação não está correta." },
+  "Il link può essere vecchio o l’indirizzo sbagliato. Torna al cartellone: gli eventi di oggi e del weekend sono lì.": { en: "The link may be old or the address wrong. Head back to the board: today’s and this weekend’s events are there.", es: "El enlace puede ser antiguo o la dirección incorrecta. Vuelve al cartel: los eventos de hoy y del fin de semana están allí.", pt: "A ligação pode ser antiga ou o endereço estar errado. Volta ao cartaz: os eventos de hoje e do fim de semana estão lá." },
+  "Cerca per paese": { en: "Search by town", es: "Buscar por pueblo", pt: "Procurar por localidade" },
 }

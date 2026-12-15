@@ -3,6 +3,7 @@ import { HashRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { Header } from './components/Header'
 import { BottomNav } from './components/BottomNav'
 import { Home } from './pages/Home'
+import { NotFound } from './pages/NotFound'
 const About = lazy(() => import('./pages/About').then(m => ({ default: m.About })))
 const Paesi = lazy(() => import('./pages/Paesi').then(m => ({ default: m.Paesi })))
 const Locandine = lazy(() => import('./pages/Locandine').then(m => ({ default: m.Locandine })))
@@ -37,6 +38,7 @@ function App() {
           <Route path="/aggiornamenti" element={<Aggiornamenti />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/admin/csv" element={<AdminCsv />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
         <InstallApp />

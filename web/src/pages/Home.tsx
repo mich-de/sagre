@@ -23,6 +23,7 @@ import { CreatorCredit } from '../components/CreatorCredit'
 import { SocialLinks } from '../components/SocialLinks'
 import { SITE_PAYOFF, SITE_SPIRIT, SITE_TITLE, SITE_WHERE } from '../lib/site'
 import { EventModal } from '../components/EventModal'
+import { NotFound } from './NotFound'
 import { FilterBar } from '../components/FilterBar'
 import { NoResults } from '../components/NoResults'
 import { BackToTop } from '../components/BackToTop'
@@ -133,6 +134,12 @@ export function Home() {
     } catch {
       setCopied('fail')
     }
+  }
+
+  /* Link a un evento che non esiste più (o id sbagliato): 404 chiara invece
+     del cartellone muto con l'indirizzo dell'evento rimasto in barra. */
+  if (eventId && !loading && !error && events.length > 0 && !selected) {
+    return <NotFound kind="event" />
   }
 
   return (

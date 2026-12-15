@@ -12,7 +12,6 @@ import {
   ChevronRight,
   CloudSun,
   FileSpreadsheet,
-  Globe2,
   Images,
   Info,
   MapPin,
@@ -23,6 +22,7 @@ import {
 } from 'lucide-react'
 import { SITE_WHERE_SHORT, SITE_WHERE_REST } from '../lib/site'
 import { BrandMark, Wordmark } from './BrandMark'
+import { FlagIcon } from './FlagIcon'
 
 const NAV_MAIN = [
   { to: '/', label: 'Calendario', icon: CalendarDays },
@@ -176,10 +176,11 @@ export function Header() {
                 onClick={() => setLangOpen((open) => !open)}
                 aria-haspopup="listbox"
                 aria-expanded={langOpen}
+                aria-controls="lang-menu"
                 aria-label={`Lingua / Language / Idioma / Língua: ${LANG_LABELS[lang]}`}
-                className="flex min-h-11 items-center gap-1.5 border-2 border-ink bg-paper-hi px-2.5 py-1.5 text-[0.8rem] font-black tracking-wide text-ink uppercase shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:shadow-[3px_3px_0_#d93a2b] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio sm:gap-2 md:px-3 md:py-2 md:text-sm md:shadow-[3px_3px_0_#1b2340]"
+                className="flex h-11 shrink-0 items-center gap-1.5 border-2 border-ink bg-paper-hi px-2.5 text-[0.8rem] font-black tracking-wide text-ink uppercase shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:shadow-[3px_3px_0_#d93a2b] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio active:translate-x-px active:translate-y-px active:shadow-none sm:gap-2 md:px-3 md:text-sm md:shadow-[3px_3px_0_#1b2340]"
               >
-                <Globe2 size={18} strokeWidth={2.4} className="text-vermiglio md:size-[19px]" aria-hidden />
+                <FlagIcon lang={lang} className="h-[15px] w-[22px] md:h-4 md:w-6" />
                 <span>{lang.toUpperCase()}</span>
                 <ChevronDown
                   size={15}
@@ -191,9 +192,10 @@ export function Header() {
 
               {langOpen && (
                 <div
+                  id="lang-menu"
                   role="listbox"
                   aria-label="Lingua / Language / Idioma / Língua"
-                  className="absolute top-[calc(100%+0.55rem)] right-0 z-50 w-56 border-2 border-ink bg-paper-hi p-1.5 shadow-[5px_5px_0_#1b2340]"
+                  className="absolute top-[calc(100%+0.55rem)] right-0 z-50 w-60 border-2 border-ink bg-paper-hi p-1.5 shadow-[5px_5px_0_#1b2340]"
                 >
                   {LANGS.map((code) => {
                     const active = code === lang
@@ -204,11 +206,12 @@ export function Header() {
                         role="option"
                         aria-selected={active}
                         onClick={() => chooseLang(code)}
-                        className={`flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-[0.95rem] font-bold transition focus-visible:outline-3 focus-visible:outline-vermiglio ${
+                        className={`flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left text-[0.95rem] font-bold transition focus-visible:outline-3 focus-visible:outline-vermiglio ${
                           active ? 'bg-vermiglio text-white' : 'text-ink hover:bg-paper-2'
                         }`}
                       >
-                        <span className={`w-8 shrink-0 text-xs font-black tracking-widest ${active ? 'text-white' : 'text-vermiglio'}`}>
+                        <FlagIcon lang={code} className="h-4 w-6" />
+                        <span className={`w-6 shrink-0 text-[0.68rem] font-black tracking-widest ${active ? 'text-white' : 'text-vermiglio'}`}>
                           {code.toUpperCase()}
                         </span>
                         <span className="flex-1">{LANG_LABELS[code]}</span>
@@ -227,7 +230,7 @@ export function Header() {
               aria-label={menuOpen ? 'Chiudi il menu' : 'Apri il menu'}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              className="flex h-11 w-11 items-center justify-center border-2 border-ink bg-paper-hi text-ink shadow-[2px_2px_0_#1b2340] transition hover:shadow-[3px_3px_0_#d93a2b] active:translate-x-px active:translate-y-px active:shadow-none md:hidden"
+              className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink bg-paper-hi text-ink shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:shadow-[3px_3px_0_#d93a2b] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio active:translate-x-px active:translate-y-px active:shadow-none md:hidden"
             >
               <Menu size={22} strokeWidth={2.6} aria-hidden />
             </button>
@@ -312,7 +315,7 @@ export function Header() {
                   type="button"
                   onClick={() => closeMenu(true)}
                   aria-label="Chiudi il menu"
-                  className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink bg-paper-hi text-ink shadow-[2px_2px_0_#1b2340] transition active:translate-x-px active:translate-y-px active:shadow-none"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink bg-paper-hi text-ink shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:shadow-[3px_3px_0_#d93a2b] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio active:translate-x-px active:translate-y-px active:shadow-none"
                 >
                   <X size={22} strokeWidth={2.6} aria-hidden />
                 </button>
@@ -380,6 +383,36 @@ export function Header() {
                     )
                   })}
                 </ul>
+
+                <div className="mt-5 border-t-2 border-ink/10 pt-4">
+                  <p className="eyebrow px-2 pb-2">Lingua</p>
+                  <div data-no-translate className="grid grid-cols-2 gap-1.5">
+                    {LANGS.map((code) => {
+                      const active = code === lang
+                      return (
+                        <button
+                          key={code}
+                          type="button"
+                          onClick={() => {
+                            chooseLang(code)
+                            closeMenu()
+                          }}
+                          aria-pressed={active}
+                          aria-label={LANG_LABELS[code]}
+                          className={`flex min-h-11 items-center gap-2 rounded-[4px] border-2 px-2.5 py-2 text-left text-[0.82rem] font-extrabold transition focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio ${
+                            active
+                              ? 'border-ink bg-vermiglio text-white shadow-[2px_2px_0_#1b2340]'
+                              : 'border-ink/20 bg-paper text-ink hover:border-ink hover:bg-paper-hi'
+                          }`}
+                        >
+                          <FlagIcon lang={code} className="h-3.5 w-[1.3rem]" />
+                          <span className="min-w-0 flex-1 truncate">{LANG_LABELS[code]}</span>
+                          {active && <Check size={15} strokeWidth={3} aria-hidden />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
               </div>
 
               <div className="border-t border-ink/15 bg-paper-hi px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
