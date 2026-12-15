@@ -1398,6 +1398,17 @@
       "town": "Sorrento",
       "keywords": "excelsior vittoria sorrento natale eventi",
       "label": "Facebook"
+    },
+    {
+      "id": "web-terrazzabosquet-exvitt",
+      "name": "Terrazza Bosquet - Excelsior Vittoria",
+      "detail": "terrazzabosquet.exvitt.it",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "https://terrazzabosquet.exvitt.it/",
+      "town": "Sorrento",
+      "keywords": "terrazza bosquet excelsior vittoria sorrento ristorante eventi",
+      "label": "Sito web"
     }
   ],
   "aliases": [
@@ -1405,7 +1416,8 @@
       "tokens": [
         "excelsiorvittoria",
         "exvitt",
-        "excelsiorvittoriasorrento"
+        "excelsiorvittoriasorrento",
+        "terrazzabosquet"
       ],
       "name": "Grand Hotel Excelsior Vittoria",
       "category": "hotel-locali",
