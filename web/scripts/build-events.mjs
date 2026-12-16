@@ -266,6 +266,14 @@ const sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',
   ...future.map((e) => `<url><loc>${eventUrl(e)}</loc></url>`),
   '</urlset>'].join('\n')
 writeFileSync(join(root, 'public', 'sitemap.xml'), sitemap)
+// Sitemap e pagine devono nascere insieme: un URL futuro senza index.html
+// è un 404 annunciato a Google. Se succede, meglio fermare la build.
+const missingSeo = future.filter((e) => !existsSync(join(eventoDir, slugOf(e), 'index.html')))
+if (missingSeo.length) {
+  throw new Error(`Pagine SEO mancanti per ${missingSeo.length} URL in sitemap: ${missingSeo.map((e) => e.id).join(', ')}`)
+}
+const seoSlugs = events.map((e) => slugOf(e))
+if (new Set(seoSlugs).size !== seoSlugs.length) throw new Error('Slug SEO evento duplicati: due schede si sovrascrivono')
 // 404 statica per Vercel/GitHub Pages; i vecchi /evento/<id>/ vengono rimandati
 // alla scheda canonica quando l'id esiste ancora.
 writeFileSync(join(root, 'public', '404.html'), buildNotFoundPage({ base: BASE, slugById }))

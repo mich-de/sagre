@@ -48,6 +48,9 @@ export interface FontiSourceConfig {
   keywords?: string
   label?: string
   linkByName?: boolean
+  /** Scheda Fonti esplicita: canali con lo stesso gruppo restano insieme
+   *  e non si fondono con altre schede per dominio/token comuni. */
+  group?: string
 }
 
 export interface FontiAliasConfig {

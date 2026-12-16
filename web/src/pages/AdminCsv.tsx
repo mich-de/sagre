@@ -1220,6 +1220,7 @@ function FonteEditorModal({
   const [keywords, setKeywords] = useState(initial?.keywords || '')
   const [label, setLabel] = useState(initial?.label || '')
   const [linkByName, setLinkByName] = useState(Boolean(initial?.linkByName))
+  const [group, setGroup] = useState(initial?.group || '')
   const [error, setError] = useState<string | null>(null)
 
   function submit(event: FormEvent) {
@@ -1244,6 +1245,7 @@ function FonteEditorModal({
       town: town.trim(),
       keywords: keywords.trim(),
       label: label.trim(),
+      ...(group.trim() ? { group: group.trim() } : {}),
     }
     onSave(source)
   }
@@ -1323,6 +1325,9 @@ function FonteEditorModal({
               className={inputCls}
               placeholder="Instagram · Locale"
             />
+          </Field>
+          <Field label="Gruppo scheda" hint="Facoltativo: stesso gruppo = stessa scheda Fonti, senza fusioni per dominio.">
+            <input value={group} onChange={(e) => setGroup(e.target.value)} className={inputCls} placeholder="luci-artista-salerno" />
           </Field>
           <div className="sm:col-span-2">
             <Field label="Parole chiave" hint="Separate da spazi, aiutano la ricerca nella pagina Fonti.">

@@ -61,6 +61,7 @@ interface SourceChannel {
 
 interface RawSource extends SourceChannel {
   key: string
+  group?: string
   category: CategoryKey
   events: CalendarEvent[]
   upcoming: CalendarEvent[]
@@ -239,11 +240,21 @@ function groupSources(rawSources: RawSource[], aliases: FontiAliasConfig[]): Sou
   const parent = rawSources.map((_, i) => i)
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])))
   const byToken = new Map<string, number>()
+  const byGroup = new Map<string, number>()
   rawSources.forEach((source, i) => {
+    if (source.group) {
+      const other = byGroup.get(source.group)
+      if (other === undefined) byGroup.set(source.group, i)
+      else parent[find(i)] = find(other)
+    }
     for (const token of identityTokens(source, aliases)) {
       const other = byToken.get(token)
       if (other === undefined) byToken.set(token, i)
-      else parent[find(i)] = find(other)
+      /* Un gruppo esplicito è una scheda a sé: la pagina ufficiale Luci
+         d'Artista sta sul dominio Salerno Cultura, ma non deve fondere
+         le due schede. I token uniscono solo fonti senza gruppo o con
+         lo stesso gruppo. */
+      else if ((source.group || '') === (rawSources[other].group || '')) parent[find(i)] = find(other)
     }
   })
 
@@ -445,6 +456,7 @@ export function Fonti() {
           if (url) existing.href = url
         }
         if (town && !existing.towns.includes(town)) existing.towns.push(town)
+        if (cs.group) existing.group = cs.group
         existing.searchText += ` ${words}`
         continue
       }
@@ -481,6 +493,7 @@ export function Fonti() {
         }
         byKey.set(key, existing)
       }
+      if (cs.group) existing.group = cs.group
       if (cs.linkByName) {
         const needle = normalizePlace(name)
         const linked = events.filter((e) =>

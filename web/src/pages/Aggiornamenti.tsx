@@ -10,6 +10,7 @@ import { PosterImg } from '../components/PosterImg'
 import { AiAutoBadge } from '../components/AiAutoBadge'
 import { eventSlug } from '../lib/eventUrl'
 import { changelogUrl } from '../lib/dataSource'
+import { isOver } from '../lib/dates'
 import type { CalendarEvent } from '../lib/googleCalendar'
 
 interface ChangelogEntry {
@@ -55,6 +56,10 @@ export function Aggiornamenti() {
 
   const items = useMemo<Item[]>(() => {
     const fromEvents: Item[] = events
+      /* Storico sì in archivio, no tra gli aggiornamenti: un evento già
+         finito (es. date passate appena importate) non è una novità utile.
+         Restano solo in corso e futuri, come nel cartellone pubblico. */
+      .filter((event) => !isOver(event))
       .map((event) => {
         const created = event.created ? new Date(event.created) : null
         const updated = event.updated ? new Date(event.updated) : null

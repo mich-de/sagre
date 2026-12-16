@@ -1368,8 +1368,8 @@
     },
     {
       "id": "salerno-cultura-salernocultura-comunesalerno",
-      "name": "Salerno Cultura ? Comune di Salerno",
-      "detail": "Salerno Cultura ? Comune di Salerno",
+      "name": "Salerno Cultura — Comune di Salerno",
+      "detail": "Salerno Cultura — Comune di Salerno",
       "category": "comuni",
       "platform": "instagram",
       "handle": "salernocultura_comunesalerno",
@@ -1442,6 +1442,31 @@
       "town": "Piano di Sorrento",
       "keywords": "teatro cinema delle rose piano sorrento teatrinvito spettacoli concerti musical",
       "label": "Instagram"
+    },
+    {
+      "id": "luci-artista-salerno-web",
+      "name": "Luci d'Artista — Comune di Salerno",
+      "detail": "Luci d'Artista — pagina ufficiale",
+      "category": "comuni",
+      "platform": "web",
+      "url": "https://cultura.comune.salerno.it/eventi/luci-dartista-2026/",
+      "town": "Salerno",
+      "keywords": "luci artista salerno comune installazioni luminose capodanno rocco hunt fiabe",
+      "label": "Pagina ufficiale",
+      "group": "luci-artista-salerno"
+    },
+    {
+      "id": "luci-artista-salerno-lucidartista-comunedisalerno",
+      "name": "Luci d'Artista",
+      "detail": "Luci d'Artista — Comune di Salerno",
+      "category": "comuni",
+      "platform": "instagram",
+      "handle": "lucidartista_comunedisalerno",
+      "town": "Salerno",
+      "keywords": "luci artista salerno comune installazioni luminose capodanno rocco hunt fiabe",
+      "label": "Instagram",
+      "linkByName": true,
+      "group": "luci-artista-salerno"
     }
   ],
   "aliases": [
@@ -1574,11 +1599,21 @@
     },
     {
       "tokens": [
+        "lucidartista",
+        "lucidartistacomedisalerno"
+      ],
+      "name": "Luci d'Artista — Comune di Salerno",
+      "category": "comuni",
+      "town": "Salerno",
+      "query": "lucidartista_comunedisalerno"
+    },
+    {
+      "tokens": [
         "salernocultura",
         "salernoculturacomunesalerno",
         "culturacomunesalerno"
       ],
-      "name": "Salerno Cultura ? Comune di Salerno",
+      "name": "Salerno Cultura — Comune di Salerno",
       "category": "comuni",
       "town": "Salerno",
       "query": "salernocultura_comunesalerno"

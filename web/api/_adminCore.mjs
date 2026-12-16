@@ -102,6 +102,7 @@ export function sanitizeFontiConfig(input) {
       keywords: String(s.keywords || '').trim(),
       label: String(s.label || '').trim(),
       ...(s.linkByName ? { linkByName: true } : {}),
+      ...(slugify(s.group) ? { group: slugify(s.group) } : {}),
     }
   })
 
