@@ -124,11 +124,11 @@ export function webcalUrl(): string | null {
   return url && url.replace(/^https?:/, 'webcal:')
 }
 
-/** Link diretto per Google Calendar: il parametro `cid` porta l'indirizzo
- *  https del feed e Google propone subito l'aggiunta, anche da telefono,
- *  senza dover incollare niente a mano nelle impostazioni. */
+/** Link diretto per Google Calendar: il parametro `cid` deve portare
+ *  l'indirizzo in forma `webcal://` (percent-encoded), altrimenti Google
+ *  non propone l'aggiunta e il calendario non compare nell'app. */
 export function googleSubscribeUrl(): string | null {
-  const url = subscriptionUrl()
+  const url = webcalUrl()
   return url && `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(url)}`
 }
 
