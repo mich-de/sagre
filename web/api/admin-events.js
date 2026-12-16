@@ -12,7 +12,8 @@
 //   2FA TOTP gestita dal sito: segreto in Vercel Blob privato (nessuna variabile richiesta)
 //   ADMIN_TOTP_SECRET       fallback opzionale, usato solo se il sito non ha ancora salvato la 2FA
 //   Instagram @yammit.app: IG_ACCESS_TOKEN e IG_USER_ID (server only);
-//     le immagini JPEG dei post passano da Vercel Blob pubblico (instagram/…).
+//     i JPEG dei post stanno in Vercel Blob privato (instagram/…) e vengono
+//     serviti pubblicamente da api/instagram-image.js per la Graph API.
 
 import { get, put } from '@vercel/blob'
 import { createAdminHandler } from './_adminHandler.mjs'
@@ -194,11 +195,13 @@ const instagram = createInstagramService({
   graphHost: process.env.IG_GRAPH_HOST || 'graph.facebook.com',
   async uploadImage(buffer, { name }) {
     const blob = await put(`instagram/${name}.jpg`, buffer, {
-      access: 'public',
+      access: 'private',
       addRandomSuffix: true,
       contentType: 'image/jpeg',
+      cacheControlMaxAge: 31536000,
     })
-    return blob.url
+    const publicBase = (process.env.IG_PUBLIC_BASE || 'https://yammit.app').replace(/\/+$/, '')
+    return `${publicBase}/api/instagram-image?name=${encodeURIComponent(blob.pathname)}`
   },
 })
 

@@ -213,7 +213,7 @@ export function createInstagramService({
       )
     }
     if (typeof uploadImage !== 'function') {
-      throw new AdminError('Archivio pubblico per le immagini Instagram non configurato sul server.', 503)
+      throw new AdminError('Archivio immagini Instagram non configurato sul server.', 503)
     }
   }
 
