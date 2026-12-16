@@ -5,10 +5,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useEventExtras } from '../hooks/useEventExtras'
 import { CATEGORIES, categorize, categoryByKey } from '../lib/categorize'
-import { placeOf } from '../lib/places'
+import { collectPlaces, inPlace, placeOf } from '../lib/places'
 import { resolvePoster } from '../lib/postersPure'
 import { PosterImg } from '../components/PosterImg'
-import { eventEndExclusive, eventEndInclusive, eventStart, isOngoing } from '../lib/dates'
+import { ExactDayPicker, PlacePicker } from '../components/FilterControls'
+import { eventEndExclusive, eventEndInclusive, eventStart, isOngoing, isoDay, occursOn, parseEventDate } from '../lib/dates'
 import { OngoingBadge } from '../components/OngoingBadge'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { eventSlug } from '../lib/eventUrl'
@@ -48,6 +49,37 @@ export function Locandine() {
     const next = new URLSearchParams(params)
     if (key) next.set('categoria', key)
     else next.delete('categoria')
+    setParams(next, { replace: true })
+  }
+
+  /* Giorno preciso e paese stanno nell'indirizzo come sulla home:
+     ?da=AAAA-MM-GG&a=AAAA-MM-GG&luogo=... + ?categoria=...
+     Il muro mostra solo locandine in corso o in arrivo. */
+  const rawDay = params.get('da') ?? ''
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(rawDay) ? rawDay : ''
+  const place = params.get('luogo') ?? ''
+  const setDay = (value: string) => {
+    const next = new URLSearchParams(params)
+    if (value) {
+      next.set('da', value)
+      next.set('a', value)
+    } else {
+      next.delete('da')
+      next.delete('a')
+    }
+    setParams(next, { replace: true })
+  }
+  const setPlace = (value: string) => {
+    const next = new URLSearchParams(params)
+    if (value) next.set('luogo', value)
+    else next.delete('luogo')
+    setParams(next, { replace: true })
+  }
+  const clearDayPlace = () => {
+    const next = new URLSearchParams(params)
+    next.delete('da')
+    next.delete('a')
+    next.delete('luogo')
     setParams(next, { replace: true })
   }
 
@@ -107,19 +139,36 @@ export function Locandine() {
     }
   }, [events, extrasOf])
 
+  const places = useMemo(
+    () => collectPlaces(upcoming.flatMap((item) => item.dates)),
+    [upcoming]
+  )
+  const filteredUpcoming = useMemo(() => {
+    const dayDate = day ? parseEventDate(day) : null
+    return upcoming.filter((item) => {
+      if (dayDate && !item.dates.some((d) => occursOn(d, dayDate))) return false
+      if (place && !item.dates.some((d) => inPlace(d, place))) return false
+      return true
+    })
+  }, [upcoming, day, place])
+
   /* Chip solo per le categorie davvero appese al muro, con conteggio
      sulle locandine (deduplicate) in arrivo. L'ordine è
      quello di CATEGORIES: Tombolata scostumata per prima. */
   const counts = useMemo(() => {
     const map = new Map<string, number>()
-    for (const item of upcoming)
+    for (const item of filteredUpcoming)
       map.set(item.category, (map.get(item.category) ?? 0) + 1)
     return map
-  }, [upcoming])
-  const present = CATEGORIES.filter((c) => counts.has(c.key))
-  const total = upcoming.length
-  const shownUpcoming = active ? upcoming.filter((i) => i.category === active) : upcoming
+  }, [filteredUpcoming])
+  const present = CATEGORIES.filter((c) => counts.has(c.key) || c.key === active)
+  const total = filteredUpcoming.length
+  const shownUpcoming = active ? filteredUpcoming.filter((i) => i.category === active) : filteredUpcoming
   const activeLabel = active ? categoryByKey(active)?.label : null
+  const dayActive = day || ''
+  const placeActive = place || ''
+  const todayIso = isoDay(new Date())
+  const filtersActive = Boolean(dayActive || placeActive || active)
 
   return (
     <main className="page-x mx-auto max-w-5xl pb-[max(4rem,env(safe-area-inset-bottom))]">
@@ -144,7 +193,26 @@ export function Locandine() {
         <p className="border border-vermiglio/30 bg-vermiglio/10 p-4 text-sm text-ink">{error}</p>
       ) : (
         <>
-          {present.length > 1 && (
+          <div
+            className="no-scrollbar -mx-4 mb-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+            role="group"
+            aria-label="Filtra le locandine per giorno e paese"
+          >
+            <ExactDayPicker value={dayActive} min={todayIso} onChange={setDay} />
+            {places.length > 0 && (
+              <PlacePicker value={placeActive} places={places} onChange={setPlace} />
+            )}
+            {(dayActive || placeActive) && (
+              <button
+                type="button"
+                onClick={clearDayPlace}
+                className="flex min-h-11 shrink-0 items-center gap-1 px-2.5 text-[0.85rem] font-extrabold text-vermiglio underline decoration-limone decoration-2 underline-offset-4"
+              >
+                Azzera data e paese
+              </button>
+            )}
+          </div>
+          {(present.length > 1 || filtersActive) && (
             <div
               className="no-scrollbar -mx-4 mb-7 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
               role="group"
@@ -173,8 +241,10 @@ export function Locandine() {
             items={shownUpcoming}
             emptyText={
               activeLabel
-                ? `Nessuna locandina “${activeLabel}” in corso o in arrivo.`
-                : undefined
+                ? `Nessuna locandina “${activeLabel}” in corso o in arrivo${dayActive || placeActive ? ' con questi filtri.' : '.'}`
+                : dayActive || placeActive
+                  ? 'Nessuna locandina in corso o in arrivo con questi filtri.'
+                  : undefined
             }
           />
         </>
