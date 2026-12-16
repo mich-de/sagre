@@ -20,6 +20,10 @@ export type CalendarViewMode = 'grid' | 'list' | 'map'
 export type TimeRange = 'futuri' | 'weekend' | 'settimana' | 'intervallo'
 export type SortKey = 'prossimi' | 'recenti' | 'alfabetico'
 
+/** Righe per pagina nell'elenco: abbastanza da vedere una giornata intera,
+ *  poche da non gonfiare il DOM con centinaia di schede. */
+export const LIST_PAGE_SIZE = 24
+
 export const RANGES: Array<{ key: TimeRange; label: string }> = [
   { key: 'futuri', label: 'In arrivo' },
   { key: 'weekend', label: 'Questo fine settimana' },

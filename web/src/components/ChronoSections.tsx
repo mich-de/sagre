@@ -14,6 +14,9 @@ interface Props {
   events: CalendarEvent[]
   extrasOf: (id: string) => EventExtras
   onSelectEvent: (e: CalendarEvent) => void
+  /** Oltre la prima pagina Oggi e Domani, se vuoti, non si mostrano:
+   *  sono già passati, non sono "niente in programma". */
+  hideEmpty?: boolean
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -73,7 +76,7 @@ function Section({
   )
 }
 
-export function ChronoSections({ events, extrasOf, onSelectEvent }: Props) {
+export function ChronoSections({ events, extrasOf, onSelectEvent, hideEmpty }: Props) {
   const today = startOfDay(new Date())
   const tomorrow = addDays(today, 1)
   const wk = weekendWindow(today)
@@ -87,12 +90,16 @@ export function ChronoSections({ events, extrasOf, onSelectEvent }: Props) {
 
   return (
     <div className="space-y-9">
-      <Section id="oggi" title="Oggi" subtitle={fullDay(today)} events={oggi} accent
-        extrasOf={extrasOf} onSelectEvent={onSelectEvent} weatherDay={isoDay(today)}
-        emptyText="Oggi niente in programma: guarda domani qui sotto." />
-      <Section id="domani" title="Domani" subtitle={fullDay(tomorrow)} events={domani}
-        extrasOf={extrasOf} onSelectEvent={onSelectEvent} weatherDay={isoDay(tomorrow)}
-        emptyText="Domani niente in programma." />
+      {(!hideEmpty || oggi.length > 0) && (
+        <Section id="oggi" title="Oggi" subtitle={fullDay(today)} events={oggi} accent
+          extrasOf={extrasOf} onSelectEvent={onSelectEvent} weatherDay={isoDay(today)}
+          emptyText="Oggi niente in programma: guarda domani qui sotto." />
+      )}
+      {(!hideEmpty || domani.length > 0) && (
+        <Section id="domani" title="Domani" subtitle={fullDay(tomorrow)} events={domani}
+          extrasOf={extrasOf} onSelectEvent={onSelectEvent} weatherDay={isoDay(tomorrow)}
+          emptyText="Domani niente in programma." />
+      )}
       {weekend.length > 0 && (
         <Section id="weekend" title="Questo weekend" subtitle={wkLabel} events={weekend} groupByDay
           extrasOf={extrasOf} onSelectEvent={onSelectEvent} />

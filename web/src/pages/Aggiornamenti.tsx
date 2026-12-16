@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { History, Megaphone, Sparkles, RefreshCw } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useEventExtras } from '../hooks/useEventExtras'
@@ -7,6 +7,8 @@ import { currentLang, currentLocale, type Lang } from '../lib/i18n'
 import { localizedLocation, localizedTitle } from '../lib/eventI18n'
 import { resolvePoster } from '../lib/postersPure'
 import { PosterImg } from '../components/PosterImg'
+import { ListPagination } from '../components/ListPagination'
+import { LIST_PAGE_SIZE } from '../lib/filters'
 import { AiAutoBadge } from '../components/AiAutoBadge'
 import { eventSlug } from '../lib/eventUrl'
 import { changelogUrl } from '../lib/dataSource'
@@ -33,6 +35,8 @@ export function Aggiornamenti() {
   const { extrasOf } = useEventExtras()
   const [changelog, setChangelog] = useState<ChangelogEntry[]>([])
   const lang = currentLang()
+  const [params, setParams] = useSearchParams()
+  const listRef = useRef<HTMLOListElement | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -85,6 +89,36 @@ export function Aggiornamenti() {
   const timeLabel = (d: Date) =>
     d.toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit' })
 
+  /* Timeline a pagine: 24 voci per volta, la pagina sta nell'indirizzo. */
+  const rawPage = Number(params.get('pagina'))
+  const page = Number.isInteger(rawPage) && rawPage > 1 ? Math.floor(rawPage) : 1
+  const totalPages = Math.max(1, Math.ceil(items.length / LIST_PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const pagedItems = useMemo(() => {
+    const start = (safePage - 1) * LIST_PAGE_SIZE
+    return items.slice(start, start + LIST_PAGE_SIZE)
+  }, [items, safePage])
+
+  useEffect(() => {
+    if (loading || items.length === 0) return
+    if (page > totalPages) {
+      const next = new URLSearchParams(params)
+      if (totalPages > 1) next.set('pagina', String(totalPages))
+      else next.delete('pagina')
+      setParams(next, { replace: true })
+    }
+  }, [loading, items.length, page, totalPages, params, setParams])
+
+  const goToPage = (nextPage: number) => {
+    const next = new URLSearchParams(params)
+    if (nextPage > 1) next.set('pagina', String(nextPage))
+    else next.delete('pagina')
+    setParams(next)
+    window.requestAnimationFrame(() => {
+      listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  }
+
   let lastDay = ''
 
   return (
@@ -104,13 +138,14 @@ export function Aggiornamenti() {
       ) : error ? (
         <p className="border border-vermiglio/30 bg-vermiglio/10 p-4 text-sm text-ink">{error}</p>
       ) : (
-        <ol className="relative border-l-2 border-ink/20 pl-5 sm:pl-7">
-          {items.map((item, index) => {
+        <>
+        <ol ref={listRef} className="relative scroll-mt-24 border-l-2 border-ink/20 pl-5 sm:pl-7">
+          {pagedItems.map((item, index) => {
             const day = dayLabel(item.date)
             const showDay = day !== lastDay
             lastDay = day
             return (
-              <li key={index} className="relative pb-6">
+              <li key={`${safePage}-${index}`} className="relative pb-6">
                 {showDay && (
                   <h2 className="eyebrow -ml-5 mb-3 bg-paper py-1 pl-5 capitalize sm:-ml-7 sm:pl-7">
                     {day}
@@ -182,6 +217,16 @@ export function Aggiornamenti() {
             )
           })}
         </ol>
+        {totalPages > 1 && (
+          <ListPagination
+            page={safePage}
+            totalPages={totalPages}
+            total={items.length}
+            pageSize={LIST_PAGE_SIZE}
+            onChange={goToPage}
+          />
+        )}
+        </>
       )}
     </main>
   )

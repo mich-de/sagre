@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { currentLocale } from '../lib/i18n'
 import { localizedTitle } from '../lib/eventI18n'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -9,6 +9,8 @@ import { collectPlaces, inPlace, placeOf } from '../lib/places'
 import { resolvePoster } from '../lib/postersPure'
 import { PosterImg } from '../components/PosterImg'
 import { ExactDayPicker, PlacePicker } from '../components/FilterControls'
+import { ListPagination } from '../components/ListPagination'
+import { LIST_PAGE_SIZE } from '../lib/filters'
 import { eventEndExclusive, eventEndInclusive, eventStart, isOngoing, isoDay, occursOn, parseEventDate } from '../lib/dates'
 import { OngoingBadge } from '../components/OngoingBadge'
 import type { CalendarEvent } from '../lib/googleCalendar'
@@ -45,10 +47,12 @@ export function Locandine() {
           : rawCategory === 'cenoni' || rawCategory === 'capodanno'
             ? 'cenoni-capodanno'
             : null)
+  const wallRef = useRef<HTMLDivElement | null>(null)
   const setCategory = (key: string | null) => {
     const next = new URLSearchParams(params)
     if (key) next.set('categoria', key)
     else next.delete('categoria')
+    next.delete('pagina')
     setParams(next, { replace: true })
   }
 
@@ -67,12 +71,14 @@ export function Locandine() {
       next.delete('da')
       next.delete('a')
     }
+    next.delete('pagina')
     setParams(next, { replace: true })
   }
   const setPlace = (value: string) => {
     const next = new URLSearchParams(params)
     if (value) next.set('luogo', value)
     else next.delete('luogo')
+    next.delete('pagina')
     setParams(next, { replace: true })
   }
   const clearDayPlace = () => {
@@ -80,6 +86,7 @@ export function Locandine() {
     next.delete('da')
     next.delete('a')
     next.delete('luogo')
+    next.delete('pagina')
     setParams(next, { replace: true })
   }
 
@@ -170,6 +177,37 @@ export function Locandine() {
   const todayIso = isoDay(new Date())
   const filtersActive = Boolean(dayActive || placeActive || active)
 
+  /* Muro a pagine: anche qui il DOM tiene solo le locandine della pagina
+     corrente, non centinaia di immagini tutte insieme nell'HTML. */
+  const rawPage = Number(params.get('pagina'))
+  const page = Number.isInteger(rawPage) && rawPage > 1 ? Math.floor(rawPage) : 1
+  const totalPages = Math.max(1, Math.ceil(shownUpcoming.length / LIST_PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const pagedUpcoming = useMemo(() => {
+    const start = (safePage - 1) * LIST_PAGE_SIZE
+    return shownUpcoming.slice(start, start + LIST_PAGE_SIZE)
+  }, [shownUpcoming, safePage])
+
+  useEffect(() => {
+    if (loading || shownUpcoming.length === 0) return
+    if (page > totalPages) {
+      const next = new URLSearchParams(params)
+      if (totalPages > 1) next.set('pagina', String(totalPages))
+      else next.delete('pagina')
+      setParams(next, { replace: true })
+    }
+  }, [loading, shownUpcoming.length, page, totalPages, params, setParams])
+
+  const goToPage = (nextPage: number) => {
+    const next = new URLSearchParams(params)
+    if (nextPage > 1) next.set('pagina', String(nextPage))
+    else next.delete('pagina')
+    setParams(next)
+    window.requestAnimationFrame(() => {
+      wallRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  }
+
   return (
     <main className="page-x mx-auto max-w-5xl pb-[max(4rem,env(safe-area-inset-bottom))]">
       <section className="animate-ink-rise pt-8 pb-6 sm:pt-12">
@@ -236,17 +274,29 @@ export function Locandine() {
               ))}
             </div>
           )}
-          <Wall
-            title="In arrivo"
-            items={shownUpcoming}
-            emptyText={
-              activeLabel
-                ? `Nessuna locandina “${activeLabel}” in corso o in arrivo${dayActive || placeActive ? ' con questi filtri.' : '.'}`
-                : dayActive || placeActive
-                  ? 'Nessuna locandina in corso o in arrivo con questi filtri.'
-                  : undefined
-            }
-          />
+          <div ref={wallRef} className="scroll-mt-24">
+            <Wall
+              title="In arrivo"
+              items={pagedUpcoming}
+              total={shownUpcoming.length}
+              emptyText={
+                activeLabel
+                  ? `Nessuna locandina “${activeLabel}” in corso o in arrivo${dayActive || placeActive ? ' con questi filtri.' : '.'}`
+                  : dayActive || placeActive
+                    ? 'Nessuna locandina in corso o in arrivo con questi filtri.'
+                    : undefined
+              }
+            />
+            {totalPages > 1 && (
+              <ListPagination
+                page={safePage}
+                totalPages={totalPages}
+                total={shownUpcoming.length}
+                pageSize={LIST_PAGE_SIZE}
+                onChange={goToPage}
+              />
+            )}
+          </div>
         </>
       )}
     </main>
@@ -292,15 +342,19 @@ function CategoryChip({
 function Wall({
   title,
   items,
+  total,
   muted,
   emptyText,
 }: {
   title: string
   items: PosterItem[]
+  /** Conteggio totale del muro, non solo della pagina visibile. */
+  total?: number
   muted?: boolean
   emptyText?: string
 }) {
   if (items.length === 0 && !emptyText) return null
+  const count = total ?? items.length
   return (
     <section className="mt-8 first:mt-0">
       <div className="mb-5 flex items-baseline justify-between gap-3 border-b-2 border-ink pb-2">
@@ -308,7 +362,7 @@ function Wall({
           {title}
         </h2>
         <span className="eyebrow shrink-0">
-          {items.length} {items.length === 1 ? 'locandina' : 'locandine'}
+          {count} {count === 1 ? 'locandina' : 'locandine'}
         </span>
       </div>
       {items.length === 0 && (

@@ -28,6 +28,8 @@ export interface HomeFilters {
   view: CalendarViewMode
   /** Solo eventi caricati/controllati automaticamente da AI: per controllo. */
   ai: boolean
+  /** Pagina dell'elenco (1 in poi): nell'indirizzo solo quando è > 1. */
+  page: number
 }
 
 const RANGE_KEYS: TimeRange[] = ['futuri', 'weekend', 'settimana', 'intervallo']
@@ -58,7 +60,10 @@ export interface UseHomeFiltersResult {
   eventId: string
   /** `replace` per lo sfogliare da una scheda all'altra: venti sagre lette di
    *  fila non devono lasciare venti tappe da annullare per uscire. */
-  openEvent: (event: Pick<CalendarEvent,'id'|'title'|'location'>, options?: { replace?: boolean }) => void
+  openEvent: (
+    event: Pick<CalendarEvent, 'id' | 'title' | 'location'>,
+    options?: { replace?: boolean; page?: number }
+  ) => void
   closeEvent: () => void
 }
 
@@ -80,6 +85,9 @@ export function useHomeFilters(): UseHomeFiltersResult {
       sort: pick(params.get('ordine'), SORT_KEYS, 'prossimi'),
       view: pick(params.get('vista'), VIEW_KEYS, preferredView()),
       ai: params.get('ai') === '1',
+      page: Number.isInteger(Number(params.get('pagina'))) && Number(params.get('pagina')) > 1
+        ? Math.floor(Number(params.get('pagina')))
+        : 1,
     }),
     [params]
   )
@@ -120,6 +128,22 @@ export function useHomeFilters(): UseHomeFiltersResult {
       if (patch.to !== undefined) {
         put('a', patch.to)
         if (patch.to) next.set('quando', 'intervallo')
+      }
+      if (patch.page !== undefined) {
+        put('pagina', patch.page > 1 ? String(Math.floor(patch.page)) : '')
+      } else if (
+        patch.query !== undefined ||
+        patch.categories !== undefined ||
+        patch.place !== undefined ||
+        patch.sort !== undefined ||
+        patch.range !== undefined ||
+        patch.from !== undefined ||
+        patch.to !== undefined ||
+        patch.ai !== undefined
+      ) {
+        /* Cambiare filtro o ordine riparte dalla prima pagina: restare a
+           pagina 7 di un elenco che ora ne ha due non vuol dire niente. */
+        next.delete('pagina')
       }
 
       setParams(next, { replace: options?.replace ?? false })
@@ -163,6 +187,10 @@ export function useHomeFilters(): UseHomeFiltersResult {
     (event, options) => {
       const next = new URLSearchParams(params)
       next.delete('e')
+      if (options?.page !== undefined) {
+        if (options.page > 1) next.set('pagina', String(Math.floor(options.page)))
+        else next.delete('pagina')
+      }
       const qs = next.toString()
       const replace = options?.replace ?? false
       navigate(`/evento/${eventSlug(event)}${qs ? `?${qs}` : ''}`, { replace })

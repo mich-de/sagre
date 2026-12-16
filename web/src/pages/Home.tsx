@@ -1,5 +1,6 @@
 import { BrandMark, Wordmark } from '../components/BrandMark'
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link } from 'react-router-dom'
 import {
   RefreshCw,
@@ -24,13 +25,14 @@ import { SITE_PAYOFF, SITE_SPIRIT, SITE_TITLE, SITE_WHERE } from '../lib/site'
 import { EventModal } from '../components/EventModal'
 import { NotFound } from './NotFound'
 import { FilterBar } from '../components/FilterBar'
+import { ListPagination } from '../components/ListPagination'
 import { NoResults } from '../components/NoResults'
 import { BackToTop } from '../components/BackToTop'
 import { PrintMasthead } from '../components/PrintMasthead'
 import { downloadIcs, icsFileName, subscriptionUrl, webcalUrl } from '../lib/ics'
 import { categorize } from '../lib/categorize'
 import { useSearchStats } from '../lib/searchStats'
-import { inTimeRange, sortEvents } from '../lib/filters'
+import { LIST_PAGE_SIZE, inTimeRange, sortEvents } from '../lib/filters'
 import { collectPlaces, inPlace } from '../lib/places'
 import { isOver, occursOn } from '../lib/dates'
 import type { CalendarEvent } from '../lib/googleCalendar'
@@ -48,9 +50,23 @@ export function Home() {
   /* Filtri, vista e scheda aperta stanno nell'indirizzo: il link è
      condivisibile e il tasto indietro torna a quel che c'era prima. */
   const { filters, set, clear, filtering, eventId, openEvent, closeEvent } = useHomeFilters()
-  const { query, categories, range, from, to, place, sort, view, ai } = filters
+  const { query, categories, range, from, to, place, sort, view, ai, page } = filters
   useSearchStats('eventi', query)
   const setSelected = useCallback((event: CalendarEvent) => openEvent(event), [openEvent])
+  const listRef = useRef<HTMLDivElement | null>(null)
+  /* Si stampa sempre il cartellone intero, non la pagina che sta sullo
+     schermo: la lista completa esiste nel DOM solo durante la stampa. */
+  const [printAll, setPrintAll] = useState(false)
+  useEffect(() => {
+    const before = () => flushSync(() => setPrintAll(true))
+    const after = () => setPrintAll(false)
+    window.addEventListener('beforeprint', before)
+    window.addEventListener('afterprint', after)
+    return () => {
+      window.removeEventListener('beforeprint', before)
+      window.removeEventListener('afterprint', after)
+    }
+  }, [])
 
   /* Cartellone pubblico: solo eventi in corso o futuri. I passati restano
      nello storico del calendario, fuori da vista, filtri e conteggi. */
@@ -110,6 +126,37 @@ export function Home() {
      raggruppato per giorno. */
   const isDefaultList =
     view === 'list' && range === 'futuri' && sort === 'prossimi' && !query && categories.length === 0 && !place && !ai
+
+  /* Elenco a pagine: il DOM tiene solo le righe della pagina corrente.
+     Fuori dall'elenco (griglia, mappa) e in stampa restano tutti gli eventi. */
+  const totalPages = view === 'list' ? Math.max(1, Math.ceil(filtered.length / LIST_PAGE_SIZE)) : 1
+  const safePage = Math.min(page, totalPages)
+  const listed = useMemo(() => {
+    if (view !== 'list' || printAll) return filtered
+    const start = (safePage - 1) * LIST_PAGE_SIZE
+    return filtered.slice(start, start + LIST_PAGE_SIZE)
+  }, [view, printAll, filtered, safePage])
+
+  /* Link vecchi con pagina fuori scala: si riporta all'ultima valida. */
+  useEffect(() => {
+    if (view !== 'list' || loading || filtered.length === 0) return
+    if (page > totalPages) set({ page: totalPages }, { replace: true })
+  }, [view, loading, filtered.length, page, totalPages, set])
+
+  const goToPage = useCallback(
+    (nextPage: number) => {
+      set({ page: Math.max(1, Math.min(nextPage, totalPages)) })
+      window.requestAnimationFrame(() => {
+        listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    },
+    [set, totalPages]
+  )
+
+  const pageOfIndex = useCallback(
+    (index: number) => (view === 'list' ? Math.floor(index / LIST_PAGE_SIZE) + 1 : undefined),
+    [view]
+  )
 
 
   /* Abbonamento al calendario condiviso: `null` se il calendario non è
@@ -282,19 +329,27 @@ export function Home() {
               />
             </Suspense>
             {/* Una mappa stampata è un rettangolo di mattonelle che nessuno
-                appende: sul foglio esce il cartellone, come nell'elenco. */}
-            <div className="ink-box hidden p-3 print:block sm:p-6">
-              <AgendaList events={filtered} extrasOf={extrasOf} onSelectEvent={setSelected} flat />
-            </div>
+                appende: sul foglio esce il cartellone, come nell'elenco.
+                La lista completa nasce solo quando si stampa. */}
+            {printAll && (
+              <div className="ink-box hidden p-3 print:block sm:p-6">
+                <AgendaList events={filtered} extrasOf={extrasOf} onSelectEvent={setSelected} flat />
+              </div>
+            )}
           </>
         ) : (
-          <div className="ink-box px-3 pb-3 sm:px-6 sm:pb-5">
+          <div ref={listRef} className="ink-box scroll-mt-28 px-3 pb-3 sm:px-6 sm:pb-5">
             <div className="bunting -mx-3 mb-2 sm:-mx-6" aria-hidden />
             {isDefaultList ? (
-              <ChronoSections events={filtered} extrasOf={extrasOf} onSelectEvent={setSelected} />
+              <ChronoSections
+                events={listed}
+                extrasOf={extrasOf}
+                onSelectEvent={setSelected}
+                hideEmpty={safePage > 1}
+              />
             ) : (
             <AgendaList
-              events={filtered}
+              events={listed}
               extrasOf={extrasOf}
               onSelectEvent={setSelected}
               /* Con un ordine diverso dal cronologico i mesi non fanno più da
@@ -302,6 +357,15 @@ export function Home() {
               flat={sort !== 'prossimi'}
               fromDay={range === 'intervallo' ? from : ''}
             />
+            )}
+            {totalPages > 1 && !printAll && (
+              <ListPagination
+                page={safePage}
+                totalPages={totalPages}
+                total={filtered.length}
+                pageSize={LIST_PAGE_SIZE}
+                onChange={goToPage}
+              />
             )}
           </div>
         )}
@@ -428,11 +492,13 @@ export function Home() {
           /* Sfogliare non lascia tappe nella cronologia: chiudere deve
              riportare al cartellone, non alla sagra di prima. */
           onPrev={
-            navIndex > 0 ? () => openEvent(filtered[navIndex - 1], { replace: true }) : null
+            navIndex > 0
+              ? () => openEvent(filtered[navIndex - 1], { replace: true, page: pageOfIndex(navIndex - 1) })
+              : null
           }
           onNext={
             navIndex >= 0 && navIndex < filtered.length - 1
-              ? () => openEvent(filtered[navIndex + 1], { replace: true })
+              ? () => openEvent(filtered[navIndex + 1], { replace: true, page: pageOfIndex(navIndex + 1) })
               : null
           }
           position={navIndex >= 0 ? { index: navIndex, total: filtered.length } : null}
