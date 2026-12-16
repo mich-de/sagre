@@ -260,11 +260,11 @@ export function AdminCsv() {
     } catch {
       /* cookie scaduto lato server: poco importa */
     }
-    setSession((s) => (s ? { ...s, authenticated: false } : s))
     setData(null)
     setFiles([])
     setFonti(EMPTY_FONTI_CONFIG)
     setNotice(null)
+    await refreshSession()
   }
 
   const writable = Boolean(session?.writable && data?.writable !== false)
@@ -474,7 +474,14 @@ export function AdminCsv() {
               onNotice={showNotice}
             />
           )}
-          {tab === 'sicurezza' && <SecurityTab session={session} />}
+          {tab === 'sicurezza' && (
+            <SecurityTab
+              session={session}
+              onTotpChange={(active) =>
+                setSession((s) => (s ? { ...s, totpRequired: active, totpConfigured: active } : s))
+              }
+            />
+          )}
         </>
       )}
     </main>
@@ -1903,7 +1910,7 @@ function RawCsvTab({
 
 /* ------------------------------ Sicurezza ------------------------------ */
 
-function SecurityTab({ session }: { session: AdminSession }) {
+function SecurityTab({ session, onTotpChange }: { session: AdminSession; onTotpChange: (active: boolean) => void }) {
   const [info, setInfo] = useState<AdminSecurityInfo | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [generating, setGenerating] = useState(false)
@@ -1911,6 +1918,11 @@ function SecurityTab({ session }: { session: AdminSession }) {
   const [qr, setQr] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState('')
+  const [confirmCode, setConfirmCode] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const [disabling, setDisabling] = useState(false)
+  const [disableCode, setDisableCode] = useState('')
+  const [success, setSuccess] = useState('')
 
   const load = useCallback(async () => {
     setLoadError(null)
@@ -1925,12 +1937,22 @@ function SecurityTab({ session }: { session: AdminSession }) {
     void load()
   }, [load])
 
+  function cancelGenerated() {
+    setGenerated(null)
+    setQr(null)
+    setConfirmCode('')
+    setCopied('')
+    setError(null)
+  }
+
   async function generate() {
     setGenerating(true)
     setError(null)
+    setSuccess('')
     setGenerated(null)
     setQr(null)
     setCopied('')
+    setConfirmCode('')
     try {
       const res = await adminApi<TotpGenerated>('totp-generate')
       setGenerated(res)
@@ -1955,6 +1977,44 @@ function SecurityTab({ session }: { session: AdminSession }) {
     }
   }
 
+  async function activate(event: FormEvent) {
+    event.preventDefault()
+    if (!generated) return
+    setConfirming(true)
+    setError(null)
+    setSuccess('')
+    try {
+      await adminApi('totp-enable', { setupToken: generated.setupToken, code: confirmCode })
+      setSuccess(totpActive ? 'Nuovo segreto 2FA attivo: registralo nell\'app e usa il codice al prossimo accesso.' : '2FA attivata: da ora il login chiede password e codice a 6 cifre.')
+      onTotpChange(true)
+      cancelGenerated()
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Attivazione non riuscita.')
+    } finally {
+      setConfirming(false)
+    }
+  }
+
+  async function disable(event: FormEvent) {
+    event.preventDefault()
+    setDisabling(true)
+    setError(null)
+    setSuccess('')
+    try {
+      await adminApi('totp-disable', { code: disableCode })
+      setDisableCode('')
+      onTotpChange(false)
+      cancelGenerated()
+      setSuccess('2FA disattivata: il login chiede di nuovo solo la password.')
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Disattivazione non riuscita.')
+    } finally {
+      setDisabling(false)
+    }
+  }
+
   async function copy(label: string, text: string) {
     try {
       await navigator.clipboard.writeText(text)
@@ -1966,17 +2026,14 @@ function SecurityTab({ session }: { session: AdminSession }) {
   }
 
   const totpActive = Boolean(info?.totpConfigured ?? session.totpConfigured)
-  const totpInvalid = Boolean(info?.totpInvalid)
+  const totpManageDisabled = !info || !info.totpCanManage || !info.totpStoreAvailable
+  const managedByEnv = totpActive && info?.totpSource === 'env'
 
   return (
     <section className="mt-5 space-y-4">
       {loadError && <Notice kind="error">{loadError}</Notice>}
-      {info && totpInvalid && (
-        <Notice kind="warn">
-          ADMIN_TOTP_SECRET è impostata ma non è un segreto base32 valido: l&apos;accesso è bloccato. Correggi la
-          variabile su Vercel o rimuovila per tornare alla sola password.
-        </Notice>
-      )}
+      {success && <Notice kind="ok">{success}</Notice>}
+      {info?.totpError && <Notice kind="warn">{info.totpError}</Notice>}
 
       <div className="ink-box p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -2003,6 +2060,12 @@ function SecurityTab({ session }: { session: AdminSession }) {
           cifre generato da un&apos;app authenticator (Google Authenticator, Aegis, 1Password, Bitwarden…). La
           sessione resta valida {info?.sessionDays ?? 7} giorni.
         </p>
+        {managedByEnv && (
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
+            La 2FA attuale arriva dalla variabile server <code>ADMIN_TOTP_SECRET</code>. Confermando un nuovo
+            segreto qui, la gestione passa al sito senza toccare Vercel.
+          </p>
+        )}
       </div>
 
       <div className="ink-box p-4">
@@ -2010,17 +2073,17 @@ function SecurityTab({ session }: { session: AdminSession }) {
           <KeyRound size={20} className="mt-0.5 shrink-0 text-vermiglio" aria-hidden />
           <div className="min-w-0 flex-1">
             <h3 className="font-display text-lg font-black text-ink">
-              {totpActive ? 'Ruota il segreto 2FA' : 'Attiva la 2FA TOTP'}
+              {totpActive ? 'Cambia il segreto 2FA' : 'Attiva la 2FA TOTP'}
             </h3>
             <p className="mt-1 text-sm leading-relaxed text-ink-soft">
               {totpActive
-                ? 'Genera un nuovo segreto, aggiorna ADMIN_TOTP_SECRET su Vercel e ridistribuisci. Il segreto attuale resta valido finché non aggiorni la variabile.'
-                : 'Genera il segreto, registralo nell\'app authenticator e salvalo su Vercel come variabile d\'ambiente ADMIN_TOTP_SECRET. Da quel momento il login chiederà il codice.'}
+                ? 'Genera un nuovo segreto e registralo nell\'app authenticator. La 2FA attuale resta valida finché non confermi il codice del nuovo segreto.'
+                : 'Genera il segreto, registralo nell\'app authenticator e conferma con il codice a 6 cifre. La 2FA si attiva subito, senza configurare Vercel.'}
             </p>
             <button
               type="button"
               onClick={() => void generate()}
-              disabled={generating}
+              disabled={generating || totpManageDisabled}
               className={`${btnPrimary} mt-3`}
             >
               {generating ? <RefreshCw size={15} className="animate-spin" aria-hidden /> : <QrCode size={15} aria-hidden />}
@@ -2088,21 +2151,80 @@ function SecurityTab({ session }: { session: AdminSession }) {
                 Apri l&apos;app authenticator e inquadra il QR (oppure inserisci il segreto a mano come account
                 &laquo;YammIT! Ufficio CSV&raquo;).
               </li>
+              <li>Inserisci qui sotto il codice a 6 cifre che l&apos;app mostra per questo nuovo account.</li>
               <li>
-                Su Vercel, nel progetto del sito, apri <strong className="text-ink">Settings → Environment
-                Variables</strong> e aggiungi o aggiorna <code>ADMIN_TOTP_SECRET</code> con il segreto qui sopra
-                (Production, e anche Preview/Development se li usi).
-              </li>
-              <li>Ridistribuisci il progetto Vercel (Redeploy) perché la funzione legga la nuova variabile.</li>
-              <li>
-                Esci dall&apos;ufficio e rientra: il modulo di accesso chiederà password e codice a 6 cifre. Tieni
-                una copia del segreto in un password manager: se perdi il dispositivo, ruotalo da qui o cambia la
-                variabile su Vercel.
+                Premi Conferma: il segreto viene salvato nell&apos;archivio sicuro del sito e da quel momento il
+                login chiede password e codice.
               </li>
             </ol>
+
+            <form onSubmit={(event) => void activate(event)} className="mt-4 flex flex-wrap items-end gap-2 border-t border-ink/10 pt-4">
+              <label className="min-w-[180px] flex-1">
+                <span className="mb-1 block text-[0.68rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">
+                  Codice dall&apos;app authenticator
+                </span>
+                <input
+                  type="text"
+                  required
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  placeholder="123456"
+                  value={confirmCode}
+                  onChange={(e) => setConfirmCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className={`${inputCls} font-mono text-lg tracking-[0.3em]`}
+                />
+              </label>
+              <button type="submit" disabled={confirming || confirmCode.length !== 6} className={btnPrimary}>
+                {confirming ? <RefreshCw size={15} className="animate-spin" aria-hidden /> : <CheckCircle2 size={15} aria-hidden />}
+                {confirming ? 'Confermo…' : totpActive ? 'Conferma e ruota' : 'Conferma e attiva'}
+              </button>
+              <button type="button" onClick={cancelGenerated} disabled={confirming} className={btnGhost}>
+                Annulla
+              </button>
+            </form>
           </div>
         )}
       </div>
+
+      {totpActive && !totpManageDisabled && (
+        <div className="ink-box p-4">
+          <div className="flex items-start gap-3">
+            <Trash2 size={20} className="mt-0.5 shrink-0 text-vermiglio" aria-hidden />
+            <form onSubmit={(event) => void disable(event)} className="min-w-0 flex-1">
+              <h3 className="font-display text-lg font-black text-ink">Disattiva 2FA</h3>
+              <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                Per disattivare la 2FA serve un codice attuale dell&apos;app. Senza 2FA il login chiede solo la
+                password.
+              </p>
+              <div className="mt-3 flex flex-wrap items-end gap-2">
+                <label className="min-w-[180px] flex-1">
+                  <span className="mb-1 block text-[0.68rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">
+                    Codice 2FA attuale
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    placeholder="123456"
+                    value={disableCode}
+                    onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    className={`${inputCls} font-mono text-lg tracking-[0.3em]`}
+                  />
+                </label>
+                <button type="submit" disabled={disabling || disableCode.length !== 6} className={btnDanger}>
+                  {disabling ? <RefreshCw size={15} className="animate-spin" aria-hidden /> : <Trash2 size={15} aria-hidden />}
+                  {disabling ? 'Disattivo…' : 'Disattiva 2FA'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

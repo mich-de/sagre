@@ -30,6 +30,10 @@ export interface AdminSecurityInfo {
   totpConfigured: boolean
   totpRequired: boolean
   totpInvalid: boolean
+  totpSource: '' | 'site' | 'env'
+  totpCanManage: boolean
+  totpStoreAvailable: boolean
+  totpError?: string
   sessionDays: number
 }
 
@@ -37,6 +41,7 @@ export interface TotpGenerated {
   ok: true
   secret: string
   otpauthUrl: string
+  setupToken: string
   stepSeconds: number
   digits: number
   algorithm: string

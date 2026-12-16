@@ -9,8 +9,10 @@
 //   GITHUB_REPO             opzionale, default mich-de/sagre
 //   GITHUB_BRANCH           opzionale, default main
 //   ADMIN_SESSION_SECRET    opzionale, default derivato dalla password
-//   ADMIN_TOTP_SECRET       segreto base32 per 2FA TOTP (obbligatorio per attivare la 2FA)
+//   2FA TOTP gestita dal sito: segreto in Vercel Blob privato (nessuna variabile richiesta)
+//   ADMIN_TOTP_SECRET       fallback opzionale, usato solo se il sito non ha ancora salvato la 2FA
 
+import { get, put } from '@vercel/blob'
 import { createAdminHandler } from './_adminHandler.mjs'
 import { AdminError } from './_adminCore.mjs'
 import { CSV_FILE_RE } from './_csv.mjs'
@@ -146,6 +148,42 @@ function createGitHubStorage() {
   return { listCsvFiles, readTextFile, commitFiles }
 }
 
+const TOTP_BLOB = 'admin/totp/v1/config.json'
+
+// La configurazione 2FA è un blob privato: la legge solo la funzione server
+// con il token Blob del progetto, mai il browser né il repo pubblico.
+function createBlobTotpStore() {
+  return {
+    async load() {
+      const result = await get(TOTP_BLOB, { access: 'private', useCache: false })
+      if (!result || result.statusCode !== 200 || !result.stream) return null
+      const text = await new Response(result.stream).text()
+      const data = JSON.parse(text)
+      if (!data || typeof data !== 'object' || typeof data.active !== 'boolean') {
+        throw new Error('Configurazione 2FA non valida.')
+      }
+      return {
+        active: data.active,
+        ...(typeof data.secret === 'string' ? { secret: data.secret } : {}),
+        ...(typeof data.updatedAt === 'string' ? { updatedAt: data.updatedAt } : {}),
+      }
+    },
+    async save(record) {
+      await put(
+        TOTP_BLOB,
+        JSON.stringify({ version: 1, active: record.active, ...(record.secret ? { secret: record.secret } : {}), updatedAt: new Date().toISOString() }),
+        {
+          access: 'private',
+          addRandomSuffix: false,
+          allowOverwrite: true,
+          contentType: 'application/json',
+          cacheControlMaxAge: 60,
+        },
+      )
+    },
+  }
+}
+
 const handler = createAdminHandler({
   storage: createGitHubStorage(),
   mode: 'github',
@@ -153,6 +191,7 @@ const handler = createAdminHandler({
   adminPassword: process.env.ADMIN_PASSWORD || '',
   sessionSecret: process.env.ADMIN_SESSION_SECRET || '',
   totpSecret: process.env.ADMIN_TOTP_SECRET || '',
+  totpStore: createBlobTotpStore(),
   repo: REPO,
   branch: BRANCH,
   readOnlyReason: TOKEN ? '' : 'GITHUB_TOKEN non configurato: puoi leggere i dati ma non salvarli.',

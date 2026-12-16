@@ -147,7 +147,8 @@ async function readBody(req) {
  * @param {boolean} [options.writable]
  * @param {string} [options.adminPassword]
  * @param {string} [options.sessionSecret]
- * @param {string} [options.totpSecret] segreto base32 per 2FA TOTP (ADMIN_TOTP_SECRET)
+ * @param {string} [options.totpSecret] segreto base32 per 2FA TOTP (ADMIN_TOTP_SECRET, fallback)
+ * @param {object} [options.totpStore] archivio 2FA gestito dal sito: load(), save(record)
  * @param {string} [options.repo]
  * @param {string} [options.branch]
  * @param {string} [options.readOnlyReason]
@@ -159,17 +160,87 @@ export function createAdminHandler({
   adminPassword = '',
   sessionSecret = '',
   totpSecret = '',
+  totpStore = null,
   repo = '',
   branch = '',
   readOnlyReason = '',
 }) {
   const secret = sessionSecret || (adminPassword ? `yammit-session:${adminPassword}` : randomBytes(32).toString('hex'))
   const logins = new Map()
-  const totpRaw = String(totpSecret || '').trim()
-  const totpKey = normalizeBase32(totpRaw) ? base32Decode(totpRaw) : Buffer.alloc(0)
-  const totpInvalid = Boolean(totpRaw) && totpKey.length < 10
-  const totpActive = totpKey.length >= 10
+  const envTotpRaw = String(totpSecret || '').trim()
+  const envTotpKey = normalizeBase32(envTotpRaw) ? base32Decode(envTotpRaw) : Buffer.alloc(0)
+  const totpStoreReady = Boolean(totpStore && typeof totpStore.load === 'function' && typeof totpStore.save === 'function')
   const usedTotpSteps = new Map()
+
+  async function resolveTotp() {
+    if (totpStoreReady) {
+      let record
+      try {
+        record = await totpStore.load()
+      } catch {
+        return { active: false, invalid: false, unavailable: true, source: '', key: Buffer.alloc(0) }
+      }
+      if (record) {
+        if (record.active === false) {
+          return { active: false, invalid: false, unavailable: false, source: 'site', key: Buffer.alloc(0) }
+        }
+        const raw = normalizeBase32(record.secret || '')
+        const key = raw ? base32Decode(raw) : Buffer.alloc(0)
+        if (record.active === true && key.length >= 10) {
+          return { active: true, invalid: false, unavailable: false, source: 'site', key }
+        }
+        return { active: false, invalid: true, unavailable: false, source: 'site', key: Buffer.alloc(0) }
+      }
+    }
+    if (envTotpRaw) {
+      if (envTotpKey.length >= 10) {
+        return { active: true, invalid: false, unavailable: false, source: 'env', key: envTotpKey }
+      }
+      return { active: false, invalid: true, unavailable: false, source: 'env', key: Buffer.alloc(0) }
+    }
+    return { active: false, invalid: false, unavailable: false, source: '', key: Buffer.alloc(0) }
+  }
+
+  function totpProblem(totp) {
+    if (totp.unavailable) {
+      return 'Archivio sicuro 2FA non raggiungibile: accesso con password sospeso per sicurezza. Riprova tra poco.'
+    }
+    if (totp.invalid) {
+      return totp.source === 'env'
+        ? 'ADMIN_TOTP_SECRET non valida: usa il segreto base32 generato dall\'ufficio.'
+        : 'Segreto 2FA archiviato non valido: l\'accesso è bloccato.'
+    }
+    return ''
+  }
+
+  function makeSetupToken(nextSecret) {
+    const payload = Buffer.from(JSON.stringify({ s: nextSecret, exp: Date.now() + 10 * 60 * 1000 })).toString('base64url')
+    const sig = createHmac('sha256', secret).update(`totp-setup:${payload}`).digest('base64url')
+    return `${payload}.${sig}`
+  }
+
+  function readSetupToken(token) {
+    const parts = String(token || '').split('.')
+    if (parts.length !== 2 || !parts[0] || !parts[1]) return ''
+    const expected = createHmac('sha256', secret).update(`totp-setup:${parts[0]}`).digest('base64url')
+    if (!safeEqual(parts[1], expected)) return ''
+    try {
+      const data = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'))
+      if (!data || typeof data.s !== 'string' || !Number.isFinite(data.exp) || data.exp < Date.now()) return ''
+      const key = base32Decode(data.s)
+      return key.length >= 10 ? normalizeBase32(data.s) : ''
+    } catch {
+      return ''
+    }
+  }
+
+  async function saveTotpStore(record) {
+    try {
+      await totpStore.save(record)
+    } catch {
+      throw new AdminError('Salvataggio della configurazione 2FA non riuscito: riprova tra poco.', 503)
+    }
+  }
 
   function sign(exp) {
     return createHmac('sha256', secret).update(String(exp)).digest('base64url')
@@ -227,14 +298,16 @@ export function createAdminHandler({
       const actions = createAdminActions({ storage, mode, writable })
 
       if (action === 'session') {
+        const totp = await resolveTotp()
+        const problem = totpProblem(totp)
         return send(res, 200, {
           authenticated: isAuthenticated(req),
           configured: Boolean(adminPassword),
           writable,
           mode,
-          totpRequired: totpActive,
-          totpConfigured: totpActive,
-          ...(totpInvalid ? { totpError: 'ADMIN_TOTP_SECRET non valida: usa il segreto base32 generato dall\'ufficio.' } : {}),
+          totpRequired: totp.active,
+          totpConfigured: totp.active,
+          ...(problem ? { totpError: problem } : {}),
           ...(repo ? { repo } : {}),
           ...(branch ? { branch } : {}),
           ...(readOnlyReason ? { readOnlyReason } : {}),
@@ -246,8 +319,9 @@ export function createAdminHandler({
         if (!adminPassword) {
           return send(res, 503, { error: 'ADMIN_PASSWORD non configurato sul server. Aggiungila e riprova.' })
         }
-        if (totpInvalid) {
-          return send(res, 503, { error: 'ADMIN_TOTP_SECRET non valida: correggi il segreto base32 su Vercel e riprova.' })
+        const totp = await resolveTotp()
+        if (totp.unavailable || totp.invalid) {
+          return send(res, 503, { error: totpProblem(totp) })
         }
         const ip = clientIp(req)
         const now = Date.now()
@@ -265,9 +339,9 @@ export function createAdminHandler({
         }
         if (!safeEqual(body.password || '', adminPassword)) {
           fail()
-          return send(res, 401, { error: 'Password non corretta.', ...(totpActive ? { totpRequired: true } : {}) })
+          return send(res, 401, { error: 'Password non corretta.', ...(totp.active ? { totpRequired: true } : {}) })
         }
-        if (totpActive) {
+        if (totp.active) {
           const code = String(body.code || body.totp || '').trim()
           if (!code) {
             fail()
@@ -276,7 +350,7 @@ export function createAdminHandler({
               totpRequired: true,
             })
           }
-          if (verifyTotp(totpKey, code, now) === false) {
+          if (verifyTotp(totp.key, code, now) === false) {
             fail()
             return send(res, 401, {
               error: 'Codice 2FA non valido o scaduto: usa il codice attuale dell\'app.',
@@ -326,24 +400,75 @@ export function createAdminHandler({
         case 'save-fonti':
           result = await actions.saveFonti(body)
           break
-        case 'security':
+        case 'security': {
+          const totp = await resolveTotp()
+          const problem = totpProblem(totp)
           return send(res, 200, {
             passwordConfigured: Boolean(adminPassword),
-            totpConfigured: totpActive,
-            totpRequired: totpActive,
-            totpInvalid,
+            totpConfigured: totp.active,
+            totpRequired: totp.active,
+            totpInvalid: totp.invalid,
+            totpSource: totp.source || '',
+            totpCanManage: totpStoreReady,
+            totpStoreAvailable: !totp.unavailable,
+            ...(problem ? { totpError: problem } : {}),
             sessionDays: SESSION_DAYS,
           })
+        }
         case 'totp-generate': {
+          if (!totpStoreReady) {
+            return send(res, 503, { error: 'Archivio sicuro 2FA non configurato sul server.' })
+          }
+          const totp = await resolveTotp()
+          if (totp.unavailable) {
+            return send(res, 503, { error: 'Archivio sicuro 2FA non raggiungibile: riprova tra poco.' })
+          }
           const nextSecret = base32Encode(randomBytes(20))
           return send(res, 200, {
             ok: true,
             secret: nextSecret,
             otpauthUrl: totpUri(nextSecret),
+            setupToken: makeSetupToken(nextSecret),
             stepSeconds: TOTP_STEP,
             digits: 6,
             algorithm: 'SHA1',
           })
+        }
+        case 'totp-enable': {
+          if (!totpStoreReady) {
+            return send(res, 503, { error: 'Archivio sicuro 2FA non configurato sul server.' })
+          }
+          const nextSecret = readSetupToken(body.setupToken)
+          if (!nextSecret) {
+            return send(res, 400, { error: 'Richiesta di attivazione scaduta: genera un nuovo segreto e riprova.' })
+          }
+          const code = String(body.code || body.totp || '').trim()
+          if (!code) {
+            return send(res, 400, { error: 'Inserisci il codice a 6 cifre mostrato dall\'app authenticator.' })
+          }
+          if (verifyTotp(base32Decode(nextSecret), code) === false) {
+            return send(res, 400, { error: 'Codice 2FA non valido o scaduto: usa il codice attuale mostrato dall\'app.' })
+          }
+          await saveTotpStore({ active: true, secret: nextSecret })
+          return send(res, 200, { ok: true, totpConfigured: true, totpSource: 'site' })
+        }
+        case 'totp-disable': {
+          if (!totpStoreReady) {
+            return send(res, 503, { error: 'Archivio sicuro 2FA non configurato sul server.' })
+          }
+          const totp = await resolveTotp()
+          if (totp.unavailable) {
+            return send(res, 503, { error: 'Archivio sicuro 2FA non raggiungibile: riprova tra poco.' })
+          }
+          if (!totp.active) {
+            return send(res, 200, { ok: true, totpConfigured: false })
+          }
+          const code = String(body.code || body.totp || '').trim()
+          if (verifyTotp(totp.key, code) === false) {
+            return send(res, 400, { error: 'Codice 2FA non valido o scaduto: usa il codice attuale mostrato dall\'app.' })
+          }
+          await saveTotpStore({ active: false })
+          return send(res, 200, { ok: true, totpConfigured: false })
         }
         default:
           return send(res, 400, { error: `Azione sconosciuta: ${action}` })

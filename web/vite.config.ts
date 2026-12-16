@@ -79,12 +79,38 @@ function localAdminApi(): Plugin {
     },
   }
 
+  // In sviluppo la 2FA del sito va in un file locale ignorato da git.
+  const totpFile = fileURLToPath(new URL('./.yammit-totp.local', import.meta.url))
+  const totpStore = {
+    async load() {
+      try {
+        const text = await readFile(totpFile, 'utf8')
+        const data = JSON.parse(text)
+        if (!data || typeof data !== 'object' || typeof data.active !== 'boolean') {
+          throw new Error('Configurazione 2FA locale non valida.')
+        }
+        return data as { active: boolean; secret?: string; updatedAt?: string }
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') return null
+        throw err
+      }
+    },
+    async save(record: { active: boolean; secret?: string }) {
+      await writeFile(
+        totpFile,
+        JSON.stringify({ version: 1, active: record.active, ...(record.secret ? { secret: record.secret } : {}), updatedAt: new Date().toISOString() }),
+        { encoding: 'utf8', mode: 0o600 },
+      )
+    },
+  }
+
   const handler = createAdminHandler({
     storage,
     mode: 'local',
     writable: true,
     adminPassword: process.env.ADMIN_PASSWORD || 'admin',
     totpSecret: process.env.ADMIN_TOTP_SECRET || '',
+    totpStore,
   })
 
   return {
