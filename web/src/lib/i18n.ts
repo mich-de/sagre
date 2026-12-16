@@ -33,6 +33,41 @@ function langFromUrl(): Lang | null {
   return isLang(hash) ? hash : null
 }
 
+
+/* Lingua dalla regione (fuso orario del dispositivo, niente GPS): serve solo
+   quando il browser non dichiara nessuna delle nostre lingue. Chi e in Italia
+   vede italiano, Spagna/America Latina spagnolo, Portogallo/Brasile
+   portoghese, tutti gli altri inglese (mai italiano a un francese/tedesco). */
+const TZ_IT = new Set(['Europe/Rome', 'Europe/Vatican', 'Europe/San_Marino'])
+const TZ_ES = new Set([
+  'Europe/Madrid', 'Atlantic/Canary', 'Africa/Ceuta',
+  'America/Mexico_City', 'America/Cancun', 'America/Merida', 'America/Monterrey',
+  'America/Tijuana', 'America/Mazatlan', 'America/Chihuahua', 'America/Hermosillo',
+  'America/Bogota', 'America/Lima', 'America/Santiago', 'America/Caracas',
+  'America/La_Paz', 'America/Asuncion', 'America/Montevideo', 'America/Guayaquil',
+  'America/Panama', 'America/Guatemala', 'America/Managua', 'America/Tegucigalpa',
+  'America/El_Salvador', 'America/Santo_Domingo', 'America/Havana',
+  'America/Puerto_Rico', 'America/Costa_Rica', 'Pacific/Galapagos',
+])
+const TZ_PT = new Set([
+  'Europe/Lisbon', 'Atlantic/Madeira', 'Atlantic/Azores',
+  'America/Sao_Paulo', 'America/Fortaleza', 'America/Recife', 'America/Bahia',
+  'America/Belem', 'America/Manaus', 'America/Cuiaba', 'America/Campo_Grande',
+  'America/Porto_Velho', 'America/Boa_Vista', 'America/Rio_Branco',
+  'America/Maceio', 'America/Araguaina', 'America/Santarem', 'America/Noronha',
+  'Africa/Luanda', 'Africa/Maputo', 'Africa/Bissau', 'Atlantic/Cape_Verde',
+  'Africa/Sao_Tome', 'Asia/Dili',
+])
+
+export function langFromTimezone(timeZone: string | undefined | null): Lang {
+  if (!timeZone) return 'en'
+  if (TZ_IT.has(timeZone)) return 'it'
+  if (TZ_PT.has(timeZone)) return 'pt'
+  if (TZ_ES.has(timeZone)) return 'es'
+  if (timeZone.startsWith('America/Argentina/')) return 'es'
+  return 'en'
+}
+
 export function detectLang(): Lang {
   const fromUrl = langFromUrl()
   if (fromUrl) return fromUrl
@@ -47,7 +82,11 @@ export function detectLang(): Lang {
     const code = candidate?.slice(0, 2).toLowerCase()
     if (isLang(code)) return code
   }
-  return 'it'
+  try {
+    return langFromTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone)
+  } catch {
+    return 'en'
+  }
 }
 
 export function setActiveLang(lang: Lang, persist = true) {
