@@ -281,7 +281,14 @@ console.log(`pagine SEO evento: ${events.length}, sitemap: ${future.length + 1} 
 
 mkdirSync(join(root, 'public', 'data'), { recursive: true })
 writeFileSync(join(root, 'public', 'data', 'events.json'), JSON.stringify(events))
-writeFileSync(join(root, 'public', 'data', 'eventi.ics'), ics)
+if (process.env.VERCEL) {
+  // Su Vercel /data/eventi.ics è un rewrite verso GitHub Pages (feed
+  // sempre aggiornato): un file statico in dist vincerebbe sul rewrite
+  // e resterebbe fermo all'ultimo deploy. Qui va tolto, non scritto.
+  rmSync(join(root, 'public', 'data', 'eventi.ics'), { force: true })
+} else {
+  writeFileSync(join(root, 'public', 'data', 'eventi.ics'), ics)
+}
 // Traduzioni lingua/mese + changelog: copiati come file statici, letti a
 // runtime da GitHub Pages (nessun deploy Vercel per soli dati).
 if (existsSync(i18nDir)) {

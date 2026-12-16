@@ -11,6 +11,12 @@
 
 export const GITHUB_SITE = 'https://mich-de.github.io/sagre/'
 
+/** Indirizzo pubblico del feed calendario: brandizzato, ma servito in
+ *  rewrite da GitHub Pages (vedi web/vercel.json), così resta aggiornato
+ *  a ogni push dati senza deploy Vercel. I vecchi abbonati all'indirizzo
+ *  GitHub continuano a funzionare: quel file resta generato e pubblicato. */
+export const ICS_FEED_URL = 'https://yammit.app/data/eventi.ics'
+
 export function readsGithubData(hostname: string = window.location.hostname): boolean {
   return hostname !== 'mich-de.github.io' && hostname !== 'localhost' && hostname !== '127.0.0.1'
 }
@@ -24,14 +30,14 @@ export function eventsJsonUrls(
   return readsGithubData(hostname) ? [`${GITHUB_SITE}data/events.json`, local] : [local]
 }
 
-/** Feed ICS da sottoscrivere: la copia GitHub è quella sempre aggiornata. */
+/** Feed ICS da sottoscrivere: indirizzo yammit.app, contenuto GitHub sempre aggiornato. */
 export function icsFeedUrl(
   baseUrl: string = import.meta.env.BASE_URL,
   hostname: string = window.location.hostname,
   origin: string = window.location.origin,
 ): string {
   return readsGithubData(hostname)
-    ? `${GITHUB_SITE}data/eventi.ics`
+    ? ICS_FEED_URL
     : new URL(`${baseUrl}data/eventi.ics`, origin).toString()
 }
 

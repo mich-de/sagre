@@ -110,8 +110,9 @@ export function eventPageUrl(event: CalendarEvent): string {
 /** L'indirizzo da copiare e incollare, in https: buono per Google Calendar,
  *  che chiede l'indirizzo scritto a mano. */
 export function subscriptionUrl(): string | null {
-  // Feed nostro, generato dai CSV GitHub: su Vercel puntiamo alla copia
-  // GitHub Pages, aggiornata a ogni push dati senza deploy Vercel.
+  // Feed nostro, generato dai CSV GitHub: l'indirizzo pubblico è
+  // yammit.app/data/eventi.ics, servito in rewrite dalla copia GitHub
+  // Pages aggiornata a ogni push dati senza deploy Vercel.
   // Sincronizzabile in Google Calendar (Altri calendari -> Da URL), iPhone, Outlook.
   return icsFeedUrl()
 }
