@@ -24,7 +24,7 @@ export const RANGES: Array<{ key: TimeRange; label: string }> = [
   { key: 'futuri', label: 'In arrivo' },
   { key: 'weekend', label: 'Questo fine settimana' },
   { key: 'settimana', label: 'Prossimi 7 giorni' },
-  { key: 'intervallo', label: 'Da… a…' },
+  { key: 'intervallo', label: 'Data o periodo' },
 ]
 
 export const SORTS: Array<{ key: SortKey; label: string }> = [

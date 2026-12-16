@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 /* `Map` si chiama come il tipo di JavaScript: rinominata, perché un giorno
    qualcuno scriverà `new Map()` in questo file e non capirà l'errore. */
-import { Search, X, LayoutGrid, Rows3, Map as MapIcon, MapPin, ArrowDownWideNarrow, SlidersHorizontal, Bot, CalendarDays, Megaphone, ChevronRight } from 'lucide-react'
+import { Search, X, LayoutGrid, Rows3, Map as MapIcon, MapPin, ArrowDownWideNarrow, SlidersHorizontal, Bot, CalendarDays, Megaphone, ChevronRight, ChevronDown } from 'lucide-react'
 import { CATEGORIES } from '../lib/categorize'
 import {
   RANGES,
@@ -49,6 +49,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
 
   const isToday = range === 'intervallo' && from === todayIso && to === todayIso
   const isTomorrow = range === 'intervallo' && from === tomorrowIso && to === tomorrowIso
+  const exactDay = range === 'intervallo' && from && from === to ? from : ''
 
   /* "/" porta il cursore nella ricerca, come su ogni sito che si sfoglia. */
   useEffect(() => {
@@ -83,6 +84,11 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
     active
       ? onChange({ range: 'futuri', from: '', to: '' })
       : onChange({ range: 'intervallo', from: day, to: day, view: view === 'grid' ? 'list' : view })
+
+  const pickExactDay = (day: string) =>
+    day
+      ? onChange({ range: 'intervallo', from: day, to: day, view: view === 'grid' ? 'list' : view })
+      : onChange({ range: 'futuri', from: '', to: '' })
 
   const filterButton = (extraClass: string) => (
     <button
@@ -152,6 +158,42 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
           >
             Weekend
           </QuickChip>
+          <label
+            title="Scegli un giorno preciso"
+            className={`tile-chip flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 border-2 px-2.5 text-[0.88rem] font-extrabold transition ${exactDay ? 'border-ink bg-vermiglio text-white shadow-[2px_2px_0_#1b2340]' : 'border-ink/35 bg-paper-hi text-ink hover:border-vermiglio hover:text-vermiglio'}`}
+          >
+            <CalendarDays size={15} aria-hidden />
+            <span className="sr-only">Giorno preciso</span>
+            <input
+              type="date"
+              aria-label="Giorno preciso"
+              value={exactDay}
+              min={todayIso}
+              onChange={(e) => pickExactDay(e.target.value)}
+              className={`w-[8.2rem] min-w-0 bg-transparent text-[0.82rem] font-extrabold outline-none ${exactDay ? 'text-white' : 'text-ink'}`}
+            />
+          </label>
+          {places.length > 0 && (
+            <label
+              title="Filtra per paese"
+              className={`tile-chip relative flex min-h-11 shrink-0 items-center gap-1.5 border-2 pl-2.5 text-[0.88rem] font-extrabold transition ${place ? 'border-ink bg-vermiglio text-white shadow-[2px_2px_0_#1b2340]' : 'border-ink/35 bg-paper-hi text-ink hover:border-vermiglio hover:text-vermiglio'}`}
+            >
+              <MapPin size={15} aria-hidden />
+              <span className="sr-only">Paese</span>
+              <select
+                aria-label="Paese"
+                value={place}
+                onChange={(e) => onChange({ place: e.target.value })}
+                className={`max-w-[9.5rem] min-w-0 cursor-pointer appearance-none truncate bg-transparent py-2 pr-6 text-[0.85rem] font-extrabold outline-none ${place ? 'text-white' : 'text-ink'}`}
+              >
+                <option value="" className="text-ink">Tutti i paesi</option>
+                {places.map((p) => (
+                  <option key={p} value={p} className="text-ink">{p}</option>
+                ))}
+              </select>
+              <ChevronDown size={14} aria-hidden className="pointer-events-none absolute right-2" />
+            </label>
+          )}
           <span aria-hidden className="mx-0.5 hidden h-6 w-0.5 shrink-0 bg-ink/20 lg:block" />
           {CATEGORIES.slice(0, 6).map((c) => {
             const on = categories.includes(c.key)

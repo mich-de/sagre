@@ -5,7 +5,7 @@ import type { CalendarEvent } from '../lib/googleCalendar'
 import type { EventExtras } from '../lib/postersPure'
 import { EventCard } from './EventCard'
 import { DayPartGroups } from './DayPartGroups'
-import { addDays, eventStart, isoDay, startOfDay } from '../lib/dates'
+import { addDays, eventStart, isoDay, parseEventDate, startOfDay } from '../lib/dates'
 
 interface AgendaListProps {
   events: CalendarEvent[]
@@ -15,22 +15,27 @@ interface AgendaListProps {
   /** Ordine scelto dal lettore (alfabetico, ultimi aggiunti): gli eventi
    *  arrivano già ordinati e i mesi non c'entrano più niente. */
   flat?: boolean
+  /** Inizio di un intervallo su misura: chi è già iniziato prima si raggruppa
+   *  qui invece che sotto il proprio giorno di partenza. */
+  fromDay?: string
 }
 
 /** Elenco fatto in casa al posto di quello di FullCalendar: qui ci stanno la
  *  miniatura della locandina, i timbri di stato e le sagre lunghe raccontate
  *  per intero, cose che la vista `listMonth` non sa disegnare. */
-export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }: AgendaListProps) {
+export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat, fromDay }: AgendaListProps) {
   /* Raggruppato per GIORNO, non per mese: chi sfoglia vuole sapere cosa
      c'è oggi e domani, non in che mese siamo. */
   const days = useMemo(() => {
     if (flat) return []
     const today = startOfDay(new Date())
     const tomorrow = addDays(today, 1)
+    const anchor = fromDay ? startOfDay(parseEventDate(fromDay)) : null
     const groups: Array<{ key: string; label: string; date: Date; events: CalendarEvent[] }> = []
     for (const event of events) {
       const start = startOfDay(eventStart(event))
-      const d = start < today ? today : start
+      let d = start < today ? today : start
+      if (anchor && d < anchor) d = anchor
       const key = isoDay(d)
       const rel = d.getTime() === today.getTime() ? 'Oggi · ' : d.getTime() === tomorrow.getTime() ? 'Domani · ' : ''
       const label = rel + d.toLocaleDateString(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
@@ -39,7 +44,7 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }:
       else groups.push({ key, label, date: d, events: [event] })
     }
     return groups.sort((a, b) => a.date.getTime() - b.date.getTime())
-  }, [events, flat])
+  }, [events, flat, fromDay])
 
   if (events.length === 0) {
     return (

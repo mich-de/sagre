@@ -300,6 +300,7 @@ export function Home() {
               /* Con un ordine diverso dal cronologico i mesi non fanno più da
                  capitolo: l'elenco resta uno solo, nell'ordine chiesto. */
               flat={sort !== 'prossimi'}
+              fromDay={range === 'intervallo' ? from : ''}
             />
             )}
           </div>
