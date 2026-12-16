@@ -121,7 +121,15 @@ export function subscriptionUrl(): string | null {
  *  come "iscrivimi a questo calendario" invece di scaricare un file. */
 export function webcalUrl(): string | null {
   const url = subscriptionUrl()
-  return url && url.replace(/^https:/, 'webcal:')
+  return url && url.replace(/^https?:/, 'webcal:')
+}
+
+/** Link diretto per Google Calendar: il parametro `cid` porta l'indirizzo
+ *  https del feed e Google propone subito l'aggiunta, anche da telefono,
+ *  senza dover incollare niente a mano nelle impostazioni. */
+export function googleSubscribeUrl(): string | null {
+  const url = subscriptionUrl()
+  return url && `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(url)}`
 }
 
 /** Il file, pronto da scrivere su disco. */

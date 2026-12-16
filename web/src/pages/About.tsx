@@ -18,7 +18,7 @@ import {
   Users,
 } from 'lucide-react'
 import { CATEGORIES } from '../lib/categorize'
-import { subscriptionUrl, webcalUrl } from '../lib/ics'
+import { SubscribeCalendar } from '../components/SubscribeCalendar'
 import { SITE_PAYOFF, SITE_SPIRIT } from '../lib/site'
 import { CreatorCredit } from '../components/CreatorCredit'
 import { SocialLinks } from '../components/SocialLinks'
@@ -31,8 +31,6 @@ import { BrandMark, Wordmark } from '../components/BrandMark'
  *  stampa e .ics vivono in fondo al cartellone, dove c'è da sapere *cosa* si
  *  sta portando via. Qui si dice che esistono e a cosa servono. */
 export function About() {
-  const feed = subscriptionUrl()
-  const webcal = webcalUrl()
 
   return (
     <main className="page-x mx-auto max-w-3xl pb-[max(4rem,env(safe-area-inset-bottom))]">
@@ -202,25 +200,9 @@ export function About() {
             guardando adesso.
           </Card>
         </div>
-        {webcal && (
-          <p className="mt-1">
-            <a
-              href={webcal}
-              className="stamp-btn tap tap-grow inline-flex items-center gap-2 bg-ink px-4 py-2.5 text-[0.85rem] font-bold text-white"
-            >
-              <CalendarCheck size={14} />
-              Abbonati al cartellone
-            </a>
-          </p>
-        )}
-        {feed && (
-          <p className="text-[0.7rem] text-ink-faint">
-            Se il bottone non fa niente — capita su qualche computer — l’indirizzo da incollare a
-            mano nel tuo calendario è questo:
-            <br />
-            <span className="mt-1 inline-block font-mono break-all text-ink-soft">{feed}</span>
-          </p>
-        )}
+        <div className="mt-3">
+          <SubscribeCalendar />
+        </div>
       </Block>
 
       {/* ------------------------------------------------------ app -- */}

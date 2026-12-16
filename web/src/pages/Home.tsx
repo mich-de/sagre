@@ -8,9 +8,6 @@ import {
   ArrowRight,
   Printer,
   CalendarArrowDown,
-  CalendarCheck,
-  Copy,
-  Check,
   CloudSun,
 } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
@@ -29,7 +26,8 @@ import { ListPagination } from '../components/ListPagination'
 import { NoResults } from '../components/NoResults'
 import { BackToTop } from '../components/BackToTop'
 import { PrintMasthead } from '../components/PrintMasthead'
-import { downloadIcs, icsFileName, subscriptionUrl, webcalUrl } from '../lib/ics'
+import { downloadIcs, icsFileName } from '../lib/ics'
+import { SubscribeCalendar } from '../components/SubscribeCalendar'
 import { categorize } from '../lib/categorize'
 import { useSearchStats } from '../lib/searchStats'
 import { LIST_PAGE_SIZE, inTimeRange, sortEvents } from '../lib/filters'
@@ -159,21 +157,6 @@ export function Home() {
   )
 
 
-  /* Abbonamento al calendario condiviso: `null` se il calendario non è
-     configurato, e in quel caso i pulsanti non compaiono affatto. */
-  const feed = subscriptionUrl()
-  const webcal = webcalUrl()
-  const [copied, setCopied] = useState<'ok' | 'fail' | null>(null)
-
-  async function copyFeed() {
-    if (!feed) return
-    try {
-      await navigator.clipboard.writeText(feed)
-      setCopied('ok')
-    } catch {
-      setCopied('fail')
-    }
-  }
 
   /* Link a un evento che non esiste più (o id sbagliato): 404 chiara invece
      del cartellone muto con l'indirizzo dell'evento rimasto in barra. */
@@ -404,36 +387,10 @@ export function Home() {
               <CalendarArrowDown size={14} />
               Scarica in agenda
             </button>
-            {webcal && (
-              <a
-                href={webcal}
-                className="stamp-btn tap tap-grow flex items-center gap-2 bg-senape px-4 py-2.5 text-[0.85rem] font-bold text-ink"
-              >
-                <CalendarCheck size={14} />
-                Abbonati al cartellone
-              </a>
-            )}
-            {feed && (
-              <button
-                onClick={() => void copyFeed()}
-                className="stamp-btn tap tap-grow flex items-center gap-2 bg-paper-hi px-4 py-2.5 text-[0.85rem] font-bold text-ink"
-              >
-                {copied === 'ok' ? <Check size={14} /> : <Copy size={14} />}
-                {copied === 'ok' ? 'Indirizzo copiato' : 'Copia l’indirizzo'}
-              </button>
-            )}
           </div>
-          {copied === 'fail' && feed && (
-            /* Il browser può negare la copia — su http, o senza permesso. Non
-               si insiste: si mette l'indirizzo sotto il naso, da selezionare. */
-            <input
-              readOnly
-              value={feed}
-              onFocus={(e) => e.currentTarget.select()}
-              aria-label="Indirizzo del calendario da copiare"
-              className="mt-2 w-full rounded-xl border border-ink/10 bg-paper-hi px-3 py-2 font-mono text-[0.72rem] text-ink"
-            />
-          )}
+          <div className="mt-4">
+            <SubscribeCalendar />
+          </div>
         </section>
       )}
 
