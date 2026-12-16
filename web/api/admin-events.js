@@ -11,9 +11,12 @@
 //   ADMIN_SESSION_SECRET    opzionale, default derivato dalla password
 //   2FA TOTP gestita dal sito: segreto in Vercel Blob privato (nessuna variabile richiesta)
 //   ADMIN_TOTP_SECRET       fallback opzionale, usato solo se il sito non ha ancora salvato la 2FA
+//   Instagram @yammit.app: IG_ACCESS_TOKEN e IG_USER_ID (server only);
+//     le immagini JPEG dei post passano da Vercel Blob pubblico (instagram/…).
 
 import { get, put } from '@vercel/blob'
 import { createAdminHandler } from './_adminHandler.mjs'
+import { createInstagramService } from './_instagram.mjs'
 import { AdminError } from './_adminCore.mjs'
 import { CSV_FILE_RE } from './_csv.mjs'
 
@@ -184,6 +187,21 @@ function createBlobTotpStore() {
   }
 }
 
+const instagram = createInstagramService({
+  token: process.env.IG_ACCESS_TOKEN || '',
+  userId: process.env.IG_USER_ID || '',
+  apiVersion: process.env.IG_API_VERSION || 'v27.0',
+  graphHost: process.env.IG_GRAPH_HOST || 'graph.facebook.com',
+  async uploadImage(buffer, { name }) {
+    const blob = await put(`instagram/${name}.jpg`, buffer, {
+      access: 'public',
+      addRandomSuffix: true,
+      contentType: 'image/jpeg',
+    })
+    return blob.url
+  },
+})
+
 const handler = createAdminHandler({
   storage: createGitHubStorage(),
   mode: 'github',
@@ -192,6 +210,7 @@ const handler = createAdminHandler({
   sessionSecret: process.env.ADMIN_SESSION_SECRET || '',
   totpSecret: process.env.ADMIN_TOTP_SECRET || '',
   totpStore: createBlobTotpStore(),
+  instagram,
   repo: REPO,
   branch: BRANCH,
   readOnlyReason: TOKEN ? '' : 'GITHUB_TOKEN non configurato: puoi leggere i dati ma non salvarli.',

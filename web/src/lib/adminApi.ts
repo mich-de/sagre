@@ -99,6 +99,21 @@ export interface SaveFontiResponse {
   unchanged?: boolean
 }
 
+export interface InstagramStatus {
+  configured: boolean
+  missing: string[]
+  account: string
+}
+
+export interface InstagramPublishResponse {
+  ok: true
+  account: string
+  mediaId: string
+  permalink?: string
+  imageUrl?: string
+  publishedAt?: string
+}
+
 export async function adminApi<T>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
   let res: Response
   try {

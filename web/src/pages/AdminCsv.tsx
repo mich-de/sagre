@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
   ArrowLeft,
+  Camera,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -25,6 +26,7 @@ import {
   RefreshCw,
   Save,
   Search,
+  Send,
   ShieldCheck,
   Trash2,
   Upload,
@@ -38,6 +40,8 @@ import {
   type AdminSession,
   type CommitInfo,
   type DeleteEventResponse,
+  type InstagramPublishResponse,
+  type InstagramStatus,
   type SaveCsvResponse,
   type SaveEventResponse,
   type SaveFontiResponse,
@@ -55,6 +59,7 @@ import {
   type CsvEvent,
 } from '../lib/eventsCsv'
 import { addDaysIso, formatEventWhenIt, isoToRomeInput, romeInputToIso } from '../lib/romeTime'
+import { eventCanonicalUrl } from '../lib/eventUrl'
 import { formatBytes, preparePoster, type PreparedPoster } from '../lib/posterPrep'
 import { posterUrl } from '../lib/dataSource'
 import {
@@ -495,6 +500,25 @@ interface EventRowWithFile {
   file: string
 }
 
+/** Didascalia di partenza per un post Instagram: titolo, data/luogo,
+ *  descrizione (accorciata se serve) e link alla pagina dell'evento. */
+function buildInstagramCaption(event: CsvEvent): string {
+  const title = event.titolo.trim() || 'Evento'
+  const allDay = event.tutto_giorno === 'si' || (Boolean(event.inizio) && !event.inizio.includes('T'))
+  const when = formatEventWhenIt(event.inizio, event.fine || '', allDay)
+  const place = event.luogo.trim()
+  const meta = [when, place].filter(Boolean).join(' · ')
+  const url = eventCanonicalUrl({ id: event.id, title, location: place })
+  const footer = `Tutti i dettagli: ${url}`
+  const head = meta ? `${title}\n\n${meta}` : title
+  const desc = event.descrizione.replace(/\r\n/g, '\n').trim()
+  if (!desc) return `${head}\n\n${footer}`.slice(0, 2200)
+  const room = 2200 - head.length - footer.length - 4
+  if (room < 40) return `${head}\n\n${footer}`.slice(0, 2200)
+  const text = desc.length > room ? `${desc.slice(0, Math.max(0, room - 1)).trimEnd()}…` : desc
+  return `${head}\n\n${text}\n\n${footer}`.slice(0, 2200)
+}
+
 function EventsTab({
   files,
   writable,
@@ -514,6 +538,7 @@ function EventsTab({
     null,
   )
   const [deleting, setDeleting] = useState<CsvEvent | null>(null)
+  const [instagramEvent, setInstagramEvent] = useState<CsvEvent | null>(null)
   const [busy, setBusy] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
@@ -687,6 +712,21 @@ function EventsTab({
                 <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                   <button
                     type="button"
+                    disabled={!event.locandina}
+                    onClick={() => setInstagramEvent({ ...event })}
+                    className={btnGhost}
+                    aria-label={`Crea post Instagram su @yammit.app per ${event.titolo}`}
+                    title={
+                      event.locandina
+                        ? 'Apri anteprima e didascalia del post Instagram'
+                        : 'Carica prima una locandina per questo evento'
+                    }
+                  >
+                    <Camera size={14} aria-hidden />
+                    Post Instagram
+                  </button>
+                  <button
+                    type="button"
                     disabled={!writable}
                     onClick={() => setEditing({ event: { ...event }, original: { id: event.id, inizio: event.inizio } })}
                     className={btnGhost}
@@ -802,7 +842,212 @@ function EventsTab({
           </div>
         </Modal>
       )}
+
+      {instagramEvent && <InstagramPostModal event={instagramEvent} onClose={() => setInstagramEvent(null)} />}
     </section>
+  )
+}
+
+function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClose: () => void }) {
+  const [caption, setCaption] = useState(() => buildInstagramCaption(event))
+  const [status, setStatus] = useState<InstagramStatus | null>(null)
+  const [statusError, setStatusError] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState(false)
+  const [publishing, setPublishing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [result, setResult] = useState<InstagramPublishResponse | null>(null)
+  const [imgFailed, setImgFailed] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    adminApi<InstagramStatus>('instagram-status')
+      .then((next) => {
+        if (!cancelled) setStatus(next)
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setStatusError(err instanceof Error ? err.message : 'Stato Instagram non disponibile.')
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const previewSrc = event.locandina ? posterUrl(event.locandina) : ''
+  const hasPoster = Boolean(event.locandina)
+  const configured = Boolean(status?.configured)
+  const allDay = event.tutto_giorno === 'si' || (Boolean(event.inizio) && !event.inizio.includes('T'))
+  const whenLabel = formatEventWhenIt(event.inizio, event.fine || '', allDay)
+  const canPublish =
+    hasPoster && configured && caption.trim().length > 0 && caption.length <= 2200 && !publishing && !result
+
+  async function publish() {
+    if (!canPublish) return
+    setPublishing(true)
+    setError(null)
+    try {
+      const res = await adminApi<InstagramPublishResponse>('instagram-publish', {
+        id: event.id,
+        inizio: event.inizio,
+        caption,
+        confirmed: true,
+      })
+      setResult(res)
+      setConfirming(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Pubblicazione Instagram non riuscita.')
+    } finally {
+      setPublishing(false)
+    }
+  }
+
+  return (
+    <Modal title="Crea post Instagram su @yammit.app" onClose={() => !publishing && onClose()} wide>
+      <div className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)]">
+          <div>
+            <div className="relative mx-auto aspect-[4/5] w-full max-w-[240px] overflow-hidden border-2 border-ink bg-white">
+              {previewSrc && !imgFailed ? (
+                <img
+                  src={previewSrc}
+                  alt={`Locandina di ${event.titolo || 'evento'}`}
+                  className="h-full w-full object-contain"
+                  onError={() => setImgFailed(true)}
+                />
+              ) : (
+                <span className="flex h-full items-center justify-center text-ink-faint">
+                  <FileImage size={30} aria-hidden />
+                </span>
+              )}
+            </div>
+            <p className="mt-2 text-center text-[0.72rem] leading-snug text-ink-soft">
+              Anteprima post 1080×1350: la locandina viene centrata su sfondo bianco.
+            </p>
+          </div>
+
+          <div className="min-w-0 space-y-3">
+            <div>
+              <p className="eyebrow">Evento</p>
+              <p className="mt-1 font-display text-xl leading-tight font-black text-ink">
+                {event.titolo || '(senza titolo)'}
+              </p>
+              <p className="mt-1 text-[0.8rem] font-semibold text-ink-soft">
+                {whenLabel}
+                {event.luogo ? ` · ${event.luogo}` : ''}
+              </p>
+              <p className="mt-1 break-all text-[0.74rem] text-ink-faint">
+                {eventCanonicalUrl({ id: event.id, title: event.titolo, location: event.luogo })}
+              </p>
+            </div>
+            <Field label="Didascalia" hint={`${caption.length}/2200 caratteri · modificabile prima di pubblicare`}>
+              <textarea
+                rows={9}
+                value={caption}
+                maxLength={2200}
+                disabled={publishing || Boolean(result)}
+                onChange={(e) => {
+                  setCaption(e.target.value)
+                  if (confirming) setConfirming(false)
+                }}
+                className={`${inputCls} resize-y leading-relaxed`}
+              />
+            </Field>
+          </div>
+        </div>
+
+        {!hasPoster && (
+          <Notice kind="warn">
+            Questo evento non ha una locandina: aggiungine una dall&apos;editor evento prima di creare il post.
+          </Notice>
+        )}
+        {statusError && <Notice kind="error">{statusError}</Notice>}
+        {!status && !statusError && (
+          <p className="text-[0.78rem] text-ink-soft">Controllo configurazione Instagram…</p>
+        )}
+        {status && !status.configured && (
+          <Notice kind="warn">
+            Instagram non è configurato sul server: manca {(status.missing || []).join(', ')}. Aggiungi queste variabili
+            nelle Environment Variables di Vercel (solo server) e ricarica l&apos;ufficio.
+          </Notice>
+        )}
+        {status?.configured && !result && (
+          <p className="text-[0.78rem] leading-snug text-ink-soft">
+            Account collegato: <strong className="text-ink">{status.account}</strong>. Il post parte solo dopo la
+            conferma esplicita.
+          </p>
+        )}
+        {result && (
+          <Notice kind="ok">
+            <p className="font-semibold">Post pubblicato su {result.account || '@yammit.app'}.</p>
+            <p className="mt-1 text-[0.8rem] text-ink-soft">
+              ID media: <code>{result.mediaId}</code>
+            </p>
+            {result.permalink && (
+              <a
+                href={result.permalink}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-1 inline-flex items-center gap-1 font-bold text-vermiglio underline underline-offset-2"
+              >
+                Apri il post su Instagram
+                <ExternalLink size={12} aria-hidden />
+              </a>
+            )}
+          </Notice>
+        )}
+        {confirming && !result && (
+          <Notice kind="warn">
+            <p className="font-semibold">Confermi la pubblicazione su @yammit.app?</p>
+            <p className="mt-1 text-[0.8rem] leading-snug text-ink-soft">
+              Il post diventa subito visibile a tutti. Controlla ancora immagine e didascalia.
+            </p>
+          </Notice>
+        )}
+        {error && <Notice kind="error">{error}</Notice>}
+
+        <div className="flex flex-wrap justify-end gap-2 pt-1">
+          {result ? (
+            <button type="button" onClick={onClose} className={btnPrimary}>
+              Chiudi
+            </button>
+          ) : confirming ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setConfirming(false)}
+                disabled={publishing}
+                className={btnGhost}
+              >
+                Torna all&apos;anteprima
+              </button>
+              <button type="button" onClick={() => void publish()} disabled={!canPublish} className={btnPrimary}>
+                <Send size={15} aria-hidden />
+                {publishing ? 'Pubblico…' : 'Conferma e pubblica'}
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={onClose} disabled={publishing} className={btnGhost}>
+                Annulla
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null)
+                  setConfirming(true)
+                }}
+                disabled={!canPublish}
+                className={btnPrimary}
+              >
+                <Camera size={15} aria-hidden />
+                Pubblica su @yammit.app
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </Modal>
   )
 }
 

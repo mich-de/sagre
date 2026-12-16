@@ -149,6 +149,7 @@ async function readBody(req) {
  * @param {string} [options.sessionSecret]
  * @param {string} [options.totpSecret] segreto base32 per 2FA TOTP (ADMIN_TOTP_SECRET, fallback)
  * @param {object} [options.totpStore] archivio 2FA gestito dal sito: load(), save(record)
+ * @param {object} [options.instagram] servizio Instagram creato da createInstagramService()
  * @param {string} [options.repo]
  * @param {string} [options.branch]
  * @param {string} [options.readOnlyReason]
@@ -161,6 +162,7 @@ export function createAdminHandler({
   sessionSecret = '',
   totpSecret = '',
   totpStore = null,
+  instagram = null,
   repo = '',
   branch = '',
   readOnlyReason = '',
@@ -400,6 +402,32 @@ export function createAdminHandler({
         case 'save-fonti':
           result = await actions.saveFonti(body)
           break
+        case 'instagram-status': {
+          if (!instagram) {
+            return send(res, 200, {
+              configured: false,
+              missing: ['IG_ACCESS_TOKEN', 'IG_USER_ID'],
+              account: '@yammit.app',
+            })
+          }
+          return send(res, 200, instagram.status())
+        }
+        case 'instagram-publish': {
+          if (!instagram) {
+            return send(res, 503, { error: 'Pubblicazione Instagram non disponibile sul server.' })
+          }
+          if (body.confirmed !== true) {
+            return send(res, 400, { error: 'Serve conferma esplicita prima di pubblicare su Instagram.' })
+          }
+          const event = await actions.findEvent(body)
+          const caption = String(body.caption ?? '').replace(/\r\n/g, '\n').trim()
+          result = await instagram.publishEvent({
+            event,
+            caption,
+            readTextFile: (rel) => storage.readTextFile(rel),
+          })
+          break
+        }
         case 'security': {
           const totp = await resolveTotp()
           const problem = totpProblem(totp)

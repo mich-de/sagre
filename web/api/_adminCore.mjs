@@ -387,7 +387,23 @@ export function createAdminActions({ storage, mode = 'github', writable = true }
     return { ok: true, fonti: config, commit: commitResult }
   }
 
-  return { getData, saveEvent, deleteEvent, saveCsvFile, saveFonti }
+  async function findEvent(payload) {
+    const id = String(payload?.id || '').trim()
+    if (!id) throw new AdminError('ID evento mancante.')
+    const inizio = String(payload?.inizio || '').trim()
+    const files = await loadFiles()
+    for (const f of files) {
+      const parsed = parseEventsCsv(f.content)
+      if (!parsed.headerOk) continue
+      for (const raw of parsed.rows) {
+        const row = normalizeEvent(raw)
+        if (row.id === id && (!inizio || row.inizio === inizio)) return row
+      }
+    }
+    throw new AdminError('Evento non trovato: ricarica i dati e riprova.', 404)
+  }
+
+  return { getData, saveEvent, deleteEvent, saveCsvFile, saveFonti, findEvent }
 }
 
 export { AdminError }

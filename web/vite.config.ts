@@ -1,10 +1,11 @@
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createAdminHandler } from './api/_adminHandler.mjs'
+import { createInstagramService } from './api/_instagram.mjs'
 import { AdminError } from './api/_adminCore.mjs'
 import { CSV_FILE_RE } from './api/_csv.mjs'
 
@@ -17,7 +18,8 @@ const dataDir = fileURLToPath(new URL('./data', import.meta.url))
 /** Ufficio CSV/fonti in sviluppo: stessa API della funzione Vercel, ma
  *  legge e scrive direttamente i file in web/data. Password di default
  *  "admin" (si può cambiare con ADMIN_PASSWORD nell'ambiente). */
-function localAdminApi(): Plugin {
+function localAdminApi(env: Record<string, string>): Plugin {
+  const webRoot = resolve(dataDir, '..')
   const targetOf = (rel: string) => {
     const clean = String(rel || '').replace(/^\/+/, '').replace(/^data\//, '')
     const target = resolve(dataDir, clean)
@@ -37,6 +39,15 @@ function localAdminApi(): Plugin {
       return files
     },
     async readTextFile(rel: string) {
+      const clean = String(rel || '').replace(/^\/+/, '')
+      if (/^posters-src\/[A-Za-z0-9][A-Za-z0-9._-]*\.webp\.b64$/.test(clean) && !clean.includes('..')) {
+        try {
+          return await readFile(resolve(webRoot, clean), 'utf8')
+        } catch (err) {
+          if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') return null
+          throw err
+        }
+      }
       try {
         return await readFile(targetOf(rel), 'utf8')
       } catch (err) {
@@ -45,7 +56,7 @@ function localAdminApi(): Plugin {
       }
     },
     async commitFiles(message: string, changes: Record<string, string>) {
-      const rootDir = resolve(dataDir, '..')
+      const rootDir = webRoot
       for (const [rel, content] of Object.entries(changes)) {
         let target: string
         if (/^data\/[A-Za-z0-9._-]+$/.test(rel)) {
@@ -104,13 +115,32 @@ function localAdminApi(): Plugin {
     },
   }
 
+  // Instagram locale: stessa Graph API ufficiale, ma in sviluppo l'immagine
+  // finisce in public/posters/ig/ e l'URL usa IG_PUBLIC_BASE. Il token resta
+  // nel server; non viene mai inviato al browser.
+  const igOutDir = resolve(webRoot, 'public', 'posters', 'ig')
+  const igPublicBase = (process.env.IG_PUBLIC_BASE || env.IG_PUBLIC_BASE || 'https://yammit.app').replace(/\/+$/, '')
+  const instagram = createInstagramService({
+    token: process.env.IG_ACCESS_TOKEN || env.IG_ACCESS_TOKEN || '',
+    userId: process.env.IG_USER_ID || env.IG_USER_ID || '',
+    apiVersion: process.env.IG_API_VERSION || env.IG_API_VERSION || 'v27.0',
+    graphHost: process.env.IG_GRAPH_HOST || env.IG_GRAPH_HOST || 'graph.facebook.com',
+    async uploadImage(buffer: Buffer, { name }: { name: string }) {
+      const fileName = `${name}.jpg`
+      await mkdir(igOutDir, { recursive: true })
+      await writeFile(resolve(igOutDir, fileName), buffer)
+      return `${igPublicBase}/posters/ig/${fileName}`
+    },
+  })
+
   const handler = createAdminHandler({
     storage,
     mode: 'local',
     writable: true,
-    adminPassword: process.env.ADMIN_PASSWORD || 'admin',
-    totpSecret: process.env.ADMIN_TOTP_SECRET || '',
+    adminPassword: process.env.ADMIN_PASSWORD || env.ADMIN_PASSWORD || 'admin',
+    totpSecret: process.env.ADMIN_TOTP_SECRET || env.ADMIN_TOTP_SECRET || '',
     totpStore,
+    instagram,
   })
 
   return {
@@ -131,13 +161,16 @@ function localAdminApi(): Plugin {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
-  base,
-  plugins: [react(), tailwindcss(), localAdminApi()],
-  server: {
-    watch: {
-      // I CSV/fonti locali si modificano dall'ufficio senza ricaricare la pagina.
-      ignored: ['**/data/**'],
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  return {
+    base,
+    plugins: [react(), tailwindcss(), localAdminApi(env)],
+    server: {
+      watch: {
+        // I CSV/fonti locali si modificano dall'ufficio senza ricaricare la pagina.
+        ignored: ['**/data/**'],
+      },
     },
-  },
+  }
 })

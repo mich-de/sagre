@@ -1,0 +1,349 @@
+// Pubblicazione Instagram @yammit.app dall'ufficio: Graph API ufficiale,
+// token solo lato server (mai nel browser o nei log). La locandina diventa
+// un JPEG 1080x1350, viene caricata su un URL pubblico e il post parte solo
+// con conferma esplicita dell'ufficio.
+
+import sharp from 'sharp'
+import { AdminError } from './_adminCore.mjs'
+import { validatePosterBase64 } from './_poster.mjs'
+
+const ACCOUNT_USERNAME = 'yammit.app'
+const DEFAULT_VERSION = 'v27.0'
+const DEFAULT_GRAPH_HOST = 'graph.facebook.com'
+const POST_MAX = 2200
+const ALT_MAX = 1000
+const IMAGE_WIDTH = 1080
+const IMAGE_HEIGHT = 1350
+const MAX_REMOTE_BYTES = 15 * 1024 * 1024
+const POLL_ATTEMPTS = 20
+const POLL_MS = 1500
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+function slugify(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48)
+}
+
+function graphErrorText(json, text, res) {
+  const err = json && json.error
+  const message =
+    (err && err.message) ||
+    (json && json.error_message) ||
+    String(text || '').slice(0, 200) ||
+    res.statusText ||
+    'errore'
+  const details = [
+    String(res.status),
+    err && err.code != null ? `code ${err.code}` : null,
+    err && err.error_subcode != null ? `subcode ${err.error_subcode}` : null,
+  ]
+    .filter(Boolean)
+    .join(', ')
+  return `${message} (${details})`
+}
+
+async function graphCall(pathname, { token, method = 'GET', query = {}, form, base, fetchImpl = fetch } = {}) {
+  const url = new URL(`${base}${pathname}`)
+  for (const [k, v] of Object.entries(query)) {
+    if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v))
+  }
+  const init = { method }
+  if (method === 'POST') {
+    const body = new URLSearchParams()
+    for (const [k, v] of Object.entries(form || {})) {
+      if (v !== undefined && v !== null && v !== '') body.set(k, String(v))
+    }
+    if (token) body.set('access_token', token)
+    init.body = body
+  } else if (token) {
+    url.searchParams.set('access_token', token)
+  }
+  let res
+  try {
+    res = await fetchImpl(url, init)
+  } catch (err) {
+    throw new AdminError(
+      `Instagram API non raggiungibile: ${err instanceof Error ? err.message : 'errore di rete'}.`,
+      502,
+    )
+  }
+  const text = await res.text()
+  let json = {}
+  if (text) {
+    try {
+      json = JSON.parse(text)
+    } catch {
+      json = {}
+    }
+  }
+  if (!res.ok || (json && json.error)) {
+    throw new AdminError(`Instagram API: ${graphErrorText(json, text, res)}`, res.status === 429 ? 429 : 502)
+  }
+  return json
+}
+
+async function checkPublicJpeg(raw, fetchImpl) {
+  let url
+  try {
+    url = new URL(raw)
+  } catch {
+    throw new AdminError('URL pubblico dell\'immagine non valido.', 502)
+  }
+  if (url.protocol !== 'https:') {
+    throw new AdminError('L\'immagine per Instagram deve avere un URL HTTPS pubblico.', 502)
+  }
+  let res
+  try {
+    res = await fetchImpl(url, { method: 'HEAD' })
+    if (res.status === 405 || res.status === 403) {
+      res = await fetchImpl(url, { method: 'GET', headers: { Range: 'bytes=0-1023' } })
+    }
+  } catch (err) {
+    throw new AdminError(
+      `Immagine pubblica non raggiungibile per Instagram: ${err instanceof Error ? err.message : 'errore di rete'}.`,
+      502,
+    )
+  }
+  if (!res.ok) throw new AdminError(`Immagine pubblica non raggiungibile (${res.status}) per Instagram.`, 502)
+  const type = res.headers?.get?.('content-type') || ''
+  if (!/^image\/jpe?g/i.test(type)) {
+    throw new AdminError(
+      `Instagram accetta solo JPEG: l'URL pubblico risponde "${type || 'senza content-type'}".`,
+      502,
+    )
+  }
+  const length = Number(res.headers?.get?.('content-length') || 0)
+  if (length > 8 * 1024 * 1024) throw new AdminError('Immagine JPEG oltre 8 MB: Instagram non la accetta.', 502)
+}
+
+async function loadPosterBuffer(event, readTextFile, fetchImpl) {
+  const loc = String(event?.locandina || '').trim()
+  if (!loc) throw new AdminError('Evento senza locandina: caricane una prima di creare il post Instagram.', 400)
+  const local = loc.match(/(?:^|\/)posters\/([A-Za-z0-9][A-Za-z0-9._-]*)\.(?:webp|svg)(?:[?#].*)?$/i)
+  if (local && !local[1].includes('..')) {
+    const rel = `posters-src/${local[1]}.webp.b64`
+    const text = await readTextFile(rel)
+    if (!text) {
+      throw new AdminError('Sorgente della locandina non trovata nel repository: ricarica la locandina dall\'ufficio.', 404)
+    }
+    try {
+      const { base64 } = validatePosterBase64(text)
+      return Buffer.from(base64, 'base64')
+    } catch (err) {
+      throw new AdminError(`Locandina non valida: ${err instanceof Error ? err.message : 'file corrotto'}.`, 400)
+    }
+  }
+  if (/^https:\/\//i.test(loc)) {
+    let res
+    try {
+      res = await fetchImpl(loc, { signal: AbortSignal.timeout(15000) })
+    } catch (err) {
+      throw new AdminError(
+        `Locandina esterna non raggiungibile: ${err instanceof Error ? err.message : 'errore di rete'}.`,
+        502,
+      )
+    }
+    if (!res.ok) throw new AdminError(`Locandina esterna non raggiungibile (${res.status}).`, 502)
+    const type = res.headers?.get?.('content-type') || ''
+    if (!/^image\//i.test(type)) throw new AdminError('La locandina esterna non è un\'immagine.', 400)
+    const length = Number(res.headers?.get?.('content-length') || 0)
+    if (length > MAX_REMOTE_BYTES) throw new AdminError('Locandina esterna troppo pesante (massimo 15 MB).', 400)
+    const buf = Buffer.from(await res.arrayBuffer())
+    if (buf.length > MAX_REMOTE_BYTES) throw new AdminError('Locandina esterna troppo pesante (massimo 15 MB).', 400)
+    return buf
+  }
+  throw new AdminError(
+    'Locandina non supportata: usa una locandina WebP del repository o un URL HTTPS di immagine.',
+    400,
+  )
+}
+
+async function renderJpeg(buffer) {
+  try {
+    return await sharp(buffer)
+      .rotate()
+      .flatten({ background: '#ffffff' })
+      .resize(IMAGE_WIDTH, IMAGE_HEIGHT, {
+        fit: 'contain',
+        background: { r: 255, g: 255, b: 255, alpha: 1 },
+      })
+      .jpeg({ quality: 90, mozjpeg: true })
+      .toBuffer()
+  } catch (err) {
+    throw new AdminError(
+      `Impossibile preparare la locandina JPEG: ${err instanceof Error ? err.message : 'immagine non valida'}.`,
+      400,
+    )
+  }
+}
+
+export function createInstagramService({
+  token = '',
+  userId = '',
+  apiVersion = DEFAULT_VERSION,
+  graphHost = DEFAULT_GRAPH_HOST,
+  uploadImage,
+  fetchImpl = fetch,
+  wait = sleep,
+} = {}) {
+  const tokenClean = String(token || '').trim()
+  const userIdClean = String(userId || '').trim()
+  const version = String(apiVersion || DEFAULT_VERSION).trim().replace(/^\/+|\/+$/g, '') || DEFAULT_VERSION
+  const host =
+    String(graphHost || DEFAULT_GRAPH_HOST)
+      .trim()
+      .replace(/^https?:\/\//i, '')
+      .replace(/\/+$/, '') || DEFAULT_GRAPH_HOST
+  const base = `https://${host}`
+  const missing = []
+  if (!tokenClean) missing.push('IG_ACCESS_TOKEN')
+  if (!userIdClean) missing.push('IG_USER_ID')
+
+  function requireConfigured() {
+    if (missing.length) {
+      throw new AdminError(
+        `Instagram non configurato sul server: manca ${missing.join(', ')}. Aggiungila nelle Environment Variables di Vercel e riprova.`,
+        503,
+      )
+    }
+    if (typeof uploadImage !== 'function') {
+      throw new AdminError('Archivio pubblico per le immagini Instagram non configurato sul server.', 503)
+    }
+  }
+
+  const graph = (pathname, opts = {}) =>
+    graphCall(pathname, { token: tokenClean, base, fetchImpl, ...opts })
+
+  async function verifyAccount() {
+    const account = await graph(`/${version}/${encodeURIComponent(userIdClean)}`, {
+      query: { fields: 'id,username' },
+    })
+    const username = String(account?.username || '').trim()
+    if (username.toLowerCase() !== ACCOUNT_USERNAME) {
+      throw new AdminError(
+        `L'account Instagram configurato${username ? ` (@${username})` : ''} non è @${ACCOUNT_USERNAME}: pubblicazione bloccata.`,
+        403,
+      )
+    }
+    return { id: String(account.id || userIdClean), username }
+  }
+
+  async function checkQuota() {
+    try {
+      const res = await graph(`/${version}/${encodeURIComponent(userIdClean)}/content_publishing_limit`, {
+        query: { fields: 'quota_used,config' },
+      })
+      const data = (res.data && res.data[0]) || {}
+      const config = data.config || {}
+      const total = Number(config.quota_total ?? data.quota_total)
+      const used = Number(data.quota_used ?? config.quota_used ?? 0)
+      if (Number.isFinite(total) && Number.isFinite(used) && total > 0 && used >= total) {
+        throw new AdminError(
+          `Quota di pubblicazione Instagram esaurita (${used}/${total} nelle ultime 24 ore): riprova più tardi. Nessun post pubblicato.`,
+          429,
+        )
+      }
+      return { total: Number.isFinite(total) ? total : null, used: Number.isFinite(used) ? used : null }
+    } catch (err) {
+      if (err instanceof AdminError && err.status === 429) throw err
+      // La quota è un controllo in più: se l'API non la espone, il post si prova comunque.
+      return null
+    }
+  }
+
+  async function waitFinished(containerId) {
+    for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt += 1) {
+      const state = await graph(`/${version}/${encodeURIComponent(containerId)}`, {
+        query: { fields: 'status_code,status' },
+      })
+      if (state.status_code === 'FINISHED' || state.status_code === 'PUBLISHED') return
+      if (state.status_code === 'ERROR' || state.status_code === 'EXPIRED') {
+        throw new AdminError(
+          `Contenitore Instagram non pronto: ${state.status || state.status_code}. Nessun post pubblicato.`,
+          502,
+        )
+      }
+      await wait(POLL_MS)
+    }
+    throw new AdminError('Tempo scaduto in attesa del contenitore Instagram. Nessun post pubblicato.', 504)
+  }
+
+  return {
+    status() {
+      return { configured: missing.length === 0, missing: [...missing], account: `@${ACCOUNT_USERNAME}` }
+    },
+
+    async publishEvent({ event, caption, readTextFile }) {
+      requireConfigured()
+      const eventId = String(event?.id || '').trim()
+      if (!eventId) throw new AdminError('Evento mancante per il post Instagram.', 400)
+      const cleanCaption = String(caption ?? '').replace(/\r\n/g, '\n').trim()
+      if (!cleanCaption) throw new AdminError('Didascalia mancante.', 400)
+      if (cleanCaption.length > POST_MAX) {
+        throw new AdminError(`Didascalia troppo lunga: ${cleanCaption.length} caratteri (massimo ${POST_MAX}).`, 400)
+      }
+      if (typeof readTextFile !== 'function') throw new AdminError('Archivio eventi non disponibile.', 503)
+
+      const posterBuffer = await loadPosterBuffer(event, readTextFile, fetchImpl)
+      const jpeg = await renderJpeg(posterBuffer)
+      await verifyAccount()
+      await checkQuota()
+
+      const name = `${slugify(event.titolo || event.id) || 'evento'}-${slugify(eventId).slice(-12) || 'post'}-${Date.now()}`
+      let imageUrl
+      try {
+        imageUrl = await uploadImage(jpeg, { name, eventId })
+      } catch (err) {
+        throw new AdminError(
+          `Caricamento dell'immagine pubblica non riuscito: ${err instanceof Error ? err.message : 'errore archivio'}.`,
+          502,
+        )
+      }
+      if (!imageUrl || typeof imageUrl !== 'string') {
+        throw new AdminError('Archivio pubblico non ha restituito l\'URL dell\'immagine.', 502)
+      }
+      await checkPublicJpeg(imageUrl, fetchImpl)
+
+      const altText = String(event.titolo || '').trim().slice(0, ALT_MAX)
+      const form = { image_url: imageUrl, caption: cleanCaption }
+      if (altText) form.alt_text = altText
+      const created = await graph(`/${version}/${encodeURIComponent(userIdClean)}/media`, {
+        method: 'POST',
+        form,
+      })
+      if (!created?.id) throw new AdminError('Instagram non ha creato il contenitore del post.', 502)
+      await waitFinished(created.id)
+
+      const published = await graph(`/${version}/${encodeURIComponent(userIdClean)}/media_publish`, {
+        method: 'POST',
+        form: { creation_id: created.id },
+      })
+      if (!published?.id) throw new AdminError('Instagram non ha restituito l\'ID del post pubblicato.', 502)
+
+      let permalink = ''
+      try {
+        const info = await graph(`/${version}/${encodeURIComponent(published.id)}`, {
+          query: { fields: 'permalink' },
+        })
+        permalink = String(info?.permalink || '')
+      } catch {
+        // Il permalink è un extra: il post è già pubblicato.
+      }
+
+      return {
+        ok: true,
+        account: `@${ACCOUNT_USERNAME}`,
+        mediaId: String(published.id),
+        ...(permalink ? { permalink } : {}),
+        imageUrl,
+        publishedAt: new Date().toISOString(),
+      }
+    },
+  }
+}

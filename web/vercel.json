@@ -1,4 +1,9 @@
 {
+  "functions": {
+    "api/admin-events.js": {
+      "maxDuration": 60
+    }
+  },
   "redirects": [
     {
       "source": "/sagre",
