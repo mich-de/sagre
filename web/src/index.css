@@ -254,6 +254,24 @@ button:not(:disabled) {
   }
 }
 
+
+/* Pannello filtri: manifesto che sale dal basso (mobile) o scorre da
+   destra (desktop), come la scheda evento. Solo transform/opacity. */
+@keyframes filter-sheet-in {
+  from { transform: translateY(104%); }
+  70% { transform: translateY(-1.2%); }
+  to { transform: translateY(0); }
+}
+.filter-panel {
+  animation: filter-sheet-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (min-width: 768px) {
+  .filter-panel { animation: drawer-slide-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .filter-panel { animation: none; }
+}
+
 /* Nastro rosso cucito della locandina promo: occhiello/categorie. */
 .ribbon {
   display: inline-block;

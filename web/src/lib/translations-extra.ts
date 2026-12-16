@@ -128,5 +128,8 @@ export const TRANSLATIONS_EXTRA: Record<string, TranslationEntry> = {
   "Questa pagina non è nel cartellone": { en: "This page is not on the board", es: "Esta página no está en el cartel", pt: "Esta página não está no cartaz" },
   "Questo evento non è nel cartellone oppure il link non è corretto.": { en: "This event is not on the board, or the link is not correct.", es: "Este evento no está en el cartel o el enlace no es correcto.", pt: "Este evento não está no cartaz ou a ligação não está correta." },
   "Il link può essere vecchio o l’indirizzo sbagliato. Torna al cartellone: gli eventi di oggi e del weekend sono lì.": { en: "The link may be old or the address wrong. Head back to the board: today’s and this weekend’s events are there.", es: "El enlace puede ser antiguo o la dirección incorrecta. Vuelve al cartel: los eventos de hoy y del fin de semana están allí.", pt: "A ligação pode ser antiga ou o endereço estar errado. Volta ao cartaz: os eventos de hoje e do fim de semana estão lá." },
+  "Periodo": { en: "When", es: "Cuándo", pt: "Quando" },
+  "Categorie": { en: "Categories", es: "Categorías", pt: "Categorias" },
+  "Chiudi i filtri": { en: "Close filters", es: "Cerrar los filtros", pt: "Fechar os filtros" },
   "Cerca per paese": { en: "Search by town", es: "Buscar por pueblo", pt: "Procurar por localidade" },
 }

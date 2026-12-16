@@ -196,6 +196,8 @@ const PATTERNS: Pattern[] = [
   P(/^· storico$/, '· archive', '· histórico', '· histórico'),
   P(/^Mostra meno$/, 'Show less', 'Mostrar menos', 'Mostrar menos'),
   P(/^Mostra tutti$/, 'Show all', 'Mostrar todos', 'Mostrar todos'),
+  P(/^Mostra (\d+) eventi$/, 'Show $1 events', 'Mostrar $1 eventos', 'Mostrar $1 eventos'),
+  P(/^(\d+) attivi$/, '$1 active', '$1 activos', '$1 ativos'),
 ]
 
 export function translatePhrase(value: string, lang: Lang = activeLang): string {
