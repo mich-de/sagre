@@ -29,15 +29,16 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat }:
     const tomorrow = addDays(today, 1)
     const groups: Array<{ key: string; label: string; date: Date; events: CalendarEvent[] }> = []
     for (const event of events) {
-      const d = startOfDay(eventStart(event))
+      const start = startOfDay(eventStart(event))
+      const d = start < today ? today : start
       const key = isoDay(d)
       const rel = d.getTime() === today.getTime() ? 'Oggi · ' : d.getTime() === tomorrow.getTime() ? 'Domani · ' : ''
       const label = rel + d.toLocaleDateString(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
-      const last = groups[groups.length - 1]
-      if (last?.key === key) last.events.push(event)
+      const group = groups.find((g) => g.key === key)
+      if (group) group.events.push(event)
       else groups.push({ key, label, date: d, events: [event] })
     }
-    return groups
+    return groups.sort((a, b) => a.date.getTime() - b.date.getTime())
   }, [events, flat])
 
   if (events.length === 0) {

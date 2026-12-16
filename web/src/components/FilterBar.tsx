@@ -103,7 +103,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
   )
 
   return (
-    <div className="border-y-2 border-ink bg-paper-hi/70 px-3 py-3.5 sm:px-4">
+    <div className="border-2 border-ink bg-paper-hi/80 px-3 py-3 shadow-[4px_4px_0_rgba(27,35,64,0.14)] sm:px-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 basis-full sm:basis-56">
           <Search size={16} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" />
@@ -137,8 +137,8 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
 
       {/* Riga sempre raggiungibile: su desktop resta attaccata sotto la
           barra di navigazione mentre si scorre il cartellone. */}
-      <div className="sticky-row -mx-3 mt-3 flex items-center gap-2 border-t-2 border-ink/15 bg-paper px-3 py-2 sm:-mx-4 sm:px-4 md:sticky md:top-12 md:z-30 md:shadow-[0_10px_18px_-14px_rgba(27,35,64,0.55)]">
-        {filterButton('')}
+      <div className="mt-3 flex items-center gap-2 border-t-2 border-dashed border-ink/20 bg-paper-hi pt-3 md:sticky md:top-[3.25rem] md:z-30 md:-mx-4 md:border-y-2 md:border-ink md:bg-paper md:px-4 md:py-2.5 md:shadow-[0_12px_20px_-16px_rgba(27,35,64,0.65)]">
+        <span className="hidden md:block">{filterButton('')}</span>
         <nav aria-label="Scelte rapide" className="no-scrollbar -my-1 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1">
           <QuickChip active={isToday} onClick={() => quickDay(todayIso, isToday)}>Oggi</QuickChip>
           <QuickChip active={isTomorrow} onClick={() => quickDay(tomorrowIso, isTomorrow)}>Domani</QuickChip>
@@ -163,9 +163,8 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
             )
           })}
         </nav>
-        <span className="hidden shrink-0 text-[0.85rem] font-bold whitespace-nowrap text-ink-soft lg:block" aria-live="polite">
-          {shown === total ? `${total} appuntamenti` : `${shown} di ${total} appuntamenti`}
-          {place && ` · ${place}`}
+        <span className="shrink-0 border-2 border-ink/20 bg-limone/35 px-2.5 py-2 text-[0.8rem] font-black whitespace-nowrap text-ink" aria-live="polite">
+          {shown === total ? `${total}` : `${shown}/${total}`}<span className="hidden sm:inline"> appuntamenti</span>{place && <span className="hidden xl:inline"> · {place}</span>}
         </span>
       </div>
 

@@ -112,7 +112,7 @@ export function About() {
         <p>
           La domanda vera è quasi sempre una sola: <em>questo fine settimana dove si mangia?</em> Il
           cartellone risponde a quella. In cima trovi cosa c’è oggi, cosa c’è domani e cosa c’è da
-          venerdì a domenica, senza toccare un filtro. Sotto c’è tutto il resto.
+          sabato e domenica, senza toccare un filtro. Sotto c’è tutto il resto.
         </p>
         <p>
           Ogni appuntamento ha un colore, e il colore dice che tipo di festa è. Toccalo e vedi solo

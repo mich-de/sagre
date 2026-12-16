@@ -55,8 +55,8 @@ export function inTimeRange(
   if (range === 'weekend') {
     /* Come l'intervallo su misura, per sovrapposizione: una sagra che comincia
        il giovedì e finisce la domenica è una sagra del fine settimana. */
-    const { from: friday, to: sunday } = weekendWindow(now)
-    if (startOfDay(eventEndInclusive(event)) < friday) return false
+    const { from: saturday, to: sunday } = weekendWindow(now)
+    if (startOfDay(eventEndInclusive(event)) < saturday) return false
     if (startOfDay(eventStart(event)) > sunday) return false
   }
   return true

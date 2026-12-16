@@ -17,7 +17,6 @@ import { useEventExtras } from '../hooks/useEventExtras'
 import { useHomeFilters } from '../hooks/useHomeFilters'
 import { AgendaList } from '../components/AgendaList'
 import { ChronoSections } from '../components/ChronoSections'
-import { chronoCounts } from '../lib/chrono'
 import { SegnalaFesta } from '../components/SegnalaFesta'
 import { CreatorCredit } from '../components/CreatorCredit'
 import { SocialLinks } from '../components/SocialLinks'
@@ -111,13 +110,6 @@ export function Home() {
      raggruppato per giorno. */
   const isDefaultList =
     view === 'list' && range === 'futuri' && sort === 'prossimi' && !query && categories.length === 0 && !place && !ai
-  const counts = useMemo(() => chronoCounts(filtered), [filtered])
-  const goSection = useCallback((id: string) => {
-    set({ view: 'list', range: 'futuri', sort: 'prossimi', query: '', categories: [], place: '', ai: false })
-    window.setTimeout(() => {
-      ;(document.getElementById(id) ?? document.getElementById('oggi'))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 80)
-  }, [set])
 
 
   /* Abbonamento al calendario condiviso: `null` se il calendario non è
@@ -205,44 +197,6 @@ export function Home() {
               </>
             )}
           </span>
-          {/* Sezioni chieste da Michele: tombolate scostumate e presepi
-              viventi hanno una categoria loro; questi sono solo gli accessi
-              rapidi, il filtro vero sta nel cassetto Filtri. Solo in corso
-              e futuri, come tutto il cartellone. */}
-          {!loading &&
-            (
-              [
-                ['tombolata', 'Tombolate scostumate', '#7A1F5C'],
-                ['presepe-vivente', 'Presepi viventi', '#6B4423'],
-                ['concerti', 'Concerti', '#3E3A8C'],
-                ['brunch-natalizi', 'Brunch natalizi', '#8A5A12'],
-                ['cenoni-capodanno', 'Cenoni di Capodanno', '#7A4A12'],
-                ['sagra', 'Sagre ed eventi culinari', '#B83A1E'],
-              ] as const
-            ).map(([key, label, color]) => {
-              const n = currentEvents.filter(
-                (e) => categorize(e.title, e.description, extrasOf(e.id).category).key === key
-              ).length
-              if (n === 0) return null
-              const on = categories.includes(key)
-              return (
-                <button
-                  key={key}
-                  onClick={() =>
-                    on
-                      ? set({ categories: categories.filter((c) => c !== key) })
-                      : set({ categories: [key], range: 'futuri', view: 'list' })
-                  }
-                  aria-pressed={on}
-                  className={`tap tile-chip inline-flex items-center gap-1.5 border-2 px-3 py-1 font-bold ${
-                    on ? 'border-transparent text-white' : 'border-ink/60 text-ink hover:text-vermiglio'
-                  }`}
-                  style={on ? { backgroundColor: color } : undefined}
-                >
-                  {label} · {n}
-                </button>
-              )
-            })}
           <Link
             to="/meteo"
             className="group inline-flex items-center gap-1.5 font-bold text-ink underline decoration-limone decoration-[3px] underline-offset-4 hover:text-vermiglio"
@@ -270,24 +224,6 @@ export function Home() {
           <AlertTriangle size={18} className="mt-0.5 shrink-0 text-vermiglio" />
           <span>{error}</span>
         </div>
-      )}
-
-      {/* Navigazione rapida per giorno: la prima cosa che chi arriva vuole
-          sapere è cosa c'è oggi, domani e nel weekend. */}
-      {!loading && (
-        <nav aria-label="Vai a" className="no-print -mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1">
-          {([
-            ['oggi', 'Oggi', counts.oggi],
-            ['domani', 'Domani', counts.domani],
-            ['weekend', 'Weekend', counts.weekend],
-            ['prossimi', 'Settimana', counts.settimana],
-          ] as const).map(([id, label, n]) => (
-            <button key={id} onClick={() => goSection(id)}
-              className="tap tile-chip shrink-0 border-2 border-ink/60 bg-paper-hi px-4 py-2 text-[0.95rem] font-extrabold text-ink hover:border-vermiglio hover:text-vermiglio">
-              {label} <span className="text-vermiglio">· {n}</span>
-            </button>
-          ))}
-        </nav>
       )}
 
       {/* ------------------------------------------------------ cartellone -- */}
