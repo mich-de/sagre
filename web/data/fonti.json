@@ -1420,6 +1420,28 @@
       "keywords": "",
       "label": "ristorante",
       "linkByName": true
+    },
+    {
+      "id": "cinema-teatro-delle-rose-web",
+      "name": "Cinema Teatro delle Rose",
+      "detail": "teatrodellerose.com/teatro",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "https://www.teatrodellerose.com/teatro/",
+      "town": "Piano di Sorrento",
+      "keywords": "teatro cinema delle rose piano sorrento teatrinvito spettacoli concerti musical",
+      "label": "Sito web"
+    },
+    {
+      "id": "cinema-teatro-delle-rose-dellerose-cinemateatro",
+      "name": "Cinema Teatro delle Rose",
+      "detail": "Cinema Teatro delle Rose",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "dellerose_cinemateatro",
+      "town": "Piano di Sorrento",
+      "keywords": "teatro cinema delle rose piano sorrento teatrinvito spettacoli concerti musical",
+      "label": "Instagram"
     }
   ],
   "aliases": [
@@ -1560,6 +1582,16 @@
       "category": "comuni",
       "town": "Salerno",
       "query": "salernocultura_comunesalerno"
+    },
+    {
+      "tokens": [
+        "teatrodellerose",
+        "dellerosecinemateatro"
+      ],
+      "name": "Cinema Teatro delle Rose",
+      "category": "hotel-locali",
+      "town": "Piano di Sorrento",
+      "query": "dellerose_cinemateatro"
     }
   ]
 }
