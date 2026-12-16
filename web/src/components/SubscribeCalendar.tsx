@@ -57,6 +57,17 @@ export function SubscribeCalendar() {
         «Aggiungi calendario da URL»:
         <span className="mt-1 block font-mono text-[0.72rem] break-all text-ink-soft">{feed}</span>
       </p>
+      <details className="mt-2.5 rounded-xl border border-ink/10 bg-paper-hi px-3 py-2">
+        <summary className="flex min-h-11 cursor-pointer items-center text-[0.85rem] font-extrabold text-ink">
+          Non lo vedi nell’app?
+        </summary>
+        <ol className="list-decimal space-y-1.5 pb-1.5 pl-5 text-[0.82rem] leading-snug text-ink-soft">
+          <li>Apri l’app Google Calendar, tocca ☰ poi Impostazioni.</li>
+          <li>Sotto il tuo account tocca YammIT! e attiva Sincronizza e Mostra.</li>
+          <li>Controlla che nell’app ci sia lo stesso account Google del browser.</li>
+          <li>L’app Calendario Samsung può non mostrare i calendari Google in abbonamento: usa Google Calendar.</li>
+        </ol>
+      </details>
       {copied === 'fail' && (
         <input
           readOnly
