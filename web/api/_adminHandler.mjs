@@ -8,6 +8,83 @@ import { createAdminActions, AdminError } from './_adminCore.mjs'
 
 const COOKIE = 'yammit_admin'
 const SESSION_DAYS = 7
+const TOTP_STEP = 30
+const TOTP_ISSUER = 'YammIT'
+const TOTP_LABEL = 'YammIT! Ufficio CSV'
+
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+
+function normalizeBase32(value) {
+  return String(value || '').toUpperCase().replace(/[\s-]/g, '').replace(/=+$/, '')
+}
+
+function base32Decode(value) {
+  const clean = normalizeBase32(value)
+  if (!clean || /[^A-Z2-7]/.test(clean)) return Buffer.alloc(0)
+  let bits = 0
+  let acc = 0
+  const out = []
+  for (const ch of clean) {
+    acc = (acc << 5) | B32.indexOf(ch)
+    bits += 5
+    if (bits >= 8) {
+      bits -= 8
+      out.push((acc >>> bits) & 0xff)
+    }
+  }
+  return Buffer.from(out)
+}
+
+function base32Encode(buf) {
+  let bits = 0
+  let acc = 0
+  let out = ''
+  for (const byte of buf) {
+    acc = (acc << 8) | byte
+    bits += 8
+    while (bits >= 5) {
+      bits -= 5
+      out += B32[(acc >>> bits) & 31]
+    }
+  }
+  if (bits > 0) out += B32[(acc << (5 - bits)) & 31]
+  return out
+}
+
+function hotp(key, counter) {
+  const msg = Buffer.alloc(8)
+  msg.writeBigUInt64BE(BigInt(counter))
+  const h = createHmac('sha1', key).update(msg).digest()
+  const offset = h[h.length - 1] & 0x0f
+  const bin = ((h[offset] & 0x7f) << 24) | (h[offset + 1] << 16) | (h[offset + 2] << 8) | h[offset + 3]
+  return String(bin % 1_000_000).padStart(6, '0')
+}
+
+/** Verifica un codice TOTP a 6 cifre, tollerando ±1 finestra da 30 secondi. */
+function verifyTotp(key, code, now = Date.now()) {
+  if (!key || key.length < 10) return false
+  const clean = String(code || '').replace(/\D/g, '')
+  if (clean.length !== 6) return false
+  const step = Math.floor(now / 1000 / TOTP_STEP)
+  for (let delta = -1; delta <= 1; delta++) {
+    const candidate = hotp(key, step + delta)
+    const a = Buffer.from(candidate)
+    const b = Buffer.from(clean)
+    if (a.length === b.length && timingSafeEqual(a, b)) return step + delta
+  }
+  return false
+}
+
+function totpUri(secret) {
+  const params = new URLSearchParams({
+    secret,
+    issuer: TOTP_ISSUER,
+    algorithm: 'SHA1',
+    digits: '6',
+    period: String(TOTP_STEP),
+  })
+  return `otpauth://totp/${encodeURIComponent(TOTP_LABEL)}?${params.toString()}`
+}
 
 function send(res, status, body) {
   res.statusCode = status
@@ -52,7 +129,7 @@ async function readBody(req) {
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    if (size > 2_500_000) throw new AdminError('Richiesta troppo grande.', 413)
+    if (size > 6_000_000) throw new AdminError('Richiesta troppo grande (locandine: massimo 3 MB).', 413)
     chunks.push(chunk)
   }
   if (chunks.length === 0) return {}
@@ -70,6 +147,7 @@ async function readBody(req) {
  * @param {boolean} [options.writable]
  * @param {string} [options.adminPassword]
  * @param {string} [options.sessionSecret]
+ * @param {string} [options.totpSecret] segreto base32 per 2FA TOTP (ADMIN_TOTP_SECRET)
  * @param {string} [options.repo]
  * @param {string} [options.branch]
  * @param {string} [options.readOnlyReason]
@@ -80,12 +158,18 @@ export function createAdminHandler({
   writable = true,
   adminPassword = '',
   sessionSecret = '',
+  totpSecret = '',
   repo = '',
   branch = '',
   readOnlyReason = '',
 }) {
   const secret = sessionSecret || (adminPassword ? `yammit-session:${adminPassword}` : randomBytes(32).toString('hex'))
   const logins = new Map()
+  const totpRaw = String(totpSecret || '').trim()
+  const totpKey = normalizeBase32(totpRaw) ? base32Decode(totpRaw) : Buffer.alloc(0)
+  const totpInvalid = Boolean(totpRaw) && totpKey.length < 10
+  const totpActive = totpKey.length >= 10
+  const usedTotpSteps = new Map()
 
   function sign(exp) {
     return createHmac('sha256', secret).update(String(exp)).digest('base64url')
@@ -148,6 +232,9 @@ export function createAdminHandler({
           configured: Boolean(adminPassword),
           writable,
           mode,
+          totpRequired: totpActive,
+          totpConfigured: totpActive,
+          ...(totpInvalid ? { totpError: 'ADMIN_TOTP_SECRET non valida: usa il segreto base32 generato dall\'ufficio.' } : {}),
           ...(repo ? { repo } : {}),
           ...(branch ? { branch } : {}),
           ...(readOnlyReason ? { readOnlyReason } : {}),
@@ -159,20 +246,56 @@ export function createAdminHandler({
         if (!adminPassword) {
           return send(res, 503, { error: 'ADMIN_PASSWORD non configurato sul server. Aggiungila e riprova.' })
         }
+        if (totpInvalid) {
+          return send(res, 503, { error: 'ADMIN_TOTP_SECRET non valida: correggi il segreto base32 su Vercel e riprova.' })
+        }
         const ip = clientIp(req)
         const now = Date.now()
         const entry = logins.get(ip)
         if (entry && entry.lockedUntil > now) {
           return send(res, 429, { error: 'Troppi tentativi. Aspetta qualche minuto e riprova.' })
         }
-        if (!safeEqual(body.password || '', adminPassword)) {
+        const fail = () => {
           const fails = (entry && entry.resetAt > now ? entry.fails : 0) + 1
           logins.set(ip, {
             fails,
             resetAt: now + 10 * 60 * 1000,
             lockedUntil: fails >= 8 ? now + 5 * 60 * 1000 : 0,
           })
-          return send(res, 401, { error: 'Password non corretta.' })
+        }
+        if (!safeEqual(body.password || '', adminPassword)) {
+          fail()
+          return send(res, 401, { error: 'Password non corretta.', ...(totpActive ? { totpRequired: true } : {}) })
+        }
+        if (totpActive) {
+          const code = String(body.code || body.totp || '').trim()
+          if (!code) {
+            fail()
+            return send(res, 401, {
+              error: 'Inserisci il codice a 6 cifre dell\'app authenticator.',
+              totpRequired: true,
+            })
+          }
+          if (verifyTotp(totpKey, code, now) === false) {
+            fail()
+            return send(res, 401, {
+              error: 'Codice 2FA non valido o scaduto: usa il codice attuale dell\'app.',
+              totpRequired: true,
+            })
+          }
+          // Lo stesso codice non si può riusare nella stessa finestra.
+          for (const [usedCode, usedAt] of usedTotpSteps) {
+            if (now - usedAt > 2 * TOTP_STEP * 1000) usedTotpSteps.delete(usedCode)
+          }
+          const cleanCode = code.replace(/\D/g, '')
+          if (usedTotpSteps.has(cleanCode)) {
+            fail()
+            return send(res, 401, {
+              error: 'Codice 2FA già usato: aspetta il codice successivo.',
+              totpRequired: true,
+            })
+          }
+          usedTotpSteps.set(cleanCode, now)
         }
         logins.delete(ip)
         res.setHeader('Set-Cookie', makeCookie(req))
@@ -203,6 +326,25 @@ export function createAdminHandler({
         case 'save-fonti':
           result = await actions.saveFonti(body)
           break
+        case 'security':
+          return send(res, 200, {
+            passwordConfigured: Boolean(adminPassword),
+            totpConfigured: totpActive,
+            totpRequired: totpActive,
+            totpInvalid,
+            sessionDays: SESSION_DAYS,
+          })
+        case 'totp-generate': {
+          const nextSecret = base32Encode(randomBytes(20))
+          return send(res, 200, {
+            ok: true,
+            secret: nextSecret,
+            otpauthUrl: totpUri(nextSecret),
+            stepSeconds: TOTP_STEP,
+            digits: 6,
+            algorithm: 'SHA1',
+          })
+        }
         default:
           return send(res, 400, { error: `Azione sconosciuta: ${action}` })
       }

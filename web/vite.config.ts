@@ -45,9 +45,16 @@ function localAdminApi(): Plugin {
       }
     },
     async commitFiles(message: string, changes: Record<string, string>) {
+      const rootDir = resolve(dataDir, '..')
       for (const [rel, content] of Object.entries(changes)) {
-        if (!/^data\/[A-Za-z0-9._-]+$/.test(rel)) throw new AdminError(`File non consentito: ${rel}`, 400)
-        const target = targetOf(rel)
+        let target: string
+        if (/^data\/[A-Za-z0-9._-]+$/.test(rel)) {
+          target = targetOf(rel)
+        } else if (/^posters-src\/[a-z0-9-]+\.webp\.b64$/.test(rel)) {
+          target = resolve(rootDir, rel)
+        } else {
+          throw new AdminError(`File non consentito: ${rel}`, 400)
+        }
         await mkdir(dirname(target), { recursive: true })
         await writeFile(target, content, 'utf8')
         // In sviluppo la pagina Fonti legge la copia in public/data: tienila allineata.
@@ -55,6 +62,12 @@ function localAdminApi(): Plugin {
           const publicCopy = resolve(dataDir, '..', 'public', 'data', 'fonti.json')
           await mkdir(dirname(publicCopy), { recursive: true })
           await writeFile(publicCopy, content, 'utf8')
+        }
+        // In sviluppo la locandina caricata è subito visibile dal sito locale.
+        if (rel.startsWith('posters-src/')) {
+          const webp = resolve(rootDir, 'public', 'posters', rel.slice('posters-src/'.length, -4))
+          await mkdir(dirname(webp), { recursive: true })
+          await writeFile(webp, Buffer.from(content, 'base64'))
         }
       }
       return {
@@ -71,6 +84,7 @@ function localAdminApi(): Plugin {
     mode: 'local',
     writable: true,
     adminPassword: process.env.ADMIN_PASSWORD || 'admin',
+    totpSecret: process.env.ADMIN_TOTP_SECRET || '',
   })
 
   return {

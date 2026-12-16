@@ -1,7 +1,7 @@
 // Ufficio CSV e fonti: modifica gli eventi nei CSV mensili, i file grezzi e
 // l'elenco fonti della pagina Fonti. In sviluppo parla col middleware Vite,
 // in produzione con la funzione Vercel (commit su GitHub).
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import {
@@ -12,28 +12,36 @@ import {
   ChevronRight,
   Copy,
   ExternalLink,
+  FileImage,
   FileSpreadsheet,
   Filter,
+  ImagePlus,
+  KeyRound,
   LogIn,
   LogOut,
   Pencil,
   Plus,
+  QrCode,
   RefreshCw,
   Save,
   Search,
+  ShieldCheck,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react'
 import {
   adminApi,
   type AdminData,
   type AdminFile,
+  type AdminSecurityInfo,
   type AdminSession,
   type CommitInfo,
   type DeleteEventResponse,
   type SaveCsvResponse,
   type SaveEventResponse,
   type SaveFontiResponse,
+  type TotpGenerated,
 } from '../lib/adminApi'
 import {
   displayWhen,
@@ -46,6 +54,9 @@ import {
   validateEvent,
   type CsvEvent,
 } from '../lib/eventsCsv'
+import { addDaysIso, formatEventWhenIt, isoToRomeInput, romeInputToIso } from '../lib/romeTime'
+import { formatBytes, preparePoster, type PreparedPoster } from '../lib/posterPrep'
+import { posterUrl } from '../lib/dataSource'
 import {
   EMPTY_FONTI_CONFIG,
   FONTI_CATEGORIES,
@@ -180,6 +191,7 @@ export function AdminCsv() {
   const [session, setSession] = useState<AdminSession | null>(null)
   const [checking, setChecking] = useState(true)
   const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
   const [loginError, setLoginError] = useState<string | null>(null)
   const [loggingIn, setLoggingIn] = useState(false)
 
@@ -188,7 +200,7 @@ export function AdminCsv() {
   const [data, setData] = useState<AdminData | null>(null)
   const [loadingData, setLoadingData] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [tab, setTab] = useState<'eventi' | 'fonti' | 'csv'>('eventi')
+  const [tab, setTab] = useState<'eventi' | 'fonti' | 'csv' | 'sicurezza'>('eventi')
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string; commit?: CommitInfo | null } | null>(
     null,
   )
@@ -231,8 +243,9 @@ export function AdminCsv() {
     setLoginError(null)
     setLoggingIn(true)
     try {
-      await adminApi<{ ok: true }>('login', { password })
+      await adminApi<{ ok: true }>('login', { password, code })
       setPassword('')
+      setCode('')
       await refreshSession()
     } catch (err) {
       setLoginError(err instanceof Error ? err.message : 'Accesso non riuscito.')
@@ -316,8 +329,20 @@ export function AdminCsv() {
           <p className="eyebrow">Accesso</p>
           <h2 className="mt-2 font-display text-2xl font-black text-ink">Ufficio CSV</h2>
           <p className="mt-2 mb-4 text-sm leading-relaxed text-ink-soft">
-            Inserisci la password dell'ufficio. In sviluppo locale la password predefinita è <code>admin</code>.
+            {session?.totpRequired ? (
+              <>Inserisci la password dell&apos;ufficio e il codice a 6 cifre dell&apos;app authenticator.</>
+            ) : (
+              <>
+                Inserisci la password dell&apos;ufficio. In sviluppo locale la password predefinita è{' '}
+                <code>admin</code>.
+              </>
+            )}
           </p>
+          {session?.totpError && (
+            <div className="mb-4">
+              <Notice kind="warn">{session.totpError}</Notice>
+            </div>
+          )}
           {session && !session.configured && (
             <div className="mb-4">
               <Notice kind="warn">
@@ -337,6 +362,25 @@ export function AdminCsv() {
                 className={inputCls}
               />
             </Field>
+            {session?.totpRequired && (
+              <Field
+                label="Codice 2FA"
+                hint="Sei cifre dall'app authenticator (Google Authenticator, Aegis, 1Password…)."
+              >
+                <input
+                  type="text"
+                  required
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  placeholder="123456"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className={`${inputCls} font-mono text-lg tracking-[0.3em]`}
+                />
+              </Field>
+            )}
             {loginError && <Notice kind="error">{loginError}</Notice>}
             <button type="submit" disabled={loggingIn} className={`${btnPrimary} w-full`}>
               <LogIn size={15} aria-hidden />
@@ -357,12 +401,13 @@ export function AdminCsv() {
             </div>
           )}
 
-          <div className="mt-6 flex items-center gap-1 border-b-2 border-ink">
+          <div className="mt-6 flex items-center gap-1 overflow-x-auto border-b-2 border-ink">
             {(
               [
                 ['eventi', 'Eventi', FileSpreadsheet],
                 ['fonti', 'Fonti', Pencil],
                 ['csv', 'CSV grezzo', Copy],
+                ['sicurezza', 'Sicurezza', ShieldCheck],
               ] as const
             ).map(([key, label, Icon]) => (
               <button
@@ -373,7 +418,7 @@ export function AdminCsv() {
                   setNotice(null)
                 }}
                 aria-current={tab === key ? 'page' : undefined}
-                className={`-mb-[2px] inline-flex min-h-11 items-center gap-1.5 border-2 px-3 py-2 text-[0.78rem] font-extrabold tracking-[0.02em] transition sm:px-4 sm:text-[0.85rem] ${
+                className={`-mb-[2px] inline-flex min-h-11 shrink-0 items-center gap-1.5 border-2 px-3 py-2 text-[0.78rem] font-extrabold tracking-[0.02em] transition sm:px-4 sm:text-[0.85rem] ${
                   tab === key
                     ? 'border-ink border-b-paper bg-paper text-vermiglio'
                     : 'border-transparent text-ink-soft hover:text-ink'
@@ -429,6 +474,7 @@ export function AdminCsv() {
               onNotice={showNotice}
             />
           )}
+          {tab === 'sicurezza' && <SecurityTab session={session} />}
         </>
       )}
     </main>
@@ -719,7 +765,7 @@ function EventsTab({
             setEditing(null)
             onNotice(
               'ok',
-              `${wasEdit ? 'Evento aggiornato' : 'Evento creato'}: ${res.event.titolo} (${monthFileOf(res.event.inizio) || 'file mensile'}).`,
+              `${wasEdit ? 'Evento aggiornato' : 'Evento creato'}: ${res.event.titolo} (${monthFileOf(res.event.inizio) || 'file mensile'})${res.poster ? ' · locandina caricata' : ''}.`,
               res.commit,
             )
           }}
@@ -770,17 +816,85 @@ function EventEditorModal({
   const [saving, setSaving] = useState(false)
   const isEdit = Boolean(original)
 
+  const initialStart = isoToRomeInput(initial.inizio)
+  const initialAllDay = initial.tutto_giorno === 'si' || (Boolean(initial.inizio) && !initial.inizio.includes('T'))
+  const initialEnd = (() => {
+    if (!initial.fine) return { date: '', time: '' }
+    if (initialAllDay) {
+      const last = addDaysIso(initial.fine.slice(0, 10), -1)
+      return { date: last > initial.inizio.slice(0, 10) ? last : '', time: '' }
+    }
+    return isoToRomeInput(initial.fine)
+  })()
+
+  const [startDate, setStartDate] = useState(initialStart.date)
+  const [startTime, setStartTime] = useState(initialStart.time)
+  const [endDate, setEndDate] = useState(initialEnd.date)
+  const [endTime, setEndTime] = useState(initialEnd.time)
+  const [allDay, setAllDay] = useState(initialAllDay)
+  const [poster, setPoster] = useState<PreparedPoster | null>(null)
+  const [posterBusy, setPosterBusy] = useState(false)
+  const [posterError, setPosterError] = useState<string | null>(null)
+  const [imgFailed, setImgFailed] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+
   const set = <K extends keyof CsvEvent>(key: K, value: CsvEvent[K]) =>
     setRow((prev) => ({ ...prev, [key]: value }))
 
-  const targetMonth = monthFileOf(row.inizio)
+  useEffect(() => {
+    setImgFailed(false)
+  }, [row.locandina, poster])
+
+  /** Compone inizio/fine nello stesso formato dei CSV: date secche per gli
+   *  eventi tutto il giorno, ISO UTC per gli eventi con orario (ora italiana). */
+  function composeDates() {
+    let inizio = ''
+    if (/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+      inizio = allDay || !startTime ? startDate : romeInputToIso(startDate, startTime)
+    }
+    let fine = ''
+    if (/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+      if (allDay) {
+        // Fine tutto il giorno esclusiva nei CSV; in pagina si sceglie l'ultimo giorno incluso.
+        if (/^\d{4}-\d{2}-\d{2}$/.test(endDate) && endDate > startDate) fine = addDaysIso(endDate, 1)
+      } else if (endTime) {
+        let d = /^\d{4}-\d{2}-\d{2}$/.test(endDate) ? endDate : startDate
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate) && startTime && endTime < startTime) d = addDaysIso(startDate, 1)
+        fine = romeInputToIso(d, endTime)
+      } else if (/^\d{4}-\d{2}-\d{2}$/.test(endDate) && endDate > startDate) {
+        fine = endDate
+      }
+    }
+    return { inizio, fine }
+  }
+
+  const { inizio, fine } = composeDates()
+  const previewWhen = formatEventWhenIt(inizio, fine, allDay)
+  const targetMonth = monthFileOf(inizio)
   const originalMonth = original ? monthFileOf(original.inizio) : null
   const movesMonth = Boolean(isEdit && targetMonth && originalMonth && targetMonth !== originalMonth)
+  const previewSrc = poster?.dataUrl || (row.locandina ? posterUrl(row.locandina) : '')
+  const hasPoster = Boolean(poster || row.locandina)
+
+  async function handlePosterFile(file: File | null | undefined) {
+    if (!file) return
+    setPosterError(null)
+    setPosterBusy(true)
+    try {
+      const prepared = await preparePoster(file)
+      setPoster(prepared)
+    } catch (err) {
+      setPosterError(err instanceof Error ? err.message : 'Locandina non valida.')
+    } finally {
+      setPosterBusy(false)
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setServerError(null)
-    const next = normalizeEvent(row)
+    const next = normalizeEvent({ ...row, inizio, fine, tutto_giorno: allDay ? 'si' : '' })
     if (!next.visibile) next.visibile = 'no'
     if (!next.id) next.id = generateEventId()
     const clientErrors = validateEvent(next)
@@ -791,6 +905,7 @@ function EventEditorModal({
       const res = await adminApi<SaveEventResponse>('save-event', {
         event: next,
         original: original ? { id: original.id, inizio: original.inizio } : null,
+        ...(poster ? { poster: poster.base64 } : {}),
       })
       onSaved(res, isEdit)
     } catch (err) {
@@ -802,7 +917,37 @@ function EventEditorModal({
 
   return (
     <Modal title={isEdit ? 'Modifica evento' : 'Nuovo evento'} onClose={() => !saving && onClose()} wide>
-      <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <div className="border border-ink/15 bg-paper p-3">
+          <p className="text-[0.64rem] font-extrabold tracking-[0.1em] text-ink-faint uppercase">Anteprima scheda</p>
+          <div className="mt-1 flex items-start gap-3">
+            {previewSrc && !imgFailed ? (
+              <img
+                src={previewSrc}
+                alt="Anteprima locandina"
+                className="h-24 w-16 shrink-0 border border-ink/15 object-cover"
+                onError={() => setImgFailed(true)}
+              />
+            ) : (
+              <span className="flex h-24 w-16 shrink-0 items-center justify-center border border-dashed border-ink/25 bg-paper-hi text-ink-faint">
+                <FileImage size={22} aria-hidden />
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="font-display text-[1.1rem] leading-tight font-black text-ink">
+                {row.titolo || 'Titolo evento'}
+              </p>
+              <p className="mt-0.5 text-[0.82rem] font-semibold text-ink-soft">
+                {previewWhen || 'Data da compilare'}
+                {row.luogo ? ` · ${row.luogo}` : ''}
+              </p>
+              {row.descrizione && (
+                <p className="mt-1 line-clamp-2 text-[0.78rem] leading-snug text-ink-soft">{row.descrizione}</p>
+              )}
+            </div>
+          </div>
+        </div>
+
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Field label="Titolo">
@@ -816,25 +961,75 @@ function EventEditorModal({
               />
             </Field>
           </div>
-          <Field label="Inizio" hint="AAAA-MM-GG oppure AAAA-MM-GGTHH:MM:SSZ (UTC)">
-            <input
-              type="text"
-              required
-              value={row.inizio}
-              onChange={(e) => set('inizio', e.target.value)}
-              className={inputCls}
-              placeholder="2026-08-14T18:00:00Z"
-            />
-          </Field>
-          <Field label="Fine" hint="Opzionale; per eventi tutto il giorno è esclusiva">
-            <input
-              type="text"
-              value={row.fine}
-              onChange={(e) => set('fine', e.target.value)}
-              className={inputCls}
-              placeholder="2026-08-16"
-            />
-          </Field>
+
+          <div className="sm:col-span-2 grid gap-3.5 border border-ink/10 bg-paper/60 p-3 sm:grid-cols-2">
+            <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[0.68rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">
+                Quando (ora italiana)
+              </p>
+              <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-bold text-ink">
+                <input
+                  type="checkbox"
+                  checked={allDay}
+                  onChange={(e) => {
+                    setAllDay(e.target.checked)
+                    set('tutto_giorno', e.target.checked ? 'si' : '')
+                    if (e.target.checked) {
+                      setStartTime('')
+                      setEndTime('')
+                    }
+                  }}
+                  className="h-4 w-4 accent-vermiglio"
+                />
+                Tutto il giorno
+              </label>
+            </div>
+            <Field label="Data di inizio">
+              <input
+                type="date"
+                required
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className={inputCls}
+              />
+            </Field>
+            {!allDay && (
+              <Field label="Ora di inizio" hint="Lascia vuota solo se non c'è un orario.">
+                <input
+                  type="time"
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                  className={inputCls}
+                />
+              </Field>
+            )}
+            <Field
+              label={allDay ? 'Ultimo giorno (opzionale)' : 'Data di fine (opzionale)'}
+              hint={allDay ? 'Compila solo se l\'evento dura più di un giorno.' : 'Vuota = stesso giorno dell\'inizio.'}
+            >
+              <input
+                type="date"
+                value={endDate}
+                min={startDate || undefined}
+                onChange={(e) => setEndDate(e.target.value)}
+                className={inputCls}
+              />
+            </Field>
+            {!allDay && (
+              <Field
+                label="Ora di fine (opzionale)"
+                hint="Se l'ora di fine è prima di quella di inizio, l'evento finisce il giorno dopo."
+              >
+                <input
+                  type="time"
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                  className={inputCls}
+                />
+              </Field>
+            )}
+          </div>
+
           <div className="sm:col-span-2">
             <Field label="Luogo">
               <input
@@ -856,14 +1051,91 @@ function EventEditorModal({
               />
             </Field>
           </div>
-          <Field label="Locandina" hint="Percorso o URL dell'immagine, se esiste">
-            <input
-              type="text"
-              value={row.locandina}
-              onChange={(e) => set('locandina', e.target.value)}
-              className={inputCls}
-            />
-          </Field>
+
+          <div className="sm:col-span-2 rounded-none border border-ink/10 bg-paper/60 p-3">
+            <div className="flex flex-wrap items-start gap-3">
+              {previewSrc && !imgFailed ? (
+                <img
+                  src={previewSrc}
+                  alt="Locandina"
+                  className="h-36 w-24 shrink-0 border border-ink/15 object-cover"
+                  onError={() => setImgFailed(true)}
+                />
+              ) : (
+                <span className="flex h-36 w-24 shrink-0 items-center justify-center border border-dashed border-ink/25 bg-paper-hi text-ink-faint">
+                  <FileImage size={26} aria-hidden />
+                </span>
+              )}
+              <div className="min-w-0 flex-1 space-y-2">
+                <p className="text-[0.68rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">Locandina</p>
+                <p className="text-[0.78rem] leading-snug text-ink-soft">
+                  {poster ? (
+                    <>
+                      Nuova locandina pronta: {poster.width}×{poster.height}, {formatBytes(poster.bytes)}. Verrà caricata
+                      al salvataggio dell&apos;evento.
+                    </>
+                  ) : row.locandina ? (
+                    <>Locandina attuale: <code className="break-all text-[0.72rem]">{row.locandina}</code></>
+                  ) : (
+                    'Nessuna locandina. Carica un\'immagine: viene ridimensionata e convertita in WebP.'
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    className="sr-only"
+                    onChange={(e) => void handlePosterFile(e.target.files?.[0])}
+                  />
+                  <button
+                    type="button"
+                    disabled={posterBusy || saving}
+                    onClick={() => fileRef.current?.click()}
+                    className={btnGhost}
+                  >
+                    {posterBusy ? (
+                      <RefreshCw size={14} className="animate-spin" aria-hidden />
+                    ) : hasPoster ? (
+                      <Upload size={14} aria-hidden />
+                    ) : (
+                      <ImagePlus size={14} aria-hidden />
+                    )}
+                    {posterBusy ? 'Preparo…' : hasPoster ? 'Cambia locandina' : 'Carica locandina'}
+                  </button>
+                  {hasPoster && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => {
+                        setPoster(null)
+                        setPosterError(null)
+                        set('locandina', '')
+                      }}
+                      className={btnDanger}
+                    >
+                      <Trash2 size={14} aria-hidden />
+                      Rimuovi locandina
+                    </button>
+                  )}
+                </div>
+                {posterError && <Notice kind="error">{posterError}</Notice>}
+                <Field label="Oppure percorso o URL manuale" hint="Avanzato: di norma si usa il caricamento qui sopra.">
+                  <input
+                    type="text"
+                    value={row.locandina}
+                    onChange={(e) => {
+                      setPoster(null)
+                      set('locandina', e.target.value)
+                    }}
+                    className={inputCls}
+                    placeholder="posters/nome.webp oppure https://…"
+                  />
+                </Field>
+              </div>
+            </div>
+          </div>
+
           <Field label="ID evento" hint={isEdit ? "L'ID resta stabile per non rompere gli URL." : 'Generato in automatico se vuoto.'}>
             <input
               type="text"
@@ -874,27 +1146,17 @@ function EventEditorModal({
               placeholder="lascia vuoto per generarlo"
             />
           </Field>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-ink/10 py-3">
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-ink">
-            <input
-              type="checkbox"
-              checked={row.visibile === 'si'}
-              onChange={(e) => set('visibile', e.target.checked ? 'si' : 'no')}
-              className="h-4 w-4 accent-vermiglio"
-            />
-            Visibile sul cartellone
-          </label>
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-ink">
-            <input
-              type="checkbox"
-              checked={row.tutto_giorno === 'si'}
-              onChange={(e) => set('tutto_giorno', e.target.checked ? 'si' : '')}
-              className="h-4 w-4 accent-vermiglio"
-            />
-            Tutto il giorno
-          </label>
+          <div className="flex items-end">
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-ink">
+              <input
+                type="checkbox"
+                checked={row.visibile === 'si'}
+                onChange={(e) => set('visibile', e.target.checked ? 'si' : 'no')}
+                className="h-4 w-4 accent-vermiglio"
+              />
+              Visibile sul cartellone
+            </label>
+          </div>
         </div>
 
         <p className="text-[0.78rem] leading-snug text-ink-soft">
@@ -904,9 +1166,10 @@ function EventEditorModal({
               {movesMonth && originalMonth && (
                 <> (spostato da {originalMonth}).</>
               )}
+              {poster && <> · locandina in <code>posters-src/</code> nello stesso commit.</>}
             </>
           ) : (
-            'Scrivi una data di inizio valida per scegliere il file mensile.'
+            'Scegli una data di inizio valida per il file mensile.'
           )}
           {isEdit && row.creato && <> · Creato {row.creato}</>}
         </p>
@@ -926,7 +1189,7 @@ function EventEditorModal({
           <button type="button" onClick={onClose} disabled={saving} className={btnGhost}>
             Annulla
           </button>
-          <button type="submit" disabled={saving} className={btnPrimary}>
+          <button type="submit" disabled={saving || posterBusy} className={btnPrimary}>
             <Save size={15} aria-hidden />
             {saving ? 'Salvo…' : isEdit ? 'Salva modifiche' : 'Crea evento'}
           </button>
@@ -1629,6 +1892,212 @@ function RawCsvTab({
         Separatore <code>;</code>, una riga per evento, intestazione standard. Per modifiche normali conviene usare
         la scheda Eventi: il file viene riscritto con ordine, virgolette e BOM originali.
       </p>
+    </section>
+  )
+}
+
+/* ------------------------------ Sicurezza ------------------------------ */
+
+function SecurityTab({ session }: { session: AdminSession }) {
+  const [info, setInfo] = useState<AdminSecurityInfo | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [generating, setGenerating] = useState(false)
+  const [generated, setGenerated] = useState<TotpGenerated | null>(null)
+  const [qr, setQr] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [copied, setCopied] = useState('')
+
+  const load = useCallback(async () => {
+    setLoadError(null)
+    try {
+      setInfo(await adminApi<AdminSecurityInfo>('security'))
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Stato sicurezza non disponibile.')
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  async function generate() {
+    setGenerating(true)
+    setError(null)
+    setGenerated(null)
+    setQr(null)
+    setCopied('')
+    try {
+      const res = await adminApi<TotpGenerated>('totp-generate')
+      setGenerated(res)
+      try {
+        const mod = await import('qrcode')
+        const toDataURL = mod.toDataURL ?? mod.default?.toDataURL
+        if (toDataURL) {
+          const url = await toDataURL(res.otpauthUrl, {
+            width: 220,
+            margin: 1,
+            color: { dark: '#1b1b1b', light: '#fff8ec' },
+          })
+          setQr(url)
+        }
+      } catch {
+        /* QR non disponibile: resta il segreto da copiare a mano */
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Generazione non riuscita.')
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  async function copy(label: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(label)
+      window.setTimeout(() => setCopied((current) => (current === label ? '' : current)), 1800)
+    } catch {
+      setError('Copia non riuscita: seleziona il testo e copialo a mano.')
+    }
+  }
+
+  const totpActive = Boolean(info?.totpConfigured ?? session.totpConfigured)
+  const totpInvalid = Boolean(info?.totpInvalid)
+
+  return (
+    <section className="mt-5 space-y-4">
+      {loadError && <Notice kind="error">{loadError}</Notice>}
+      {info && totpInvalid && (
+        <Notice kind="warn">
+          ADMIN_TOTP_SECRET è impostata ma non è un segreto base32 valido: l&apos;accesso è bloccato. Correggi la
+          variabile su Vercel o rimuovila per tornare alla sola password.
+        </Notice>
+      )}
+
+      <div className="ink-box p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <ShieldCheck size={22} className="mt-0.5 shrink-0 text-ottanio" aria-hidden />
+            <div>
+              <p className="eyebrow">Accesso all&apos;ufficio</p>
+              <h2 className="mt-1 font-display text-xl font-black text-ink">
+                Password{' '}
+                <span className="text-ottanio">attiva</span> · 2FA{' '}
+                <span className={totpActive ? 'text-ottanio' : 'text-vermiglio'}>
+                  {totpActive ? 'attiva' : 'non attiva'}
+                </span>
+              </h2>
+            </div>
+          </div>
+          <button type="button" onClick={() => void load()} className={btnGhost}>
+            <RefreshCw size={14} aria-hidden />
+            Aggiorna stato
+          </button>
+        </div>
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-soft">
+          La password da sola protegge l&apos;accesso. Con la 2FA TOTP attiva il login chiede anche un codice a 6
+          cifre generato da un&apos;app authenticator (Google Authenticator, Aegis, 1Password, Bitwarden…). La
+          sessione resta valida {info?.sessionDays ?? 7} giorni.
+        </p>
+      </div>
+
+      <div className="ink-box p-4">
+        <div className="flex items-start gap-3">
+          <KeyRound size={20} className="mt-0.5 shrink-0 text-vermiglio" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <h3 className="font-display text-lg font-black text-ink">
+              {totpActive ? 'Ruota il segreto 2FA' : 'Attiva la 2FA TOTP'}
+            </h3>
+            <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+              {totpActive
+                ? 'Genera un nuovo segreto, aggiorna ADMIN_TOTP_SECRET su Vercel e ridistribuisci. Il segreto attuale resta valido finché non aggiorni la variabile.'
+                : 'Genera il segreto, registralo nell\'app authenticator e salvalo su Vercel come variabile d\'ambiente ADMIN_TOTP_SECRET. Da quel momento il login chiederà il codice.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => void generate()}
+              disabled={generating}
+              className={`${btnPrimary} mt-3`}
+            >
+              {generating ? <RefreshCw size={15} className="animate-spin" aria-hidden /> : <QrCode size={15} aria-hidden />}
+              {generating ? 'Genero…' : totpActive ? 'Genera nuovo segreto' : 'Genera segreto 2FA'}
+            </button>
+            {error && (
+              <div className="mt-3">
+                <Notice kind="error">{error}</Notice>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {generated && (
+          <div className="mt-4 border-t border-ink/10 pt-4">
+            <Notice kind="warn">
+              Tratta questo segreto come una password: non condividerlo e non incollarlo nel repo. Serve solo a te e
+              all&apos;app authenticator.
+            </Notice>
+            <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
+              {qr && (
+                <img
+                  src={qr}
+                  alt="QR code per app authenticator"
+                  className="h-[220px] w-[220px] shrink-0 border border-ink/15 bg-paper-hi"
+                />
+              )}
+              <div className="min-w-0 flex-1 space-y-2.5">
+                <div>
+                  <p className="mb-1 text-[0.68rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">
+                    Segreto (base32)
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <code className="border border-ink/15 bg-paper px-2 py-1.5 font-mono text-sm break-all text-ink">
+                      {generated.secret}
+                    </code>
+                    <button type="button" onClick={() => void copy('secret', generated.secret)} className={btnGhost}>
+                      <Copy size={14} aria-hidden />
+                      {copied === 'secret' ? 'Copiato' : 'Copia'}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-1 text-[0.68rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">
+                    Link otpauth
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <code className="max-w-full border border-ink/15 bg-paper px-2 py-1.5 font-mono text-[0.7rem] break-all text-ink-soft">
+                      {generated.otpauthUrl}
+                    </code>
+                    <button type="button" onClick={() => void copy('uri', generated.otpauthUrl)} className={btnGhost}>
+                      <Copy size={14} aria-hidden />
+                      {copied === 'uri' ? 'Copiato' : 'Copia'}
+                    </button>
+                  </div>
+                </div>
+                <p className="text-[0.78rem] text-ink-soft">
+                  Algoritmo SHA1 · {generated.digits} cifre · finestra {generated.stepSeconds}s.
+                </p>
+              </div>
+            </div>
+
+            <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ink-soft">
+              <li>
+                Apri l&apos;app authenticator e inquadra il QR (oppure inserisci il segreto a mano come account
+                &laquo;YammIT! Ufficio CSV&raquo;).
+              </li>
+              <li>
+                Su Vercel, nel progetto del sito, apri <strong className="text-ink">Settings → Environment
+                Variables</strong> e aggiungi o aggiorna <code>ADMIN_TOTP_SECRET</code> con il segreto qui sopra
+                (Production, e anche Preview/Development se li usi).
+              </li>
+              <li>Ridistribuisci il progetto Vercel (Redeploy) perché la funzione legga la nuova variabile.</li>
+              <li>
+                Esci dall&apos;ufficio e rientra: il modulo di accesso chiederà password e codice a 6 cifre. Tieni
+                una copia del segreto in un password manager: se perdi il dispositivo, ruotalo da qui o cambia la
+                variabile su Vercel.
+              </li>
+            </ol>
+          </div>
+        )}
+      </div>
     </section>
   )
 }

@@ -15,6 +15,7 @@ import {
   nowIso,
   generateEventId,
 } from './_csv.mjs'
+import { validatePosterBase64, posterBaseName, posterVersion, slugifyPoster } from './_poster.mjs'
 
 export const FONTI_CATEGORIES = [
   'comuni',
@@ -235,6 +236,36 @@ export function createAdminActions({ storage, mode = 'github', writable = true }
     }
     allRows.push(row)
 
+    // Locandina nuova: il file posters-src/<nome>.webp.b64 e la colonna
+    // locandina finiscono nello stesso commit dell'evento.
+    const posterChanges = {}
+    let posterUploaded = null
+    if (payload?.poster != null && payload.poster !== '') {
+      let poster
+      try {
+        poster = validatePosterBase64(typeof payload.poster === 'string' ? payload.poster : payload.poster?.base64)
+      } catch (err) {
+        throw new AdminError(err instanceof Error ? err.message : 'Locandina non valida.')
+      }
+      const base = posterBaseName(row.titolo, row.inizio)
+      const taken = new Set()
+      for (const r of allRows) {
+        if (r === row) continue
+        const m = String(r.locandina || '').match(/(?:^|\/)posters\/([^/?#]+)\.webp/i)
+        if (m) taken.add(m[1].toLowerCase())
+      }
+      let name = base
+      if (taken.has(name)) {
+        const idSuffix = slugifyPoster(row.id).slice(-6)
+        name = idSuffix ? `${base}-${idSuffix}` : `${base}-2`
+        let n = 2
+        while (taken.has(name)) name = `${base}-${idSuffix || 'v'}-${n++}`
+      }
+      row.locandina = `posters/${name}.webp?v=${posterVersion()}`
+      posterChanges[`posters-src/${name}.webp.b64`] = poster.base64
+      posterUploaded = { name, path: row.locandina, width: poster.width, height: poster.height, bytes: poster.bytes }
+    }
+
     const changes = {}
     const nextFiles = files.map((f) => ({ ...f }))
 
@@ -267,6 +298,7 @@ export function createAdminActions({ storage, mode = 'github', writable = true }
       const oldContent = old ? old.content : null
       if (f.content !== oldContent) changes[`data/${f.name}`] = f.content
     }
+    Object.assign(changes, posterChanges)
 
     const verb = existing ? 'aggiorna' : 'nuovo'
     const commitResult = await commit(`YammIT! ufficio CSV: ${verb} "${row.titolo}"`, changes)
@@ -275,6 +307,7 @@ export function createAdminActions({ storage, mode = 'github', writable = true }
       files: publicFiles(nextFiles),
       event: row,
       replaced: existing ? { id: existing.id, inizio: existing.inizio } : null,
+      ...(posterUploaded ? { poster: posterUploaded } : {}),
       commit: commitResult,
     }
   }

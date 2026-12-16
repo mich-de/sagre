@@ -16,10 +16,30 @@ export interface AdminSession {
   configured: boolean
   writable: boolean
   mode: 'local' | 'github'
+  totpRequired?: boolean
+  totpConfigured?: boolean
+  totpError?: string
   repo?: string
   branch?: string
   readOnlyReason?: string
   error?: string
+}
+
+export interface AdminSecurityInfo {
+  passwordConfigured: boolean
+  totpConfigured: boolean
+  totpRequired: boolean
+  totpInvalid: boolean
+  sessionDays: number
+}
+
+export interface TotpGenerated {
+  ok: true
+  secret: string
+  otpauthUrl: string
+  stepSeconds: number
+  digits: number
+  algorithm: string
 }
 
 export interface AdminFile {
@@ -49,6 +69,7 @@ export interface SaveEventResponse {
   files: AdminFile[]
   event: CsvEvent
   replaced: { id: string; inizio: string } | null
+  poster?: { name: string; path: string; width: number; height: number; bytes: number }
   commit: CommitInfo
 }
 

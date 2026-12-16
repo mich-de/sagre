@@ -9,6 +9,7 @@
 //   GITHUB_REPO             opzionale, default mich-de/sagre
 //   GITHUB_BRANCH           opzionale, default main
 //   ADMIN_SESSION_SECRET    opzionale, default derivato dalla password
+//   ADMIN_TOTP_SECRET       segreto base32 per 2FA TOTP (obbligatorio per attivare la 2FA)
 
 import { createAdminHandler } from './_adminHandler.mjs'
 import { AdminError } from './_adminCore.mjs'
@@ -151,6 +152,7 @@ const handler = createAdminHandler({
   writable: Boolean(TOKEN),
   adminPassword: process.env.ADMIN_PASSWORD || '',
   sessionSecret: process.env.ADMIN_SESSION_SECRET || '',
+  totpSecret: process.env.ADMIN_TOTP_SECRET || '',
   repo: REPO,
   branch: BRANCH,
   readOnlyReason: TOKEN ? '' : 'GITHUB_TOKEN non configurato: puoi leggere i dati ma non salvarli.',
