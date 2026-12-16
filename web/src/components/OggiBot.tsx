@@ -137,8 +137,19 @@ export function OggiBot() {
 
   if (pathname.startsWith('/admin')) return null
 
+  const onHome = pathname === '/' || pathname.startsWith('/evento')
+
   return (
     <div className="no-print">
+      {/* Fascia riservata mobile sopra la bottom-nav (solo home, dove c'è
+          anche il pulsante Filtri): Banditore e Filtri vivono qui dentro,
+          il cartellone scorre sotto la fascia senza testi mezzi coperti. */}
+      {onHome && (
+        <div
+          aria-hidden
+          className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 h-14 border-t-2 border-ink bg-paper-hi/95 shadow-[0_-10px_24px_-18px_rgba(27,35,64,0.55)] backdrop-blur md:hidden"
+        />
+      )}
       {!open && (
         <button
           type="button"
@@ -146,13 +157,13 @@ export function OggiBot() {
           aria-haspopup="dialog"
           aria-expanded={false}
           aria-label={`Apri il Banditore: cosa c’è oggi${count != null ? `, ${count} appuntamenti` : ''}`}
-          className="stamp-btn fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 md:bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex h-12 w-12 items-center justify-center rounded-2xl bg-vermiglio text-white sm:w-auto sm:gap-2 sm:px-3.5"
+          className="stamp-btn fixed bottom-[calc(4.875rem+env(safe-area-inset-bottom))] left-3 md:bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex h-11 items-center justify-center gap-2 rounded-full bg-vermiglio px-3.5 text-white"
         >
           <Megaphone size={20} aria-hidden />
-          <span className="hidden text-[0.88rem] font-extrabold sm:inline">Oggi</span>
+          <span className="text-[0.88rem] font-extrabold">Oggi</span>
           {count != null && (
             <span
-              className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-paper bg-limone px-1 text-[0.68rem] font-black text-ink sm:static sm:border-0"
+              className="flex h-5 min-w-5 items-center justify-center rounded-full bg-limone px-1 text-[0.68rem] font-black text-ink"
               aria-hidden
             >
               {count}
@@ -166,7 +177,7 @@ export function OggiBot() {
           role="dialog"
           aria-modal="false"
           aria-label="Il Banditore: cosa c’è oggi"
-          className="fixed right-2 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-2 md:bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 flex max-h-[min(68dvh,36rem)] flex-col overflow-hidden rounded-xl border-2 border-maiolica/50 bg-paper-hi shadow-[0_20px_44px_-18px_rgba(38,25,15,0.55)] sm:right-auto sm:left-4 sm:w-[24rem]"
+          className="fixed right-2 bottom-[calc(8.25rem+env(safe-area-inset-bottom))] left-2 md:bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-50 flex max-h-[min(68dvh,36rem)] flex-col overflow-hidden rounded-xl border-2 border-maiolica/50 bg-paper-hi shadow-[0_20px_44px_-18px_rgba(38,25,15,0.55)] sm:right-auto sm:left-4 sm:w-[24rem]"
         >
           <header className="flex shrink-0 items-center gap-2.5 bg-maiolica-deep px-3 py-2 text-white">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-vermiglio" aria-hidden>

@@ -21,7 +21,7 @@ import { LanguageProvider } from './components/LanguageProvider'
 function App() {
   return (
     <HashRouter><LanguageProvider><ErrorBoundary>
-      <div className="min-h-screen pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pb-0">
+      <div className="min-h-screen pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:pb-0">
         <ScrollToTop />
         <VisitCounter />
         <Header />

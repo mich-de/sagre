@@ -168,9 +168,10 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
         </span>
       </div>
 
-      {/* FAB mobile: sopra bottom-nav e «In cima», a portata di pollice. */}
+      {/* FAB mobile: nella fascia riservata sopra la bottom-nav, stessa
+          riga del Banditore, così non copre conteggio e link del cartellone. */}
       {createPortal(
-        <div className="no-print fixed right-3 bottom-[calc(8.6rem+env(safe-area-inset-bottom))] z-40 md:hidden">
+        <div className="no-print fixed right-3 bottom-[calc(4.875rem+env(safe-area-inset-bottom))] z-40 md:hidden">
           {filterButton('rounded-full shadow-[3px_3px_0_#1b2340]')}
         </div>,
         document.body,

@@ -31,7 +31,7 @@ export function BackToTop() {
       aria-label="Torna in cima"
       /* Lo scalino di casa scorre col fondo dello schermo: su iPhone la barra
          di sistema si mangerebbe il pulsante. */
-      className="stamp-btn no-print fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex animate-ink-rise items-center gap-1.5 bg-ink px-3.5 py-3 text-[0.82rem] font-bold text-white sm:px-4 sm:py-2.5"
+      className="stamp-btn no-print fixed bottom-[calc(4.875rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-11 -translate-x-1/2 animate-ink-rise items-center gap-1.5 rounded-full bg-ink px-3.5 text-[0.82rem] font-bold text-white md:right-4 md:bottom-[max(1rem,env(safe-area-inset-bottom))] md:left-auto md:h-auto md:translate-x-0 md:rounded-[4px] md:px-4 md:py-2.5"
     >
       <ArrowUp size={15} />
       <span className="hidden sm:inline">In cima</span>

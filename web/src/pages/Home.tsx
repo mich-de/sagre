@@ -144,7 +144,7 @@ export function Home() {
       {/* Sul foglio la testata la fa `PrintMasthead`: questa è tutta roba da
           dito e da schermo, e il titolo cubitale due volte sarebbe uno spreco
           di mezza pagina. */}
-      <section className="no-print relative animate-ink-rise pt-6 pb-4 sm:pt-8">
+      <section className="no-print relative animate-ink-rise pt-4 pb-4 sm:pt-8">
         <p className="eyebrow ribbon leading-relaxed">Sagre · presepi viventi · tombolate scostumate · concerti</p>
         <div className="mt-1.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <h1 className="font-display text-[2.2rem] leading-[1.02] tracking-tight text-ink sm:text-6xl">
@@ -165,7 +165,7 @@ export function Home() {
             cartellone: payoff in grassetto, due righe di spiegazione e il
             rimando a Cos'è per chi vuole il resto. Niente pannelli nuovi:
             la home era già stata alleggerita per eccesso di roba. */}
-        <p className="payoff-frame mt-4 max-w-2xl text-[0.95rem] leading-relaxed text-ink-soft">
+        <p className="payoff-frame mt-3 max-w-2xl sm:mt-4 text-[0.95rem] leading-relaxed text-ink-soft">
           <strong className="font-display text-[1.05rem] font-extrabold text-ink">
             {SITE_PAYOFF}
           </strong>{' '}
@@ -180,11 +180,11 @@ export function Home() {
 
         {/* Firma del creatore nella hero, su richiesta di Michele:
             visibile ma elegante, stessa riga del footer. */}
-        <CreatorCredit className="mt-3" />
+        <CreatorCredit className="mt-2 sm:mt-3" />
 
         {/* Una riga sola per tutto il resto: quanti appuntamenti, il meteo
             nella sua sezione, e l'aggiornamento del cartellone. */}
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t-2 border-ink/70 pt-3 text-[0.9rem] text-ink-soft">
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-t-2 border-ink/70 pt-2.5 sm:mt-4 sm:pt-3 text-[0.9rem] text-ink-soft">
           <span>
             <strong className="font-display text-[1.15rem] font-black text-vermiglio">
               {loading ? '—' : currentEvents.length}
