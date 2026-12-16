@@ -5,7 +5,10 @@ import { googleSubscribeUrl, subscriptionUrl, webcalUrl } from '../lib/ics'
 /* Abbonamento calendario pensato per il telefono: chi arriva da mobile non
  * deve sapere cos'è un file .ics né incollare indirizzi a mano.
  * Tre scelte grandi, in ordine di probabilità:
- *  - Google Calendar: link diretto cid, si apre Google e chiede conferma;
+ *  - Google Calendar: da computer link diretto cid; su Android l'app
+ *    intercetta calendar.google.com e non sa abbonarsi, quindi il bottone
+ *    copia l'indirizzo https e apre la pagina "Aggiungi da URL" di Google
+ *    nel browser, con i 3 passi scritti sotto in parole semplici;
  *  - Apple Calendar: webcal:, iPhone/Mac propongono l'abbonamento;
  *  - Copia indirizzo: per Outlook e per chi preferisce fare a mano.
  * Sotto, una riga di aiuto in parole semplici. */
@@ -14,6 +17,9 @@ export function SubscribeCalendar() {
   const webcal = webcalUrl()
   const google = googleSubscribeUrl()
   const [copied, setCopied] = useState<'ok' | 'fail' | null>(null)
+  const [isAndroid] = useState(
+    () => typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent),
+  )
 
   if (!feed) return null
 
@@ -35,8 +41,20 @@ export function SubscribeCalendar() {
         Tocca il tuo calendario e conferma: le feste nuove arrivano da sole, senza rifare niente.
       </p>
       <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
-        {google && (
+        {google && !isAndroid && (
           <a href={google} target="_blank" rel="noreferrer" className={`${btn} bg-vermiglio text-white`}>
+            <CalendarCheck size={17} aria-hidden />
+            Aggiungi a Google Calendar
+          </a>
+        )}
+        {isAndroid && (
+          <a
+            href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl"
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => void copyFeed()}
+            className={`${btn} bg-vermiglio text-white`}
+          >
             <CalendarCheck size={17} aria-hidden />
             Aggiungi a Google Calendar
           </a>
@@ -52,6 +70,21 @@ export function SubscribeCalendar() {
           {copied === 'ok' ? 'Indirizzo copiato' : 'Copia l’indirizzo'}
         </button>
       </div>
+      {isAndroid && (
+        <div className="mt-2.5 rounded-xl border border-vermiglio/25 bg-paper-hi px-3 py-2.5">
+          <p className="text-[0.85rem] font-extrabold text-ink">Su Android si fa così, 3 passi:</p>
+          <ol className="mt-1.5 list-decimal space-y-1.5 pl-5 text-[0.85rem] leading-snug text-ink-soft">
+            <li>Tocca «Aggiungi a Google Calendar»: l’indirizzo si copia da solo e si apre Google.</li>
+            <li>Se si apre l’app invece di Chrome, torna in Chrome, tocca ⋮ e attiva «Sito desktop».</li>
+            <li>Incolla l’indirizzo nella casella e tocca «Aggiungi calendario».</li>
+          </ol>
+          {copied === 'ok' && (
+            <p className="mt-2 text-[0.85rem] font-bold text-vermiglio">
+              Indirizzo copiato: ora incollalo in Google e tocca «Aggiungi calendario».
+            </p>
+          )}
+        </div>
+      )}
       <p className="mt-2.5 text-[0.78rem] leading-snug text-ink-faint">
         Se non si apre niente, copia l’indirizzo e incollalo nel tuo calendario alla voce
         «Aggiungi calendario da URL»:
