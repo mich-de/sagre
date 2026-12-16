@@ -40,6 +40,7 @@ import {
   type AdminSession,
   type CommitInfo,
   type DeleteEventResponse,
+  type InstagramPreviewResponse,
   type InstagramPublishResponse,
   type InstagramStatus,
   type SaveCsvResponse,
@@ -501,15 +502,14 @@ interface EventRowWithFile {
 }
 
 /** Didascalia di partenza per un post Instagram: titolo, data/luogo,
- *  descrizione (accorciata se serve) e link alla pagina dell'evento. */
+ *  descrizione (accorciata se serve) e invito alla scheda completa sul sito. */
 function buildInstagramCaption(event: CsvEvent): string {
   const title = event.titolo.trim() || 'Evento'
   const allDay = event.tutto_giorno === 'si' || (Boolean(event.inizio) && !event.inizio.includes('T'))
   const when = formatEventWhenIt(event.inizio, event.fine || '', allDay)
   const place = event.luogo.trim()
   const meta = [when, place].filter(Boolean).join(' · ')
-  const url = eventCanonicalUrl({ id: event.id, title, location: place })
-  const footer = `Tutti i dettagli: ${url}`
+  const footer = 'Scheda completa su @yammit.app — link in bio.'
   const head = meta ? `${title}\n\n${meta}` : title
   const desc = event.descrizione.replace(/\r\n/g, '\n').trim()
   if (!desc) return `${head}\n\n${footer}`.slice(0, 2200)
@@ -852,6 +852,9 @@ function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClose: () =
   const [caption, setCaption] = useState(() => buildInstagramCaption(event))
   const [status, setStatus] = useState<InstagramStatus | null>(null)
   const [statusError, setStatusError] = useState<string | null>(null)
+  const [preview, setPreview] = useState<InstagramPreviewResponse | null>(null)
+  const [previewError, setPreviewError] = useState<string | null>(null)
+  const [previewLoading, setPreviewLoading] = useState(true)
   const [confirming, setConfirming] = useState(false)
   const [publishing, setPublishing] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -874,7 +877,31 @@ function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClose: () =
     }
   }, [])
 
-  const previewSrc = event.locandina ? posterUrl(event.locandina) : ''
+  useEffect(() => {
+    let cancelled = false
+    setPreview(null)
+    setPreviewError(null)
+    setPreviewLoading(true)
+    setImgFailed(false)
+    adminApi<InstagramPreviewResponse>('instagram-preview', { id: event.id, inizio: event.inizio })
+      .then((next) => {
+        if (!cancelled) {
+          setPreview(next)
+          setPreviewLoading(false)
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setPreviewError(err instanceof Error ? err.message : 'Anteprima non disponibile.')
+          setPreviewLoading(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [event.id, event.inizio])
+
+  const previewSrc = preview?.dataUrl || (previewError ? (event.locandina ? posterUrl(event.locandina) : '') : '')
   const hasPoster = Boolean(event.locandina)
   const configured = Boolean(status?.configured)
   const allDay = event.tutto_giorno === 'si' || (Boolean(event.inizio) && !event.inizio.includes('T'))
@@ -907,14 +934,19 @@ function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClose: () =
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)]">
           <div>
-            <div className="relative mx-auto aspect-[4/5] w-full max-w-[240px] overflow-hidden border-2 border-ink bg-white">
+            <div className="relative mx-auto aspect-[4/5] w-full max-w-[240px] overflow-hidden border-2 border-ink bg-paper">
               {previewSrc && !imgFailed ? (
                 <img
                   src={previewSrc}
-                  alt={`Locandina di ${event.titolo || 'evento'}`}
-                  className="h-full w-full object-contain"
+                  alt={`Anteprima card Instagram di ${event.titolo || 'evento'}`}
+                  className="h-full w-full object-cover"
                   onError={() => setImgFailed(true)}
                 />
+              ) : previewLoading ? (
+                <span className="flex h-full flex-col items-center justify-center gap-2 text-center text-[0.72rem] font-semibold text-ink-soft">
+                  <RefreshCw size={22} className="animate-spin" aria-hidden />
+                  Genero anteprima…
+                </span>
               ) : (
                 <span className="flex h-full items-center justify-center text-ink-faint">
                   <FileImage size={30} aria-hidden />
@@ -922,7 +954,9 @@ function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClose: () =
               )}
             </div>
             <p className="mt-2 text-center text-[0.72rem] leading-snug text-ink-soft">
-              Anteprima post 1080×1350: la locandina viene centrata su sfondo bianco.
+              {previewLoading
+                ? 'Anteprima post 1080×1350 in formato Banditore…'
+                : 'Anteprima post 1080×1350 in formato Banditore, con i colori e la testata YammIT!.'}
             </p>
           </div>
 
@@ -962,6 +996,11 @@ function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClose: () =
           </Notice>
         )}
         {statusError && <Notice kind="error">{statusError}</Notice>}
+        {previewError && (
+          <Notice kind="warn">
+            Anteprima in formato Banditore non disponibile: {previewError}
+          </Notice>
+        )}
         {!status && !statusError && (
           <p className="text-[0.78rem] text-ink-soft">Controllo configurazione Instagram…</p>
         )}

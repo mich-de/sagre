@@ -105,6 +105,15 @@ export interface InstagramStatus {
   account: string
 }
 
+export interface InstagramPreviewResponse {
+  ok: true
+  dataUrl: string
+  width: number
+  height: number
+  kicker?: string
+  banner?: string
+}
+
 export interface InstagramPublishResponse {
   ok: true
   account: string

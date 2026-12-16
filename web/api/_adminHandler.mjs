@@ -412,6 +412,17 @@ export function createAdminHandler({
           }
           return send(res, 200, instagram.status())
         }
+        case 'instagram-preview': {
+          if (!instagram) {
+            return send(res, 503, { error: 'Anteprima Instagram non disponibile sul server.' })
+          }
+          const event = await actions.findEvent(body)
+          result = await instagram.previewEvent({
+            event,
+            readTextFile: (rel) => storage.readTextFile(rel),
+          })
+          break
+        }
         case 'instagram-publish': {
           if (!instagram) {
             return send(res, 503, { error: 'Pubblicazione Instagram non disponibile sul server.' })

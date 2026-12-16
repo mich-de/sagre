@@ -3,17 +3,15 @@
 // un JPEG 1080x1350, viene caricata su un URL pubblico e il post parte solo
 // con conferma esplicita dell'ufficio.
 
-import sharp from 'sharp'
 import { AdminError } from './_adminCore.mjs'
 import { validatePosterBase64 } from './_poster.mjs'
+import { composeInstagramCard, CARD_HEIGHT, CARD_WIDTH } from './_instagramCard.mjs'
 
 const ACCOUNT_USERNAME = 'yammit.app'
 const DEFAULT_VERSION = 'v27.0'
 const DEFAULT_GRAPH_HOST = 'graph.facebook.com'
 const POST_MAX = 2200
 const ALT_MAX = 1000
-const IMAGE_WIDTH = 1080
-const IMAGE_HEIGHT = 1350
 const MAX_REMOTE_BYTES = 15 * 1024 * 1024
 const POLL_ATTEMPTS = 20
 const POLL_MS = 1500
@@ -164,23 +162,10 @@ async function loadPosterBuffer(event, readTextFile, fetchImpl) {
   )
 }
 
-async function renderJpeg(buffer) {
-  try {
-    return await sharp(buffer)
-      .rotate()
-      .flatten({ background: '#ffffff' })
-      .resize(IMAGE_WIDTH, IMAGE_HEIGHT, {
-        fit: 'contain',
-        background: { r: 255, g: 255, b: 255, alpha: 1 },
-      })
-      .jpeg({ quality: 90, mozjpeg: true })
-      .toBuffer()
-  } catch (err) {
-    throw new AdminError(
-      `Impossibile preparare la locandina JPEG: ${err instanceof Error ? err.message : 'immagine non valida'}.`,
-      400,
-    )
-  }
+async function renderCard(event, readTextFile, fetchImpl) {
+  if (typeof readTextFile !== 'function') throw new AdminError('Archivio eventi non disponibile.', 503)
+  const posterBuffer = await loadPosterBuffer(event, readTextFile, fetchImpl)
+  return composeInstagramCard(posterBuffer, event)
 }
 
 export function createInstagramService({
@@ -279,6 +264,19 @@ export function createInstagramService({
       return { configured: missing.length === 0, missing: [...missing], account: `@${ACCOUNT_USERNAME}` }
     },
 
+    async previewEvent({ event, readTextFile }) {
+      if (!event?.id) throw new AdminError('Evento mancante per l\'anteprima Instagram.', 400)
+      const card = await renderCard(event, readTextFile, fetchImpl)
+      return {
+        ok: true,
+        dataUrl: `data:image/jpeg;base64,${card.buffer.toString('base64')}`,
+        width: card.width,
+        height: card.height,
+        kicker: card.kicker,
+        banner: card.banner,
+      }
+    },
+
     async publishEvent({ event, caption, readTextFile }) {
       requireConfigured()
       const eventId = String(event?.id || '').trim()
@@ -290,8 +288,8 @@ export function createInstagramService({
       }
       if (typeof readTextFile !== 'function') throw new AdminError('Archivio eventi non disponibile.', 503)
 
-      const posterBuffer = await loadPosterBuffer(event, readTextFile, fetchImpl)
-      const jpeg = await renderJpeg(posterBuffer)
+      const card = await renderCard(event, readTextFile, fetchImpl)
+      const jpeg = card.buffer
       await verifyAccount()
       await checkQuota()
 
@@ -343,6 +341,7 @@ export function createInstagramService({
         ...(permalink ? { permalink } : {}),
         imageUrl,
         publishedAt: new Date().toISOString(),
+        card: { width: CARD_WIDTH, height: CARD_HEIGHT, kicker: card.kicker, banner: card.banner },
       }
     },
   }

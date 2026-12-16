@@ -1,0 +1,295 @@
+// Composizione della card Instagram in formato Banditore (1080x1350):
+// fondo carta YammIT!, marchio + «IL BANDITORE DICE: …», locandina
+// incorniciata e banner vermiglio con data/luogo e yammit.app.
+// I testi sono convertiti in tracciati vettoriali con i font del repo:
+// niente dipendenze da font di sistema nella funzione Vercel.
+
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import opentype from 'opentype.js'
+import sharp from 'sharp'
+import { AdminError } from './_adminCore.mjs'
+
+export const CARD_WIDTH = 1080
+export const CARD_HEIGHT = 1350
+
+const COLORS = {
+  paper: '#FFF3DC',
+  ink: '#1B2340',
+  vermiglio: '#D93A2B',
+  limone: '#F2C230',
+}
+
+function loadFont(fileUrl) {
+  const buffer = readFileSync(fileURLToPath(fileUrl))
+  return opentype.parse(buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength))
+}
+
+let fontBlackCache = null
+let fontBoldCache = null
+function fontBlack() {
+  fontBlackCache ||= loadFont(new URL('./fonts/ArchivoBlack-Regular.ttf', import.meta.url))
+  return fontBlackCache
+}
+function fontBold() {
+  fontBoldCache ||= loadFont(new URL('./fonts/Archivo-Bold.woff', import.meta.url))
+  return fontBoldCache
+}
+
+function singleLine(value) {
+  return String(value || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function upper(value) {
+  return singleLine(value).toLocaleUpperCase('it-IT')
+}
+
+/** Paese/comune ricavato dal campo luogo: ultimo segmento utile, senza sigla provincia. */
+export function cardTown(location) {
+  const parts = String(location || '')
+    .split(',')
+    .map((part) =>
+      part
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    .filter(Boolean)
+  while (parts.length && /^(?:italia|italy|na|sa|ce|av|bn|cb|is|lt|fr|rm|cs|pr|bt|fg|br|ba|le|ta|mt|tp|pa|me|ct|rg|sr|en|cl|ag|ss|nu|or|ca|vs|og|ot|ci|sud sardegna)$/i.test(parts[parts.length - 1])) {
+    if (parts.length === 1) break
+    parts.pop()
+  }
+  return parts.length ? parts[parts.length - 1] : ''
+}
+
+/** Data breve italiana nel fuso di Roma, es. «20 DICEMBRE». */
+export function cardDate(start) {
+  const raw = String(start || '').trim()
+  if (!raw) return ''
+  const date = new Date(raw)
+  if (Number.isNaN(date.getTime())) return ''
+  try {
+    const formatted = new Intl.DateTimeFormat('it-IT', {
+      timeZone: 'Europe/Rome',
+      day: 'numeric',
+      month: 'long',
+    }).format(date)
+    return upper(formatted.replace(/,/g, ' '))
+  } catch {
+    return ''
+  }
+}
+
+/** Etichetta gratis / prezzo ricavata dalla descrizione, se esplicita. */
+export function cardPrice(event) {
+  const text = `${event?.titolo || ''}\n${event?.descrizione || ''}`
+  if (/\b(?:gratis|gratuit[oaie]|ingresso\s+liber[oa]|entrata\s+liber[oa]|accesso\s+liber[oa])\b/i.test(text)) {
+    return 'GRATIS'
+  }
+  const match =
+    text.match(
+      /(?:contributo|offerta|ingresso|entrata|biglietto|prezzo|costo|quota|partecipazione)[^.;\n]{0,45}?(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:€|euro)\b/i,
+    ) ||
+    text.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:€|euro)\s+(?:a\s+persona|per\s+persona|ingresso)/i)
+  if (!match) return ''
+  const amount = match[1].replace('.', ',').replace(/,00$/, '')
+  return `${amount}€`
+}
+
+/** Testo breve per la testata «IL BANDITORE DICE: …». */
+export function cardKicker(event) {
+  let title = singleLine(event?.titolo).replace(/\s*\(copia\)\s*$/i, '')
+  if (!title) title = 'Evento'
+  const parts = title.split(/\s+[-–—]\s+/)
+  let main = parts[0].trim()
+  if (parts.length > 1) {
+    const right = parts.slice(1).join(' - ').trim()
+    const rightHead = right.split(/[,;:]/)[0].trim()
+    const town = cardTown(event?.luogo).toLowerCase()
+    const rightTown = rightHead.toLowerCase()
+    const looksLikePlace = Boolean(town) && (rightTown === town || rightTown.startsWith(`${town} `) || rightTown.includes(town))
+    const looksLikeEdition = /^\d+\s*[ª°]?\s*(?:edizione|anno)\b/i.test(rightHead)
+    if (rightHead && !looksLikePlace && !looksLikeEdition && rightHead.length <= 60) {
+      main = rightHead
+    }
+  }
+  return upper(main)
+}
+
+/** Testo del banner rosso: data · luogo · prezzo/gratis. */
+export function cardBanner(event) {
+  const bits = [cardDate(event?.inizio), upper(cardTown(event?.luogo)), cardPrice(event)]
+  const label = bits.filter(Boolean).join(' · ')
+  return label || upper(event?.titolo || 'YammIT!')
+}
+
+export function cardCopy(event) {
+  return {
+    kicker: `IL BANDITORE DICE: ${cardKicker(event)}`,
+    banner: cardBanner(event),
+  }
+}
+
+function fitPath(font, text, { x, y, maxWidth, size, minSize = 18, align = 'left' }) {
+  let currentSize = size
+  let shown = text
+  while (currentSize > minSize && font.getAdvanceWidth(shown, currentSize) > maxWidth) {
+    currentSize = Math.max(minSize, currentSize - 0.5)
+  }
+  if (font.getAdvanceWidth(shown, currentSize) > maxWidth) {
+    const chars = [...shown]
+    while (chars.length > 1) {
+      chars.pop()
+      const candidate = `${chars.join('').trimEnd()}…`
+      if (font.getAdvanceWidth(candidate, currentSize) <= maxWidth) {
+        shown = candidate
+        break
+      }
+    }
+  }
+  const width = font.getAdvanceWidth(shown, currentSize)
+  const drawX = align === 'right' ? x - width : x
+  const d = font.getPath(shown, drawX, y, currentSize, { kerning: true }).toPathData(1)
+  return { d, width, x: drawX, text: shown, size: currentSize }
+}
+
+function brandMarkSvg() {
+  return `<g transform="translate(59.3 47.7) scale(0.515)">
+    <path d="M34 66h12l5 24H38z" fill="${COLORS.ink}"/>
+    <path d="M20 46 76 22v66L20 64z" fill="${COLORS.vermiglio}"/>
+    <rect x="11" y="44" width="11" height="22" rx="3" fill="${COLORS.ink}"/>
+    <path d="M36 42l13 13 13-15M49 55v14" fill="none" stroke="${COLORS.paper}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M88 36q11 19 0 38M101 26q18 29 0 58" fill="none" stroke="${COLORS.ink}" stroke-width="7" stroke-linecap="round"/>
+  </g>`
+}
+
+function headerSvg(copy) {
+  const black = fontBlack()
+  const bold = fontBold()
+  const wordX = 166
+  const wordY = 78.5
+  const wordSize = 57.5
+  const yammWidth = black.getAdvanceWidth('Yamm', wordSize)
+  const yamm = black.getPath('Yamm', wordX, wordY, wordSize, { kerning: true }).toPathData(1)
+  const it = black.getPath('IT!', wordX + yammWidth, wordY, wordSize, { kerning: true }).toPathData(1)
+  const kicker = fitPath(bold, copy.kicker, {
+    x: 169,
+    y: 119,
+    maxWidth: 872,
+    size: 30.5,
+    minSize: 20,
+  })
+  return `
+    ${brandMarkSvg()}
+    <path d="${yamm}" fill="${COLORS.ink}"/>
+    <path d="${it}" fill="${COLORS.vermiglio}"/>
+    <path d="${kicker.d}" fill="${COLORS.ink}"/>
+  `
+}
+
+function bannerSvg(copy) {
+  const bold = fontBold()
+  const baseline = 1304
+  const rightSize = 40.3
+  const rightText = 'yammit.app'
+  const rightWidth = bold.getAdvanceWidth(rightText, rightSize)
+  const rightX = 1079 - 42 - rightWidth
+  const right = bold.getPath(rightText, rightX, baseline, rightSize, { kerning: true }).toPathData(1)
+  const leftMax = Math.max(220, rightX - 24 - 42)
+  const left = fitPath(bold, copy.banner, {
+    x: 42,
+    y: baseline,
+    maxWidth: leftMax,
+    size: 37,
+    minSize: 20,
+  })
+  return `
+    <rect x="0" y="1258" width="${CARD_WIDTH}" height="${CARD_HEIGHT - 1258}" fill="${COLORS.vermiglio}"/>
+    <path d="${left.d}" fill="${COLORS.paper}"/>
+    <path d="${right}" fill="${COLORS.limone}"/>
+  `
+}
+
+/** Genera il JPEG 1080x1350 in formato Banditore a partire dalla locandina. */
+export async function composeInstagramCard(posterBuffer, event) {
+  const copy = cardCopy(event)
+  let oriented
+  try {
+    oriented = await sharp(posterBuffer)
+      .rotate()
+      .flatten({ background: COLORS.paper })
+      .toBuffer({ resolveWithObject: true })
+  } catch (err) {
+    throw new AdminError(
+      `Impossibile preparare la locandina JPEG: ${err instanceof Error ? err.message : 'immagine non valida'}.`,
+      400,
+    )
+  }
+  const sourceW = oriented.info.width
+  const sourceH = oriented.info.height
+  if (!sourceW || !sourceH) throw new AdminError('Locandina senza dimensioni valide.', 400)
+  const boxTop = 158
+  const boxWidth = 858
+  const boxHeight = 1073
+  const aspect = sourceW / sourceH
+  let renderW = boxHeight * aspect
+  let renderH = boxHeight
+  if (renderW > boxWidth) {
+    renderW = boxWidth
+    renderH = boxWidth / aspect
+  }
+  renderW = Math.max(1, Math.round(renderW))
+  renderH = Math.max(1, Math.round(renderH))
+  const left = Math.round((CARD_WIDTH - renderW) / 2)
+  const top = boxTop + Math.floor((boxHeight - renderH) / 2)
+  let poster
+  try {
+    poster = await sharp(oriented.data)
+      .resize(renderW, renderH, { fit: 'fill' })
+      .jpeg({ quality: 92, mozjpeg: true })
+      .toBuffer()
+  } catch (err) {
+    throw new AdminError(
+      `Impossibile preparare la locandina JPEG: ${err instanceof Error ? err.message : 'immagine non valida'}.`,
+      400,
+    )
+  }
+
+  const border = 4
+  const frameX = left - border
+  const frameY = top - border
+  const frameW = renderW + border * 2
+  const barTop = top + renderH
+  const barHeight = Math.max(0, Math.min(27, 1258 - barTop))
+  const barX = left + 10
+  const barW = Math.max(0, renderW - 9)
+
+  const overlay = `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}">
+    ${headerSvg(copy)}
+    <rect x="${frameX}" y="${frameY}" width="${frameW}" height="${border}" fill="${COLORS.ink}"/>
+    <rect x="${frameX}" y="${frameY}" width="${border}" height="${renderH + border}" fill="${COLORS.ink}"/>
+    <rect x="${left + renderW}" y="${frameY}" width="${border}" height="${renderH + border}" fill="${COLORS.ink}"/>
+    ${barHeight > 0 && barW > 0 ? `<rect x="${barX}" y="${barTop}" width="${barW}" height="${barHeight}" fill="${COLORS.ink}"/>` : ''}
+    ${bannerSvg(copy)}
+  </svg>`
+
+  try {
+    const buffer = await sharp({
+      create: { width: CARD_WIDTH, height: CARD_HEIGHT, channels: 3, background: COLORS.paper },
+    })
+      .composite([
+        { input: poster, left, top },
+        { input: Buffer.from(overlay, 'utf8'), left: 0, top: 0 },
+      ])
+      .jpeg({ quality: 90, mozjpeg: true })
+      .toBuffer()
+    return { buffer, kicker: copy.kicker, banner: copy.banner, width: CARD_WIDTH, height: CARD_HEIGHT }
+  } catch (err) {
+    throw new AdminError(
+      `Composizione della card Instagram non riuscita: ${err instanceof Error ? err.message : 'errore immagine'}.`,
+      500,
+    )
+  }
+}
