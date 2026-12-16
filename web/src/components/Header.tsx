@@ -50,14 +50,16 @@ function isActive(to: string, pathname: string): boolean {
 
 
 /** Fascia illustrata originale della testata: skyline della penisola,
- *  limoni e luci di festa. Solo CSS/SVG leggero, nessun asset esterno. */
+ *  limoni e luci di festa, confinata nella mast (header relative anche
+ *  su desktop, altrimenti l'SVG assoluta si stira su tutta la pagina).
+ *  Solo CSS/SVG leggero, nessun asset esterno. */
 function MastScene() {
   const lights = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
   return (
-    <svg aria-hidden viewBox="0 0 1200 170" preserveAspectRatio="xMidYMax slice" className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-full w-full opacity-70 md:opacity-100">
-      <path d="M0 170 L0 138 Q180 104 360 128 T760 118 T1200 132 L1200 170 Z" fill="#1b2340" opacity="0.38" />
-      <path d="M620 170 L620 118 h54 v52 M690 170 V96 h62 v74 M770 170 V126 h70 v44 M860 170 V82 h34 v88 M910 170 V112 h76 v58 M1004 170 V100 h58 v70 M1080 170 V124 h84 v46" fill="#1b2340" opacity="0.55" />
-      <path d="M682 96 L721 72 L760 96 M852 82 L877 54 L902 82 M996 100 L1033 76 L1070 100" fill="none" stroke="#1b2340" strokeWidth="10" opacity="0.55" />
+    <svg aria-hidden viewBox="0 0 1200 170" preserveAspectRatio="xMidYMax slice" className="pointer-events-none absolute inset-0 z-0 h-full w-full opacity-60 md:opacity-75">
+      <path d="M0 170 L0 138 Q180 104 360 128 T760 118 T1200 132 L1200 170 Z" fill="#1b2340" opacity="0.20" />
+      <path d="M620 170 L620 118 h54 v52 M690 170 V96 h62 v74 M770 170 V126 h70 v44 M860 170 V82 h34 v88 M910 170 V112 h76 v58 M1004 170 V100 h58 v70 M1080 170 V124 h84 v46" fill="#1b2340" opacity="0.30" />
+      <path d="M682 96 L721 72 L760 96 M852 82 L877 54 L902 82 M996 100 L1033 76 L1070 100" fill="none" stroke="#1b2340" strokeWidth="10" opacity="0.30" />
       <circle cx="877" cy="46" r="7" fill="#f2c230" className="mast-light" />
       <path d="M560 34 Q820 92 1180 26" fill="none" stroke="#fff3dc" strokeWidth="2" opacity="0.65" />
       {lights.map((i) => (
@@ -186,7 +188,7 @@ export function Header() {
         mast colorata con marchio e payoff, sotto barra inchiostro con tab
         sottolineate e CTA limone. Su mobile resta la mast compatta sticky
         (lingua sempre visibile) e naviga la bottom nav. */}
-    <header ref={ref} className="safe-x sticky top-0 z-40 overflow-visible bg-vermiglio shadow-[0_1px_0_rgba(27,35,64,0.35)] md:static md:shadow-none">
+    <header ref={ref} className="safe-x sticky top-0 z-40 overflow-visible bg-vermiglio shadow-[0_1px_0_rgba(27,35,64,0.35)] md:relative md:shadow-none">
       <div className="tile-strip relative z-10" aria-hidden />
       <MastScene />
       <div className="animate-ink-rise relative z-10 mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5 sm:gap-3 sm:px-6 md:py-4">

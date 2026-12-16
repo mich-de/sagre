@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 /* `Map` si chiama come il tipo di JavaScript: rinominata, perché un giorno
    qualcuno scriverà `new Map()` in questo file e non capirà l'errore. */
-import { Search, X, LayoutGrid, Rows3, Map as MapIcon, MapPin, ArrowDownWideNarrow, SlidersHorizontal, Bot, CalendarDays, Megaphone } from 'lucide-react'
+import { Search, X, LayoutGrid, Rows3, Map as MapIcon, MapPin, ArrowDownWideNarrow, SlidersHorizontal, Bot, CalendarDays, Megaphone, ChevronRight } from 'lucide-react'
 import { CATEGORIES } from '../lib/categorize'
 import {
   RANGES,
@@ -138,8 +138,12 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
       {/* Riga sempre raggiungibile: su desktop resta attaccata sotto la
           barra di navigazione mentre si scorre il cartellone. */}
       <div className="mt-3 flex items-center gap-2 border-t-2 border-dashed border-ink/20 bg-paper-hi pt-3 md:sticky md:top-[3.25rem] md:z-30 md:-mx-4 md:border-y-2 md:border-ink md:bg-paper md:px-4 md:py-2.5 md:shadow-[0_12px_20px_-16px_rgba(27,35,64,0.65)]">
-        <span className="hidden md:block">{filterButton('')}</span>
-        <nav aria-label="Scelte rapide" className="no-scrollbar -my-1 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1">
+        <span className="hidden shrink-0 md:block">{filterButton('')}</span>
+        {/* Desktop: i chip vanno a capo, nessuno tagliato a metà dal
+            conteggio (segnalazione Michele 16/12). Mobile: riga scorrevole
+            con sfumatura e freccia a destra, così si capisce che continua. */}
+        <div className="relative min-w-0 flex-1">
+        <nav aria-label="Scelte rapide" className="no-scrollbar -my-1 flex items-center gap-1.5 overflow-x-auto py-1 pr-9 md:my-0 md:flex-wrap md:overflow-visible md:py-0 md:pr-0">
           <QuickChip active={isToday} onClick={() => quickDay(todayIso, isToday)}>Oggi</QuickChip>
           <QuickChip active={isTomorrow} onClick={() => quickDay(tomorrowIso, isTomorrow)}>Domani</QuickChip>
           <QuickChip
@@ -148,7 +152,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
           >
             Weekend
           </QuickChip>
-          <span aria-hidden className="mx-0.5 h-6 w-0.5 shrink-0 bg-ink/20" />
+          <span aria-hidden className="mx-0.5 hidden h-6 w-0.5 shrink-0 bg-ink/20 lg:block" />
           {CATEGORIES.slice(0, 6).map((c) => {
             const on = categories.includes(c.key)
             return (
@@ -163,8 +167,15 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
             )
           })}
         </nav>
-        <span className="shrink-0 border-2 border-ink/20 bg-limone/35 px-2.5 py-2 text-[0.8rem] font-black whitespace-nowrap text-ink" aria-live="polite">
-          {shown === total ? `${total}` : `${shown}/${total}`}<span className="hidden sm:inline"> appuntamenti</span>{place && <span className="hidden xl:inline"> · {place}</span>}
+        <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 flex w-10 items-center justify-end bg-gradient-to-l from-paper-hi via-paper-hi/75 to-transparent text-ink/70 md:hidden">
+          <ChevronRight size={18} strokeWidth={2.8} />
+        </span>
+        </div>
+        {/* Conteggio fuori dallo scroll, badge suo separato dai chip. */}
+        <span className="ml-1 flex shrink-0 flex-col items-center justify-center self-center border-2 border-ink bg-limone px-2.5 py-1.5 leading-none whitespace-nowrap text-ink shadow-[2px_2px_0_#1b2340] md:ml-2 md:min-w-[5.5rem]" aria-live="polite">
+          <span className="font-display text-[1.05rem] font-black">{shown === total ? `${total}` : `${shown}/${total}`}</span>
+          <span className="mt-1 hidden text-[0.6rem] font-extrabold tracking-[0.08em] uppercase sm:block">appuntamenti</span>
+          {place && <span className="mt-1 hidden max-w-28 truncate text-[0.62rem] font-bold xl:block">{place}</span>}
         </span>
       </div>
 
@@ -354,7 +365,7 @@ function QuickChip({ active, color, onClick, children }: {
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`tile-chip flex min-h-11 shrink-0 items-center gap-1.5 border-2 px-3.5 text-[0.88rem] font-extrabold whitespace-nowrap transition active:scale-[0.97] ${active ? 'border-ink text-white shadow-[2px_2px_0_#1b2340]' : 'border-ink/35 bg-paper-hi text-ink hover:border-vermiglio hover:text-vermiglio'}`}
+      className={`tile-chip flex min-h-11 shrink-0 items-center gap-1.5 border-2 px-3 text-[0.88rem] font-extrabold whitespace-nowrap transition active:scale-[0.97] ${active ? 'border-ink text-white shadow-[2px_2px_0_#1b2340]' : 'border-ink/35 bg-paper-hi text-ink hover:border-vermiglio hover:text-vermiglio'}`}
       style={active ? { backgroundColor: color ?? '#d93a2b' } : undefined}
     >
       {color && <span className="h-2 w-2 rotate-45" style={{ backgroundColor: active ? '#fff' : color }} aria-hidden />}
