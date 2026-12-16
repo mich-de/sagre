@@ -1467,6 +1467,31 @@
       "label": "Instagram",
       "linkByName": true,
       "group": "luci-artista-salerno"
+    },
+    {
+      "id": "about-sorrento-eventi-web",
+      "name": "About Sorrento",
+      "detail": "aboutsorrento.com/eventi",
+      "category": "portali",
+      "platform": "web",
+      "url": "https://aboutsorrento.com/eventi/",
+      "town": "Penisola sorrentina",
+      "keywords": "about sorrento eventi programma natale sagre concerti feste penisola sorrentina comuni locandine",
+      "label": "Sito eventi",
+      "linkByName": true,
+      "group": "about-sorrento"
+    },
+    {
+      "id": "about-sorrento-feed-rss",
+      "name": "About Sorrento",
+      "detail": "aboutsorrento.com/feed — RSS",
+      "category": "portali",
+      "platform": "web",
+      "url": "https://aboutsorrento.com/feed/",
+      "town": "Penisola sorrentina",
+      "keywords": "about sorrento eventi programma natale sagre concerti feste penisola sorrentina comuni locandine",
+      "label": "Feed RSS",
+      "group": "about-sorrento"
     }
   ],
   "aliases": [
