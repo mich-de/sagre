@@ -288,8 +288,8 @@ export function OggiBot() {
           </div>
 
           <div className="shrink-0 border-t border-ink/15 bg-paper px-2.5 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
-            <div className="-mx-0.5 flex gap-1.5 overflow-x-auto px-0.5 pb-2" aria-label="Categorie rapide">
-              <button type="button" onClick={() => ask('Weekend')} className="tile-chip shrink-0 border-2 border-ink/35 bg-paper-hi px-2.5 py-1.5 text-[0.8rem] font-bold text-ink hover:border-vermiglio hover:text-vermiglio">
+            <div className="flex flex-wrap gap-1.5 pb-2" aria-label="Categorie rapide">
+              <button type="button" onClick={() => ask('Weekend')} className="tile-chip border-2 border-ink/35 bg-paper-hi px-2.5 py-1.5 text-[0.8rem] font-bold text-ink hover:border-vermiglio hover:text-vermiglio">
                 Weekend
               </button>
               {CATEGORIES.map((chip) => (
@@ -297,7 +297,7 @@ export function OggiBot() {
                   key={chip}
                   type="button"
                   onClick={() => ask(chip)}
-                  className="tile-chip shrink-0 border-2 border-ink/35 bg-paper-hi px-2.5 py-1.5 text-[0.8rem] font-bold text-ink hover:border-vermiglio hover:text-vermiglio"
+                  className="tile-chip border-2 border-ink/35 bg-paper-hi px-2.5 py-1.5 text-[0.8rem] font-bold text-ink hover:border-vermiglio hover:text-vermiglio"
                 >
                   {chip}
                 </button>
