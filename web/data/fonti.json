@@ -1836,6 +1836,68 @@
       "keywords": "positano notizie giornale eventi natale parlata pastori programma",
       "label": "Instagram · Giornale",
       "group": "positano-notizie"
+    },
+    {
+      "id": "visit-ischia-web",
+      "name": "Visit Ischia",
+      "detail": "visitischia.info",
+      "category": "portali",
+      "platform": "web",
+      "url": "https://www.visitischia.info/",
+      "town": "Ischia",
+      "keywords": "visit ischia eventi ischia ponte stalle strada borgo sapori natale",
+      "label": "Sito eventi",
+      "linkByName": true,
+      "group": "visit-ischia"
+    },
+    {
+      "id": "visit-ischia-events-instagram",
+      "name": "Visit Ischia",
+      "detail": "@visitischia_events",
+      "category": "portali",
+      "platform": "instagram",
+      "handle": "visitischia_events",
+      "town": "Ischia",
+      "keywords": "visit ischia eventi ischia ponte stalle strada borgo sapori natale",
+      "label": "Instagram · Eventi",
+      "group": "visit-ischia"
+    },
+    {
+      "id": "visit-ischia-official-instagram",
+      "name": "Visit Ischia",
+      "detail": "@visitischia.official",
+      "category": "portali",
+      "platform": "instagram",
+      "handle": "visitischia.official",
+      "town": "Ischia",
+      "keywords": "visit ischia eventi ischia ponte stalle strada borgo sapori natale",
+      "label": "Instagram",
+      "group": "visit-ischia"
+    },
+    {
+      "id": "locale-nalu-trattoria-web",
+      "name": "NaLù Trattoria",
+      "detail": "nalutrattoriasorrento.it",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "https://nalutrattoriasorrento.it/",
+      "town": "Sorrento",
+      "keywords": "nalu trattoria sorrento piazza sant antonino brunch vigilia natale capodanno cuoppo",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "nalu-trattoria"
+    },
+    {
+      "id": "locale-nalu-trattoria-instagram",
+      "name": "NaLù Trattoria",
+      "detail": "@nalu.trattoria.sorrento",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "nalu.trattoria.sorrento",
+      "town": "Sorrento",
+      "keywords": "nalu trattoria sorrento piazza sant antonino brunch vigilia natale capodanno cuoppo",
+      "label": "Instagram · Locale",
+      "group": "nalu-trattoria"
     }
   ],
   "aliases": [
