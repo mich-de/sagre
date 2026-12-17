@@ -177,14 +177,14 @@ export function Home() {
       <section className="no-print relative animate-ink-rise pt-4 pb-4 sm:pt-8">
         <p className="eyebrow ribbon leading-relaxed">Sagre · presepi viventi · tombolate scostumate · concerti</p>
         <div className="mt-1.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <h1 className="font-display text-[2.2rem] leading-[1.02] tracking-tight text-ink sm:text-6xl">
+          <h1 className="font-display text-[1.9rem] leading-[1.02] tracking-tight text-ink sm:text-6xl">
             <BrandMark className="mr-3 inline-block h-[0.95em] w-auto align-[-0.12em]" />
             Yamm<span className="text-vermiglio">IT!</span>
             <span className="mt-1 block font-display text-[1.2rem] leading-tight font-semibold tracking-normal text-ottanio italic sm:text-2xl">
               sagre ed eventi in {SITE_WHERE}
             </span>
           </h1>
-          <p className="hand pb-1 text-[1.45rem] leading-tight text-ottanio">
+          <p className="hand hidden pb-1 text-[1.45rem] leading-tight text-ottanio sm:block">
             appeso in piazza,
             <br />
             ma si aggiorna da solo
@@ -199,7 +199,7 @@ export function Home() {
           <strong className="font-display text-[1.05rem] font-extrabold text-ink">
             {SITE_PAYOFF}
           </strong>{' '}
-          {SITE_SPIRIT}{' '}
+          <span className="hidden sm:inline">{SITE_SPIRIT} </span>
           <Link
             to="/cosa-e"
             className="font-bold whitespace-nowrap text-ink underline decoration-limone decoration-[3px] underline-offset-4 hover:text-vermiglio"

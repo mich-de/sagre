@@ -170,6 +170,42 @@ function slugOf(e) {
 function eventUrl(e) { return `${ORIGIN}/evento/${slugOf(e)}/` }
 const escHtml = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const plain = (t) => String(t || '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim()
+// Mai tagliare a metà parola in meta/schema: confine di parola + ellissi.
+const truncateWords = (t, max) => {
+  const s = plain(t)
+  if (s.length <= max) return s
+  const cut = s.slice(0, max - 1)
+  const at = cut.lastIndexOf(' ')
+  return `${(at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[\s,;:.\-–—]+$/, '')}…`
+}
+// Prezzo solo se dichiarato in descrizione: gratuito esplicito o importo €.
+function offersOf(e) {
+  const d = e.description || ''
+  if (/\b(ingresso (?:libero|gratuito)|gratuito|gratis|free entry)\b/i.test(d) && !/\b(non|non è|non e')\s+(?:gratuito|gratis)\b/i.test(d)) {
+    return { '@type': 'Offer', price: 0, priceCurrency: 'EUR', availability: 'https://schema.org/InStock', url: eventUrl(e) }
+  }
+  const m = d.match(/(?:€\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)|(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*€)/)
+  if (m) {
+    const raw = m[1] || m[2]
+    const price = /^\d{1,3}(?:\.\d{3})+/.test(raw) ? Number(raw.replace(/\./g, '').replace(',', '.')) : Number(raw.replace(',', '.'))
+    return { '@type': 'Offer', price, priceCurrency: 'EUR', availability: 'https://schema.org/InStock', url: eventUrl(e) }
+  }
+  return null
+}
+// Organizzatore solo se la descrizione lo dichiara (Fonte:/a cura di/organizzato da).
+function organizerOf(e) {
+  const d = plain(e.description)
+  const m = d.match(/(?:a cura di|organizzato da(?:l|lla|llo|lle|i|gli)?|organizzazione)\s*:?\s*([^.;\n]{3,80})/i)
+    || d.match(/fonte\s*:?\s*([^.;\n]{3,80})/i)
+  if (!m) return null
+  const name = m[1].replace(/\s+(?:https?:|www\.).*$/i, '').trim()
+  if (/^(post|pagina|profilo|sito|articolo|locandina)\b/i.test(name)) return null
+  return name ? { '@type': 'Organization', name } : null
+}
+function localityOf(location) {
+  const parts = String(location || '').split(',').map((s) => s.trim()).filter(Boolean)
+  return parts.length > 1 ? parts[parts.length - 1] : ''
+}
 const romeHM = (iso) => {
   const parts = new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Rome' }).formatToParts(new Date(iso))
   return { h: Number(parts.find((x) => x.type === 'hour').value) % 24, m: Number(parts.find((x) => x.type === 'minute').value) }
@@ -227,16 +263,31 @@ for (const e of events) {
   const slug = slugOf(e), url = eventUrl(e), img = posterAbs(e), og = ogImage(e)
   slugById[e.id] = slug
   const when = fmtDate(e)
-  const desc = plain(`${e.title}: ${when}${e.location ? `, ${e.location}` : ''}. ${plain(e.description).slice(0, 220)}`).slice(0, 300)
+  const desc = truncateWords(`${e.title}: ${when}${e.location ? `, ${e.location}` : ''}. ${truncateWords(e.description, 220)}`, 300)
   const target = `/#/evento/${slug}`
-  const ld = { '@context': 'https://schema.org', '@type': 'Event', name: e.title, startDate: e.start, endDate: e.end || e.start,
-    eventStatus: 'https://schema.org/EventScheduled', url, image: [img], description: desc,
-    ...(e.location ? { location: { '@type': 'Place', name: e.location, address: e.location } } : {}) }
+  // endDate onesta: solo fine esplicita in locandina o intervallo tutto-giorno
+  // plurigiorno; le durate di comodo non sono chiusure vere.
+  const endHM = explicitEnd(e)
+  const schemaEnd = endHM ? e.end : (e.allDay && e.end && e.end.slice(0, 10) > e.start.slice(0, 10) ? e.end.slice(0, 10) : null)
+  const offers = offersOf(e), organizer = organizerOf(e), locality = localityOf(e.location)
+  const ld = { '@context': 'https://schema.org', '@type': 'Event', name: e.title, startDate: e.start,
+    ...(schemaEnd ? { endDate: schemaEnd } : {}),
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    url, image: [img], description: desc,
+    ...(offers ? { offers } : {}), ...(organizer ? { organizer } : {}),
+    ...(e.location ? { location: { '@type': 'Place', name: e.location,
+      address: { '@type': 'PostalAddress', streetAddress: e.location, ...(locality ? { addressLocality: locality } : {}), addressCountry: 'IT' } } } : {}) }
   const html = `<!doctype html><html lang="it"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escHtml(e.title)} — ${escHtml(when)} | YammIT!</title>
 <meta name="description" content="${escHtml(desc)}">
 <link rel="canonical" href="${url}">
+<link rel="alternate" hreflang="it" href="${url}">
+<link rel="alternate" hreflang="en" href="${url}?lang=en">
+<link rel="alternate" hreflang="es" href="${url}?lang=es">
+<link rel="alternate" hreflang="pt" href="${url}?lang=pt">
+<link rel="alternate" hreflang="x-default" href="${url}">
 <meta property="og:type" content="event"><meta property="og:locale" content="it_IT">
 <meta property="og:site_name" content="YammIT!">
 <meta property="og:title" content="${escHtml(e.title)}">
@@ -253,17 +304,23 @@ for (const e of events) {
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 </head><body>
 <h1>${escHtml(e.title)}</h1><p>${escHtml(when)}${e.location ? ` · ${escHtml(e.location)}` : ''}</p>
-<p>${escHtml(plain(e.description).slice(0, 600))}</p>
+<p>${escHtml(truncateWords(e.description, 600))}</p>
 <p><a href="${target}">Apri la scheda evento con locandina e dettagli</a></p>
-<script>location.replace(${JSON.stringify(target)})</script>
+<script>var l=new URLSearchParams(location.search).get('lang');location.replace((l?('/?lang='+encodeURIComponent(l)):'')+${JSON.stringify(target)})</script>
 </body></html>`
   mkdirSync(join(eventoDir, slug), { recursive: true })
   writeFileSync(join(eventoDir, slug, 'index.html'), html)
 }
+const lastmodOf = (e) => {
+  const raw = e.updated || e.created || ''
+  const d = raw ? new Date(raw) : null
+  return d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : null
+}
+const homeLastmod = future.map(lastmodOf).filter(Boolean).sort().pop()
 const sitemap = ['<?xml version="1.0" encoding="UTF-8"?>',
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-  `<url><loc>${ORIGIN}/</loc></url>`,
-  ...future.map((e) => `<url><loc>${eventUrl(e)}</loc></url>`),
+  `<url><loc>${ORIGIN}/</loc>${homeLastmod ? `<lastmod>${homeLastmod}</lastmod>` : ''}</url>`,
+  ...future.map((e) => { const lm = lastmodOf(e); return `<url><loc>${eventUrl(e)}</loc>${lm ? `<lastmod>${lm}</lastmod>` : ''}</url>` }),
   '</urlset>'].join('\n')
 writeFileSync(join(root, 'public', 'sitemap.xml'), sitemap)
 // Sitemap e pagine devono nascere insieme: un URL futuro senza index.html
