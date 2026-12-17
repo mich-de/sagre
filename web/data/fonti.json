@@ -1312,6 +1312,17 @@
       "label": "Instagram · Locale"
     },
     {
+      "id": "locale-mama-ines-club",
+      "name": "Mama Ines Club",
+      "detail": "@mamaines_club",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "mamaines_club",
+      "town": "Cercola",
+      "keywords": "mama ines club maison the place of art toyroomworld toyroom cercola napoli eventi club discoteca cena dj",
+      "label": "Instagram · Locale"
+    },
+    {
       "id": "artista-francesco-pollio-5",
       "name": "Francesco Pollio",
       "category": "organizzatori",
@@ -1657,6 +1668,16 @@
       "category": "organizzatori",
       "town": "Sorrento",
       "query": "roberto_porzio_"
+    },
+    {
+      "tokens": [
+        "mamainesclub",
+        "mamaines"
+      ],
+      "name": "Mama Ines Club",
+      "category": "hotel-locali",
+      "town": "Cercola",
+      "query": "mamaines_club"
     },
     {
       "tokens": [
