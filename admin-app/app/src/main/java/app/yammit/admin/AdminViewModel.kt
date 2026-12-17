@@ -1,0 +1,260 @@
+package app.yammit.admin
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.yammit.admin.data.AdminApi
+import app.yammit.admin.data.AdminApiException
+import app.yammit.admin.data.AdminData
+import app.yammit.admin.data.AdminSession
+import app.yammit.admin.data.ChangelogEntry
+import app.yammit.admin.data.CommitInfo
+import app.yammit.admin.data.CsvEvent
+import app.yammit.admin.data.DeleteEventResponse
+import app.yammit.admin.data.InstagramPreviewResponse
+import app.yammit.admin.data.InstagramPublishResponse
+import app.yammit.admin.data.InstagramStatus
+import app.yammit.admin.data.SaveChangelogResponse
+import app.yammit.admin.data.SaveCsvResponse
+import app.yammit.admin.data.SaveEventResponse
+import app.yammit.admin.data.SaveFontiResponse
+import app.yammit.admin.data.SecurityInfo
+import app.yammit.admin.data.TotpGenerated
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+data class NoticeData(
+    val kind: String,
+    val text: String,
+    val commit: CommitInfo? = null,
+)
+
+class AdminViewModel : ViewModel() {
+    var session by mutableStateOf<AdminSession?>(null)
+        private set
+    var checking by mutableStateOf(true)
+        private set
+    var sessionError by mutableStateOf<String?>(null)
+        private set
+
+    var data by mutableStateOf<AdminData?>(null)
+        private set
+    var loadingData by mutableStateOf(false)
+        private set
+    var loadError by mutableStateOf<String?>(null)
+        private set
+
+    var notice by mutableStateOf<NoticeData?>(null)
+        private set
+
+    var changelog by mutableStateOf<List<ChangelogEntry>?>(null)
+        private set
+    var changelogLoading by mutableStateOf(false)
+        private set
+    var changelogError by mutableStateOf<String?>(null)
+        private set
+
+    private suspend fun <T> safe(action: String, block: suspend () -> T): Result<T> {
+        return try {
+            Result.success(block())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e is AdminApiException && e.status == 401 && action !in setOf("login", "session")) {
+                session = session?.copy(authenticated = false)
+                sessionError = "Sessione scaduta: accedi di nuovo."
+            }
+            Result.failure(e)
+        }
+    }
+
+    fun showNotice(kind: String, text: String, commit: CommitInfo? = null) {
+        notice = NoticeData(kind, text, commit)
+    }
+
+    fun clearNotice() {
+        notice = null
+    }
+
+    fun refreshSession() {
+        viewModelScope.launch {
+            refreshSessionNow()
+        }
+    }
+
+    private suspend fun refreshSessionNow() {
+        checking = true
+        sessionError = null
+        safe("session") { AdminSession.fromJson(AdminApi.call("session")) }
+            .onSuccess { next ->
+                session = next
+                if (next.authenticated) loadDataNow() else data = null
+            }
+            .onFailure { err ->
+                session = null
+                sessionError = err.message ?: "Server dell'ufficio non raggiungibile."
+            }
+        checking = false
+    }
+
+    private suspend fun loadDataNow() {
+        loadingData = true
+        loadError = null
+        safe("data") { AdminData.fromJson(AdminApi.call("data")) }
+            .onSuccess { data = it }
+            .onFailure { loadError = it.message ?: "Impossibile leggere i dati." }
+        loadingData = false
+    }
+
+    fun loadData() {
+        viewModelScope.launch { loadDataNow() }
+    }
+
+    suspend fun login(password: String, code: String): Result<Unit> {
+        val result = safe("login") {
+            val payload = JSONObject().put("password", password)
+            if (code.isNotBlank()) payload.put("code", code.trim())
+            AdminApi.call("login", payload)
+            Unit
+        }
+        if (result.isSuccess) refreshSessionNow()
+        return result
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            safe("logout") { AdminApi.call("logout") }
+            AdminApi.clearSession()
+            data = null
+            notice = null
+            changelog = null
+            changelogError = null
+            refreshSessionNow()
+        }
+    }
+
+    suspend fun saveEvent(
+        event: CsvEvent,
+        original: CsvEvent?,
+        posterBase64: String?,
+    ): Result<SaveEventResponse> = safe("save-event") {
+        val payload = JSONObject().put("event", event.toJson())
+        if (original != null) {
+            payload.put("original", JSONObject().put("id", original.id).put("inizio", original.inizio))
+        } else {
+            payload.put("original", JSONObject.NULL)
+        }
+        if (!posterBase64.isNullOrBlank()) payload.put("poster", posterBase64)
+        val res = SaveEventResponse.fromJson(AdminApi.call("save-event", payload))
+        if (res.files.isNotEmpty()) data = data?.copy(files = res.files)
+        res
+    }
+
+    suspend fun deleteEvent(id: String, inizio: String): Result<DeleteEventResponse> = safe("delete-event") {
+        val payload = JSONObject().put("id", id).put("inizio", inizio)
+        val res = DeleteEventResponse.fromJson(AdminApi.call("delete-event", payload))
+        if (res.files.isNotEmpty()) data = data?.copy(files = res.files)
+        res
+    }
+
+    suspend fun saveCsv(name: String, content: String): Result<SaveCsvResponse> = safe("save-csv") {
+        val res = SaveCsvResponse.fromJson(
+            AdminApi.call("save-csv", JSONObject().put("name", name).put("content", content)),
+        )
+        if (res.files.isNotEmpty()) data = data?.copy(files = res.files)
+        res
+    }
+
+    suspend fun saveFonti(config: JSONObject): Result<SaveFontiResponse> = safe("save-fonti") {
+        val res = SaveFontiResponse.fromJson(
+            AdminApi.call("save-fonti", JSONObject().put("config", config)),
+        )
+        data = data?.copy(fonti = res.fonti)
+        res
+    }
+
+    fun ensureChangelogLoaded() {
+        if (changelog != null || changelogLoading) return
+        reloadChangelog()
+    }
+
+    fun reloadChangelog() {
+        viewModelScope.launch {
+            changelogLoading = true
+            changelogError = null
+            safe("changelog") { AdminApi.fetchChangelog() }
+                .onSuccess { changelog = it }
+                .onFailure { changelogError = it.message ?: "Impossibile leggere il changelog." }
+            changelogLoading = false
+        }
+    }
+
+    suspend fun saveChangelogEntry(
+        entry: ChangelogEntry,
+        originalDate: String,
+        originalTitleIt: String,
+    ): Result<SaveChangelogResponse> = safe("save-changelog-entry") {
+        val payload = JSONObject()
+            .put(
+                "original",
+                JSONObject().put("date", originalDate).put("titleIt", originalTitleIt),
+            )
+            .put("entry", entry.toJson())
+        val res = SaveChangelogResponse.fromJson(AdminApi.call("save-changelog-entry", payload))
+        if (res.entries.isNotEmpty()) changelog = res.entries
+        res
+    }
+
+    suspend fun instagramStatus(): Result<InstagramStatus> = safe("instagram-status") {
+        InstagramStatus.fromJson(AdminApi.call("instagram-status"))
+    }
+
+    suspend fun instagramPreview(event: CsvEvent): Result<InstagramPreviewResponse> = safe("instagram-preview") {
+        InstagramPreviewResponse.fromJson(
+            AdminApi.call(
+                "instagram-preview",
+                JSONObject().put("id", event.id).put("inizio", event.inizio),
+            ),
+        )
+    }
+
+    suspend fun instagramPublish(event: CsvEvent, caption: String): Result<InstagramPublishResponse> =
+        safe("instagram-publish") {
+            InstagramPublishResponse.fromJson(
+                AdminApi.call(
+                    "instagram-publish",
+                    JSONObject()
+                        .put("id", event.id)
+                        .put("inizio", event.inizio)
+                        .put("caption", caption)
+                        .put("confirmed", true),
+                ),
+            )
+        }
+
+    suspend fun loadSecurity(): Result<SecurityInfo> = safe("security") {
+        SecurityInfo.fromJson(AdminApi.call("security"))
+    }
+
+    suspend fun totpGenerate(): Result<TotpGenerated> = safe("totp-generate") {
+        TotpGenerated.fromJson(AdminApi.call("totp-generate"))
+    }
+
+    suspend fun totpEnable(setupToken: String, code: String): Result<Unit> = safe("totp-enable") {
+        AdminApi.call(
+            "totp-enable",
+            JSONObject().put("setupToken", setupToken).put("code", code.trim()),
+        )
+        session = session?.copy(totpRequired = true, totpConfigured = true)
+        Unit
+    }
+
+    suspend fun totpDisable(code: String): Result<Unit> = safe("totp-disable") {
+        AdminApi.call("totp-disable", JSONObject().put("code", code.trim()))
+        session = session?.copy(totpRequired = false, totpConfigured = false)
+        Unit
+    }
+}
