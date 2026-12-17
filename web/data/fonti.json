@@ -1589,6 +1589,16 @@
       "keywords": "piazza vanvitelli castellammare di stabia corso vittorio emanuele locale brunch dj circo nero natale vigilia",
       "label": "Instagram · Locale",
       "group": "piazza-vanvitelli"
+    },
+    {
+      "id": "comunita-forumdeigiovanisantagnello",
+      "name": "Forum dei Giovani Sant'Agnello",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "forumdeigiovanisantagnello",
+      "town": "Sant'Agnello",
+      "keywords": "forum giovani eventi natale sant'agnello vigilia",
+      "label": "Instagram · Forum Giovani"
     }
   ],
   "aliases": [
