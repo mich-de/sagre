@@ -1564,6 +1564,31 @@
       "keywords": "movicoast movi in trekk escursioni trekking sentiero degli dei agerola ravello costiera amalfitana cai",
       "label": "Instagram · Trekking",
       "group": "movicoast"
+    },
+    {
+      "id": "piazza-vanvitelli-web",
+      "name": "Piazza Vanvitelli",
+      "detail": "piazza-vanvitelli.it",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "https://www.piazza-vanvitelli.it/",
+      "town": "Castellammare di Stabia",
+      "keywords": "piazza vanvitelli castellammare di stabia corso vittorio emanuele locale brunch dj circo nero natale vigilia",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "piazza-vanvitelli"
+    },
+    {
+      "id": "piazza-vanvitelli-instagram",
+      "name": "Piazza Vanvitelli",
+      "detail": "@piazza_vanvitelli",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "piazza_vanvitelli",
+      "town": "Castellammare di Stabia",
+      "keywords": "piazza vanvitelli castellammare di stabia corso vittorio emanuele locale brunch dj circo nero natale vigilia",
+      "label": "Instagram · Locale",
+      "group": "piazza-vanvitelli"
     }
   ],
   "aliases": [
