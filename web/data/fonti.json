@@ -1898,6 +1898,30 @@
       "keywords": "nalu trattoria sorrento piazza sant antonino brunch vigilia natale capodanno cuoppo",
       "label": "Instagram · Locale",
       "group": "nalu-trattoria"
+    },
+    {
+      "id": "organizzatori-facimm-massa-instagram",
+      "name": "Facimm' Massa",
+      "detail": "@facimm.massa",
+      "category": "organizzatori",
+      "platform": "instagram",
+      "handle": "facimm.massa",
+      "town": "Massa Lubrense",
+      "keywords": "facimm massa sant agata due golfi brunch capodanno mixed by erry eventi",
+      "label": "Instagram · Organizzatori",
+      "group": "facimm-massa"
+    },
+    {
+      "id": "comune-massa-lubrense-instagram",
+      "name": "Comune di Massa Lubrense",
+      "detail": "@comunedimassalubrense",
+      "category": "comuni",
+      "platform": "instagram",
+      "handle": "comunedimassalubrense",
+      "town": "Massa Lubrense",
+      "keywords": "comune massa lubrense sant agata due golfi eventi natale capodanno brunch",
+      "label": "Instagram · Comune",
+      "group": "comune-massa-lubrense"
     }
   ],
   "aliases": [
@@ -2077,6 +2101,24 @@
       "category": "hotel-locali",
       "town": "Piano di Sorrento",
       "query": "dellerose_cinemateatro"
+    },
+    {
+      "tokens": [
+        "facimmmassa"
+      ],
+      "name": "Facimm' Massa",
+      "category": "organizzatori",
+      "town": "Massa Lubrense",
+      "query": "facimm.massa"
+    },
+    {
+      "tokens": [
+        "comunedimassalubrense"
+      ],
+      "name": "Comune di Massa Lubrense",
+      "category": "comuni",
+      "town": "Massa Lubrense",
+      "query": "comunedimassalubrense"
     }
   ]
 }
