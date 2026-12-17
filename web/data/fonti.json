@@ -1599,6 +1599,68 @@
       "town": "Sant'Agnello",
       "keywords": "forum giovani eventi natale sant'agnello vigilia",
       "label": "Instagram · Forum Giovani"
+    },
+    {
+      "id": "locale-da-giovanni-o-faticone-instagram",
+      "name": "Da Giovanni O'Faticone",
+      "detail": "@da_giovanni_o_faticone93",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "da_giovanni_o_faticone93",
+      "town": "Piano di Sorrento",
+      "keywords": "da giovanni o faticone pizzeria trattoria pizza piano sorrento brunch natale vigilia tappezziere",
+      "label": "Instagram · Locale",
+      "group": "da-giovanni-o-faticone"
+    },
+    {
+      "id": "locale-il-caffe-del-tappezziere-web",
+      "name": "Il Caffè del Tappezziere",
+      "detail": "ilcaffedeltappezziere.it",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "https://www.ilcaffedeltappezziere.it/",
+      "town": "Sant'Agnello",
+      "keywords": "il caffe del tappezziere sant agnello via san sergio brunch natale vigilia giovanni faticone pizza dj",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "il-caffe-del-tappezziere"
+    },
+    {
+      "id": "locale-il-caffe-del-tappezziere-instagram",
+      "name": "Il Caffè del Tappezziere",
+      "detail": "@ilcaffedeltappezziere",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "ilcaffedeltappezziere",
+      "town": "Sant'Agnello",
+      "keywords": "il caffe del tappezziere sant agnello via san sergio brunch natale vigilia giovanni faticone pizza dj",
+      "label": "Instagram · Locale",
+      "group": "il-caffe-del-tappezziere"
+    },
+    {
+      "id": "locale-oasi-american-bar-web",
+      "name": "Oasi American Bar",
+      "detail": "oasiamericanbar.it",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "https://www.oasiamericanbar.it/",
+      "town": "Castellammare di Stabia",
+      "keywords": "oasi american bar eventi castellammare stabia passeggiata archeologica aperitivo bollicine natale vigilia",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "oasi-american-bar-castellammare"
+    },
+    {
+      "id": "locale-oasi-american-bar-instagram",
+      "name": "Oasi American Bar",
+      "detail": "@oasi_american_bar",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "oasi_american_bar",
+      "town": "Castellammare di Stabia",
+      "keywords": "oasi american bar eventi castellammare stabia passeggiata archeologica aperitivo bollicine natale vigilia",
+      "label": "Instagram · Locale",
+      "group": "oasi-american-bar-castellammare"
     }
   ],
   "aliases": [
