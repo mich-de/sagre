@@ -341,13 +341,13 @@ button:not(:disabled) {
   pointer-events: none;
 }
 /* Muro locandine: fogli appuntati, appena storti, dritti al passaggio. */
-.poster-wall > a:nth-child(odd) .poster-pin { transform: rotate(-.7deg); }
-.poster-wall > a:nth-child(even) .poster-pin { transform: rotate(.7deg); }
-.poster-wall > a:hover .poster-pin,
-.poster-wall > a:focus-visible .poster-pin { transform: rotate(0); }
+.poster-wall > .poster-cell:nth-child(odd) .poster-pin { transform: rotate(-.7deg); }
+.poster-wall > .poster-cell:nth-child(even) .poster-pin { transform: rotate(.7deg); }
+.poster-wall > .poster-cell:hover .poster-pin,
+.poster-wall > .poster-cell:focus-within .poster-pin { transform: rotate(0); }
 .poster-wall .poster-pin { transition: transform 160ms ease; }
 @media (prefers-reduced-motion: reduce) {
-  .poster-wall > a .poster-pin { transform: none; }
+  .poster-wall .poster-pin { transform: none; }
   .tile-chip:hover { transform: none; }
 }
 

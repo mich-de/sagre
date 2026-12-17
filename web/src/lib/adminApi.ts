@@ -112,6 +112,8 @@ export interface InstagramPreviewResponse {
   height: number
   kicker?: string
   banner?: string
+  address?: string
+  source?: string
 }
 
 export interface InstagramPublishResponse {

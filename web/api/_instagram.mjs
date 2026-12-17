@@ -274,6 +274,8 @@ export function createInstagramService({
         height: card.height,
         kicker: card.kicker,
         banner: card.banner,
+        address: card.address,
+        source: card.source,
       }
     },
 

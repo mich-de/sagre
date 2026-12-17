@@ -71,10 +71,17 @@ export function instagramHandle(description: string): string | null {
   /* Prima la riga Fonte, che è dove l'handle è dichiarato; poi un
      «Instagram @handle» nel testo. Un @ qualsiasi potrebbe essere un artista
      citato, e sulla card deve andare il profilo dell'evento. */
-  const fonte = description.match(/^.*\bFonte:.*$/im)?.[0] ?? ''
-  const fromFonte = fonte.match(/@([A-Za-z0-9._]{2,30})/)?.[1]
-  if (fromFonte && /instagram/i.test(fonte)) return fromFonte
-  const named = description.match(/instagram[^@\n]{0,24}@([A-Za-z0-9._]{2,30})/i)?.[1]
+  const fonte = description
+    .split(/\r?\n/)
+    .filter((line) => /\bFonte\s*:/i.test(line))
+    .join(' ')
+  if (/instagram/i.test(fonte)) {
+    const fromFonte = fonte.match(/@([A-Za-z0-9._]{2,30})/)?.[1]?.replace(/\.+$/, '')
+    if (fromFonte) return fromFonte
+    const profile = fonte.match(/instagram\.com\/([A-Za-z0-9._]{2,30})\/?(?:[\s,;)]|$)/i)?.[1]
+    if (profile && !/^(?:p|reel|reels|tv|explore|stories)$/i.test(profile)) return profile.replace(/\.+$/, '')
+  }
+  const named = description.match(/instagram[^@\n]{0,24}@([A-Za-z0-9._]{2,30})/i)?.[1]?.replace(/\.+$/, '')
   return named ?? null
 }
 

@@ -13,6 +13,9 @@ import { AiAutoBadge } from '../components/AiAutoBadge'
 import { eventSlug } from '../lib/eventUrl'
 import { changelogUrl } from '../lib/dataSource'
 import { isOver } from '../lib/dates'
+import { csvEventFromCalendar } from '../lib/eventsCsv'
+import { useAdminSession } from '../hooks/useAdminSession'
+import { InstagramPostButton } from '../components/InstagramPostModal'
 import type { CalendarEvent } from '../lib/googleCalendar'
 
 interface ChangelogEntry {
@@ -33,6 +36,7 @@ type Item =
 export function Aggiornamenti() {
   const { events, loading, error } = useCalendarEvents()
   const { extrasOf } = useEventExtras()
+  const isAdmin = useAdminSession()
   const [changelog, setChangelog] = useState<ChangelogEntry[]>([])
   const lang = currentLang()
   const [params, setParams] = useSearchParams()
@@ -169,6 +173,7 @@ export function Aggiornamenti() {
                     </p>
                   </article>
                 ) : (
+                  <div>
                   <Link
                     to={`/evento/${eventSlug(item.event)}?vista=list`}
                     className="group flex gap-3.5 border border-ink/25 bg-paper-hi/70 p-3 transition hover:border-ink hover:bg-paper-hi sm:gap-4 sm:p-4"
@@ -212,6 +217,15 @@ export function Aggiornamenti() {
                       </span>
                     </span>
                   </Link>
+                  {isAdmin && (
+                    <div className="mt-2 flex justify-end">
+                      <InstagramPostButton
+                        event={csvEventFromCalendar(item.event, resolvePoster(item.event, extrasOf(item.event.id)))}
+                        variant="compact"
+                      />
+                    </div>
+                  )}
+                  </div>
                 )}
               </li>
             )

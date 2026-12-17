@@ -1,13 +1,11 @@
 // Ufficio CSV e fonti: modifica gli eventi nei CSV mensili, i file grezzi e
 // l'elenco fonti della pagina Fonti. In sviluppo parla col middleware Vite,
 // in produzione con la funzione Vercel (commit su GitHub).
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  AlertTriangle,
+  ArrowDownUp,
   ArrowLeft,
-  Camera,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -26,11 +24,9 @@ import {
   RefreshCw,
   Save,
   Search,
-  Send,
   ShieldCheck,
   Trash2,
   Upload,
-  X,
 } from 'lucide-react'
 import {
   adminApi,
@@ -40,9 +36,6 @@ import {
   type AdminSession,
   type CommitInfo,
   type DeleteEventResponse,
-  type InstagramPreviewResponse,
-  type InstagramPublishResponse,
-  type InstagramStatus,
   type SaveCsvResponse,
   type SaveEventResponse,
   type SaveFontiResponse,
@@ -59,9 +52,12 @@ import {
   validateEvent,
   type CsvEvent,
 } from '../lib/eventsCsv'
+import { parseEventDate } from '../lib/dates'
 import { addDaysIso, formatEventWhenIt, isoToRomeInput, romeInputToIso } from '../lib/romeTime'
-import { eventCanonicalUrl } from '../lib/eventUrl'
 import { formatBytes, preparePoster, type PreparedPoster } from '../lib/posterPrep'
+import { btnDanger, btnGhost, btnPrimary, Field, inputCls, Modal, Notice } from '../components/AdminUi'
+import { InstagramPostButton } from '../components/InstagramPostModal'
+import { invalidateAdminSession } from '../hooks/useAdminSession'
 import { posterUrl } from '../lib/dataSource'
 import {
   EMPTY_FONTI_CONFIG,
@@ -75,96 +71,6 @@ import {
   type FontiPlatform,
   type FontiSourceConfig,
 } from '../lib/fontiConfig'
-
-const inputCls =
-  'w-full border border-ink/15 bg-paper px-3 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm'
-const btnPrimary =
-  'stamp-btn tap inline-flex min-h-11 items-center justify-center gap-2 bg-vermiglio px-4 py-2.5 text-[0.72rem] font-bold tracking-[0.04em] uppercase text-paper-hi disabled:cursor-not-allowed disabled:opacity-50'
-const btnGhost =
-  'tap inline-flex min-h-11 items-center justify-center gap-2 border-2 border-ink bg-paper-hi px-3 py-2 text-[0.72rem] font-bold tracking-[0.04em] uppercase text-ink transition hover:bg-limone/40 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio disabled:cursor-not-allowed disabled:opacity-50'
-const btnDanger =
-  'tap inline-flex min-h-11 items-center justify-center gap-2 border-2 border-vermiglio bg-paper-hi px-3 py-2 text-[0.72rem] font-bold tracking-[0.04em] uppercase text-vermiglio transition hover:bg-vermiglio hover:text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio disabled:cursor-not-allowed disabled:opacity-50'
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-[0.68rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">{label}</span>
-      {children}
-      {hint && <span className="mt-1 block text-[0.72rem] leading-snug text-ink-faint">{hint}</span>}
-    </label>
-  )
-}
-
-function Modal({
-  title,
-  onClose,
-  children,
-  wide,
-}: {
-  title: string
-  onClose: () => void
-  children: ReactNode
-  wide?: boolean
-}) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.body.style.overflow = previous
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [onClose])
-
-  return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-ink/60 p-2 backdrop-blur-[2px] sm:p-6">
-      <button type="button" aria-label="Chiudi" onClick={onClose} className="fixed inset-0 cursor-default" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className={`ink-box relative my-2 w-full bg-paper-hi p-4 sm:my-6 sm:p-6 ${wide ? 'max-w-3xl' : 'max-w-xl'}`}
-      >
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <h2 className="font-display text-[1.6rem] leading-none font-black text-ink">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Chiudi"
-            className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-ink bg-paper-hi text-ink"
-          >
-            <X size={20} strokeWidth={2.6} aria-hidden />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>,
-    document.body,
-  )
-}
-
-function Notice({ kind, children }: { kind: 'error' | 'ok' | 'warn'; children: ReactNode }) {
-  const cls =
-    kind === 'error'
-      ? 'border-vermiglio/50 bg-vermiglio/10 text-ink'
-      : kind === 'warn'
-        ? 'border-ink/20 bg-paper text-ink'
-        : 'border-ottanio/40 bg-ottanio/10 text-ink'
-  const Icon = kind === 'error' ? AlertTriangle : kind === 'ok' ? CheckCircle2 : AlertTriangle
-  return (
-    <div className={`flex items-start gap-2 border p-3 text-[0.82rem] leading-snug ${cls}`}>
-      <Icon
-        size={16}
-        className={`mt-0.5 shrink-0 ${kind === 'error' ? 'text-vermiglio' : kind === 'ok' ? 'text-ottanio' : 'text-ink-soft'}`}
-        aria-hidden
-      />
-      <div className="min-w-0">{children}</div>
-    </div>
-  )
-}
 
 function CommitLine({ commit }: { commit: CommitInfo | null }) {
   if (!commit) return null
@@ -252,6 +158,7 @@ export function AdminCsv() {
       await adminApi<{ ok: true }>('login', { password, code })
       setPassword('')
       setCode('')
+      invalidateAdminSession()
       await refreshSession()
     } catch (err) {
       setLoginError(err instanceof Error ? err.message : 'Accesso non riuscito.')
@@ -266,6 +173,7 @@ export function AdminCsv() {
     } catch {
       /* cookie scaduto lato server: poco importa */
     }
+    invalidateAdminSession()
     setData(null)
     setFiles([])
     setFonti(EMPTY_FONTI_CONFIG)
@@ -501,22 +409,20 @@ interface EventRowWithFile {
   file: string
 }
 
-/** Didascalia di partenza per un post Instagram: titolo, data/luogo,
- *  descrizione (accorciata se serve) e invito alla scheda completa sul sito. */
-function buildInstagramCaption(event: CsvEvent): string {
-  const title = event.titolo.trim() || 'Evento'
-  const allDay = event.tutto_giorno === 'si' || (Boolean(event.inizio) && !event.inizio.includes('T'))
-  const when = formatEventWhenIt(event.inizio, event.fine || '', allDay)
-  const place = event.luogo.trim()
-  const meta = [when, place].filter(Boolean).join(' · ')
-  const footer = 'Scheda completa su @yammit.app — link in bio.'
-  const head = meta ? `${title}\n\n${meta}` : title
-  const desc = event.descrizione.replace(/\r\n/g, '\n').trim()
-  if (!desc) return `${head}\n\n${footer}`.slice(0, 2200)
-  const room = 2200 - head.length - footer.length - 4
-  if (room < 40) return `${head}\n\n${footer}`.slice(0, 2200)
-  const text = desc.length > room ? `${desc.slice(0, Math.max(0, room - 1)).trimEnd()}…` : desc
-  return `${head}\n\n${text}\n\n${footer}`.slice(0, 2200)
+type EventSort = 'data-asc' | 'data-desc'
+
+function monthLabel(monthKey: string): string {
+  const [year, month] = monthKey.split('-').map(Number)
+  if (!year || !month) return monthKey
+  const label = new Date(year, month - 1, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+function eventDateTime(event: CsvEvent): number {
+  const raw = (event.inizio || '').trim()
+  if (!raw) return Number.POSITIVE_INFINITY
+  const parsed = parseEventDate(raw).getTime()
+  return Number.isNaN(parsed) ? Number.POSITIVE_INFINITY : parsed
 }
 
 function EventsTab({
@@ -533,12 +439,12 @@ function EventsTab({
   const [query, setQuery] = useState('')
   const [month, setMonth] = useState('all')
   const [visibility, setVisibility] = useState<'all' | 'visibili' | 'nascosti'>('all')
+  const [sort, setSort] = useState<EventSort>('data-asc')
   const [page, setPage] = useState(1)
   const [editing, setEditing] = useState<{ event: CsvEvent; original: { id: string; inizio: string } | null } | null>(
     null,
   )
   const [deleting, setDeleting] = useState<CsvEvent | null>(null)
-  const [instagramEvent, setInstagramEvent] = useState<CsvEvent | null>(null)
   const [busy, setBusy] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
@@ -548,13 +454,22 @@ function EventsTab({
       const parsed = parseEventsCsv(f.content)
       for (const raw of parsed.rows) out.push({ event: normalizeEvent(raw), file: f.name })
     }
-    out.sort(
-      (a, b) =>
-        (a.event.inizio || '').localeCompare(b.event.inizio || '') ||
-        (a.event.titolo || '').localeCompare(b.event.titolo || '', 'it'),
-    )
+    const dir = sort === 'data-desc' ? -1 : 1
+    out.sort((a, b) => {
+      const ta = eventDateTime(a.event)
+      const tb = eventDateTime(b.event)
+      if (ta !== tb) {
+        if (ta === Number.POSITIVE_INFINITY) return 1
+        if (tb === Number.POSITIVE_INFINITY) return -1
+        return (ta - tb) * dir
+      }
+      return (
+        (a.event.titolo || '').localeCompare(b.event.titolo || '', 'it') ||
+        (a.event.id || '').localeCompare(b.event.id || '')
+      )
+    })
     return out
-  }, [files])
+  }, [files, sort])
 
   const months = useMemo(() => {
     const set = new Set<string>()
@@ -562,8 +477,7 @@ function EventsTab({
       const m = f.name.match(/^eventi-(\d{4})-(\d{2})\.csv$/)
       if (m) set.add(`${m[1]}-${m[2]}`)
     }
-    const list = [...set].sort()
-    return list
+    return [...set].sort().reverse()
   }, [files])
 
   const filtered = useMemo(() => {
@@ -583,7 +497,14 @@ function EventsTab({
 
   useEffect(() => {
     setPage(1)
-  }, [query, month, visibility])
+  }, [query, month, visibility, sort])
+
+  const filtersActive = query.trim() !== '' || month !== 'all' || visibility !== 'all'
+  const resetFilters = () => {
+    setQuery('')
+    setMonth('all')
+    setVisibility('all')
+  }
 
   const pageSize = 20
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
@@ -612,35 +533,49 @@ function EventsTab({
   return (
     <section className="mt-5">
       <div className="ink-box p-3 sm:p-4">
-        <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-end">
-          <label className="relative col-span-2 min-w-0 sm:col-span-1 sm:flex-1">
-            <span className="sr-only">Cerca evento</span>
-            <Search
-              size={16}
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-faint"
-              aria-hidden
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cerca titolo, luogo, descrizione, ID…"
-              className={`${inputCls} pl-9`}
-            />
-          </label>
-          <label className="sm:w-44">
-            <span className="sr-only">Mese</span>
+        <label className="relative block">
+          <span className="sr-only">Cerca evento</span>
+          <Search
+            size={16}
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-faint"
+            aria-hidden
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cerca titolo, luogo, descrizione, ID…"
+            className={`${inputCls} pr-9 pl-9`}
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Cancella ricerca"
+              className="absolute top-1/2 right-1 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-ink-soft hover:text-vermiglio"
+            >
+              ×
+            </button>
+          )}
+        </label>
+        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)_auto] sm:items-end">
+          <label className="block min-w-0">
+            <span className="mb-1 block text-[0.62rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">
+              Mese
+            </span>
             <select value={month} onChange={(e) => setMonth(e.target.value)} className={inputCls}>
               <option value="all">Tutti i mesi</option>
               {months.map((m) => (
                 <option key={m} value={m}>
-                  {m}
+                  {monthLabel(m)}
                 </option>
               ))}
             </select>
           </label>
-          <label className="sm:w-40">
-            <span className="sr-only">Visibilità</span>
+          <label className="block min-w-0">
+            <span className="mb-1 block text-[0.62rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">
+              Visibilità
+            </span>
             <select
               value={visibility}
               onChange={(e) => setVisibility(e.target.value as 'all' | 'visibili' | 'nascosti')}
@@ -649,6 +584,20 @@ function EventsTab({
               <option value="all">Tutti</option>
               <option value="visibili">Visibili</option>
               <option value="nascosti">Nascosti</option>
+            </select>
+          </label>
+          <label className="block min-w-0">
+            <span className="mb-1 flex items-center gap-1 text-[0.62rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">
+              <ArrowDownUp size={11} aria-hidden />
+              Ordina per data
+            </span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as EventSort)}
+              className={inputCls}
+            >
+              <option value="data-asc">Data crescente (prima i più vecchi)</option>
+              <option value="data-desc">Data decrescente (prima i più recenti)</option>
             </select>
           </label>
           <button
@@ -661,70 +610,111 @@ function EventsTab({
             Nuovo evento
           </button>
         </div>
-        <p className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.76rem] font-semibold text-ink-soft">
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-ink/10 pt-2.5 text-[0.76rem] font-semibold text-ink-soft">
           <span className="inline-flex items-center gap-1">
             <Filter size={13} aria-hidden />
-            {filtered.length} eventi su {allRows.length}
+            {filtered.length} {filtered.length === 1 ? 'evento' : 'eventi'} su {allRows.length}
+          </span>
+          <span>
+            {sort === 'data-asc' ? 'Dalla data più vecchia' : 'Dalla data più recente'}
           </span>
           {months.length > 0 && <span>File mensili: {months.length}</span>}
-        </p>
+          {filtersActive && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="ml-auto font-extrabold text-vermiglio underline decoration-limone decoration-2 underline-offset-4"
+            >
+              Azzera filtri
+            </button>
+          )}
+        </div>
       </div>
 
       {visibleRows.length === 0 ? (
         <div className="ink-box mt-4 p-6 text-center">
           <p className="font-display text-xl font-black text-ink">Nessun evento trovato</p>
-          <p className="mt-1 text-sm text-ink-soft">Cambia ricerca o filtri, oppure crea un nuovo evento.</p>
+          <p className="mt-1 text-sm text-ink-soft">
+            {filtersActive ? 'Cambia ricerca o filtri, oppure crea un nuovo evento.' : 'Crea il primo evento del cartellone.'}
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {filtersActive && (
+              <button type="button" onClick={resetFilters} className={btnGhost}>
+                Azzera filtri
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={!writable}
+              onClick={() => setEditing({ event: emptyEvent(), original: null })}
+              className={btnPrimary}
+            >
+              <Plus size={15} aria-hidden />
+              Nuovo evento
+            </button>
+          </div>
         </div>
       ) : (
         <ul className="mt-4 space-y-2">
           {visibleRows.map(({ event, file }) => {
             const key = rowKey(event)
             const isVisible = event.visibile === 'si'
+            const dateParts = (event.inizio || '').slice(0, 10).split('-')
+            const badge =
+              dateParts.length === 3 && /^\d{4}$/.test(dateParts[0]) && /^\d{2}$/.test(dateParts[1]) && /^\d{2}$/.test(dateParts[2])
+                ? {
+                    day: dateParts[2],
+                    month: new Date(Number(dateParts[0]), Number(dateParts[1]) - 1, 1)
+                      .toLocaleDateString('it-IT', { month: 'short' })
+                      .replace('.', ''),
+                    year: dateParts[0],
+                  }
+                : null
             return (
               <li
                 key={key}
                 className="ink-box-sm flex flex-col gap-2.5 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-3.5"
               >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={`inline-block border px-1.5 py-0.5 text-[0.6rem] font-extrabold tracking-[0.08em] uppercase ${
-                        isVisible
-                          ? 'border-ottanio/40 bg-ottanio/10 text-ottanio'
-                          : 'border-ink/25 bg-paper text-ink-faint'
-                      }`}
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  {badge && (
+                    <div
+                      className="flex w-12 shrink-0 flex-col items-center border-r border-ink/10 pr-2 text-center"
+                      aria-hidden
                     >
-                      {isVisible ? 'Visibile' : 'Nascosto'}
-                    </span>
-                    <span className="text-[0.7rem] font-bold text-ink-faint">{file.replace(/^eventi-|\.csv$/g, '')}</span>
-                  </div>
-                  <p className="mt-1 font-display text-[1.12rem] leading-tight font-black text-ink">
-                    {event.titolo || '(senza titolo)'}
-                  </p>
-                  <p className="mt-0.5 text-[0.8rem] font-semibold text-ink-soft">
-                    {displayWhen(event.inizio)}
-                    {event.luogo ? ` · ${event.luogo}` : ''}
-                  </p>
-                  {event.descrizione && (
-                    <p className="mt-1 line-clamp-2 text-[0.8rem] leading-snug text-ink-soft">{event.descrizione}</p>
+                      <span className="font-display text-[1.45rem] leading-none font-black text-ink">{badge.day}</span>
+                      <span className="mt-0.5 text-[0.6rem] font-extrabold tracking-[0.1em] text-vermiglio uppercase">
+                        {badge.month}
+                      </span>
+                      <span className="text-[0.6rem] font-bold text-ink-faint">{badge.year}</span>
+                    </div>
                   )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`inline-block border px-1.5 py-0.5 text-[0.6rem] font-extrabold tracking-[0.08em] uppercase ${
+                          isVisible
+                            ? 'border-ottanio/40 bg-ottanio/10 text-ottanio'
+                            : 'border-ink/25 bg-paper text-ink-faint'
+                        }`}
+                      >
+                        {isVisible ? 'Visibile' : 'Nascosto'}
+                      </span>
+                      <span className="text-[0.7rem] font-bold text-ink-faint">{file.replace(/^eventi-|\.csv$/g, '')}</span>
+                    </div>
+                    <p className="mt-1 font-display text-[1.12rem] leading-tight font-black text-ink">
+                      {event.titolo || '(senza titolo)'}
+                    </p>
+                    <p className="mt-0.5 text-[0.8rem] font-semibold text-ink-soft">
+                      {displayWhen(event.inizio)}
+                      {event.luogo ? ` · ${event.luogo}` : ''}
+                    </p>
+                    {event.descrizione && (
+                      <p className="mt-1 line-clamp-2 text-[0.8rem] leading-snug text-ink-soft">{event.descrizione}</p>
+                    )}
+                  </div>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={!event.locandina}
-                    onClick={() => setInstagramEvent({ ...event })}
-                    className={btnGhost}
-                    aria-label={`Crea post Instagram su @yammit.app per ${event.titolo}`}
-                    title={
-                      event.locandina
-                        ? 'Apri anteprima e didascalia del post Instagram'
-                        : 'Carica prima una locandina per questo evento'
-                    }
-                  >
-                    <Camera size={14} aria-hidden />
-                    Post Instagram
-                  </button>
+                  <InstagramPostButton event={event} variant="admin" />
                   <button
                     type="button"
                     disabled={!writable}
@@ -842,251 +832,7 @@ function EventsTab({
           </div>
         </Modal>
       )}
-
-      {instagramEvent && <InstagramPostModal event={instagramEvent} onClose={() => setInstagramEvent(null)} />}
     </section>
-  )
-}
-
-function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClose: () => void }) {
-  const [caption, setCaption] = useState(() => buildInstagramCaption(event))
-  const [status, setStatus] = useState<InstagramStatus | null>(null)
-  const [statusError, setStatusError] = useState<string | null>(null)
-  const [preview, setPreview] = useState<InstagramPreviewResponse | null>(null)
-  const [previewError, setPreviewError] = useState<string | null>(null)
-  const [previewLoading, setPreviewLoading] = useState(true)
-  const [confirming, setConfirming] = useState(false)
-  const [publishing, setPublishing] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [result, setResult] = useState<InstagramPublishResponse | null>(null)
-  const [imgFailed, setImgFailed] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    adminApi<InstagramStatus>('instagram-status')
-      .then((next) => {
-        if (!cancelled) setStatus(next)
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setStatusError(err instanceof Error ? err.message : 'Stato Instagram non disponibile.')
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    setPreview(null)
-    setPreviewError(null)
-    setPreviewLoading(true)
-    setImgFailed(false)
-    adminApi<InstagramPreviewResponse>('instagram-preview', { id: event.id, inizio: event.inizio })
-      .then((next) => {
-        if (!cancelled) {
-          setPreview(next)
-          setPreviewLoading(false)
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setPreviewError(err instanceof Error ? err.message : 'Anteprima non disponibile.')
-          setPreviewLoading(false)
-        }
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [event.id, event.inizio])
-
-  const previewSrc = preview?.dataUrl || (previewError ? (event.locandina ? posterUrl(event.locandina) : '') : '')
-  const hasPoster = Boolean(event.locandina)
-  const configured = Boolean(status?.configured)
-  const allDay = event.tutto_giorno === 'si' || (Boolean(event.inizio) && !event.inizio.includes('T'))
-  const whenLabel = formatEventWhenIt(event.inizio, event.fine || '', allDay)
-  const canPublish =
-    hasPoster && configured && caption.trim().length > 0 && caption.length <= 2200 && !publishing && !result
-
-  async function publish() {
-    if (!canPublish) return
-    setPublishing(true)
-    setError(null)
-    try {
-      const res = await adminApi<InstagramPublishResponse>('instagram-publish', {
-        id: event.id,
-        inizio: event.inizio,
-        caption,
-        confirmed: true,
-      })
-      setResult(res)
-      setConfirming(false)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Pubblicazione Instagram non riuscita.')
-    } finally {
-      setPublishing(false)
-    }
-  }
-
-  return (
-    <Modal title="Crea post Instagram su @yammit.app" onClose={() => !publishing && onClose()} wide>
-      <div className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)]">
-          <div>
-            <div className="relative mx-auto aspect-[4/5] w-full max-w-[240px] overflow-hidden border-2 border-ink bg-paper">
-              {previewSrc && !imgFailed ? (
-                <img
-                  src={previewSrc}
-                  alt={`Anteprima card Instagram di ${event.titolo || 'evento'}`}
-                  className="h-full w-full object-cover"
-                  onError={() => setImgFailed(true)}
-                />
-              ) : previewLoading ? (
-                <span className="flex h-full flex-col items-center justify-center gap-2 text-center text-[0.72rem] font-semibold text-ink-soft">
-                  <RefreshCw size={22} className="animate-spin" aria-hidden />
-                  Genero anteprima…
-                </span>
-              ) : (
-                <span className="flex h-full items-center justify-center text-ink-faint">
-                  <FileImage size={30} aria-hidden />
-                </span>
-              )}
-            </div>
-            <p className="mt-2 text-center text-[0.72rem] leading-snug text-ink-soft">
-              {previewLoading
-                ? 'Anteprima post 1080×1350 in formato Banditore…'
-                : 'Anteprima post 1080×1350 in formato Banditore, con i colori e la testata YammIT!.'}
-            </p>
-          </div>
-
-          <div className="min-w-0 space-y-3">
-            <div>
-              <p className="eyebrow">Evento</p>
-              <p className="mt-1 font-display text-xl leading-tight font-black text-ink">
-                {event.titolo || '(senza titolo)'}
-              </p>
-              <p className="mt-1 text-[0.8rem] font-semibold text-ink-soft">
-                {whenLabel}
-                {event.luogo ? ` · ${event.luogo}` : ''}
-              </p>
-              <p className="mt-1 break-all text-[0.74rem] text-ink-faint">
-                {eventCanonicalUrl({ id: event.id, title: event.titolo, location: event.luogo })}
-              </p>
-            </div>
-            <Field label="Didascalia" hint={`${caption.length}/2200 caratteri · modificabile prima di pubblicare`}>
-              <textarea
-                rows={9}
-                value={caption}
-                maxLength={2200}
-                disabled={publishing || Boolean(result)}
-                onChange={(e) => {
-                  setCaption(e.target.value)
-                  if (confirming) setConfirming(false)
-                }}
-                className={`${inputCls} resize-y leading-relaxed`}
-              />
-            </Field>
-          </div>
-        </div>
-
-        {!hasPoster && (
-          <Notice kind="warn">
-            Questo evento non ha una locandina: aggiungine una dall&apos;editor evento prima di creare il post.
-          </Notice>
-        )}
-        {statusError && <Notice kind="error">{statusError}</Notice>}
-        {previewError && (
-          <Notice kind="warn">
-            Anteprima in formato Banditore non disponibile: {previewError}
-          </Notice>
-        )}
-        {!status && !statusError && (
-          <p className="text-[0.78rem] text-ink-soft">Controllo configurazione Instagram…</p>
-        )}
-        {status && !status.configured && (
-          <Notice kind="warn">
-            Instagram non è configurato sul server: manca {(status.missing || []).join(', ')}. Aggiungi queste variabili
-            nelle Environment Variables di Vercel (solo server) e ricarica l&apos;ufficio.
-          </Notice>
-        )}
-        {status?.configured && !result && (
-          <p className="text-[0.78rem] leading-snug text-ink-soft">
-            Account collegato: <strong className="text-ink">{status.account}</strong>. Il post parte solo dopo la
-            conferma esplicita.
-          </p>
-        )}
-        {result && (
-          <Notice kind="ok">
-            <p className="font-semibold">Post pubblicato su {result.account || '@yammit.app'}.</p>
-            <p className="mt-1 text-[0.8rem] text-ink-soft">
-              ID media: <code>{result.mediaId}</code>
-            </p>
-            {result.permalink && (
-              <a
-                href={result.permalink}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-1 inline-flex items-center gap-1 font-bold text-vermiglio underline underline-offset-2"
-              >
-                Apri il post su Instagram
-                <ExternalLink size={12} aria-hidden />
-              </a>
-            )}
-          </Notice>
-        )}
-        {confirming && !result && (
-          <Notice kind="warn">
-            <p className="font-semibold">Confermi la pubblicazione su @yammit.app?</p>
-            <p className="mt-1 text-[0.8rem] leading-snug text-ink-soft">
-              Il post diventa subito visibile a tutti. Controlla ancora immagine e didascalia.
-            </p>
-          </Notice>
-        )}
-        {error && <Notice kind="error">{error}</Notice>}
-
-        <div className="flex flex-wrap justify-end gap-2 pt-1">
-          {result ? (
-            <button type="button" onClick={onClose} className={btnPrimary}>
-              Chiudi
-            </button>
-          ) : confirming ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setConfirming(false)}
-                disabled={publishing}
-                className={btnGhost}
-              >
-                Torna all&apos;anteprima
-              </button>
-              <button type="button" onClick={() => void publish()} disabled={!canPublish} className={btnPrimary}>
-                <Send size={15} aria-hidden />
-                {publishing ? 'Pubblico…' : 'Conferma e pubblica'}
-              </button>
-            </>
-          ) : (
-            <>
-              <button type="button" onClick={onClose} disabled={publishing} className={btnGhost}>
-                Annulla
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null)
-                  setConfirming(true)
-                }}
-                disabled={!canPublish}
-                className={btnPrimary}
-              >
-                <Camera size={15} aria-hidden />
-                Pubblica su @yammit.app
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    </Modal>
   )
 }
 

@@ -125,10 +125,35 @@ export function cardBanner(event) {
   return label || upper(event?.titolo || 'YammIT!')
 }
 
+/** Indirizzo completo della location, come scritto nei CSV. */
+export function cardAddress(event) {
+  return singleLine(event?.luogo)
+}
+
+/** Profilo Instagram della fonte dichiarata nella riga «Fonte:». */
+export function cardInstagramHandle(event) {
+  const description = String(event?.descrizione || '')
+  const fonte = description
+    .split(/\r?\n/)
+    .filter((line) => /\bFonte\s*:/i.test(line))
+    .join(' ')
+  if (/instagram/i.test(fonte)) {
+    const at = fonte.match(/@([A-Za-z0-9._]{2,30})/)
+    if (at) return at[1].replace(/\.+$/, '')
+    const url = fonte.match(/instagram\.com\/([A-Za-z0-9._]{2,30})\/?(?:[\s,;)]|$)/i)
+    if (url && !/^(?:p|reel|reels|tv|explore|stories)$/i.test(url[1])) return url[1].replace(/\.+$/, '')
+  }
+  const named = description.match(/instagram[^@\n]{0,24}@([A-Za-z0-9._]{2,30})/i)
+  return named ? named[1].replace(/\.+$/, '') : ''
+}
+
 export function cardCopy(event) {
+  const handle = cardInstagramHandle(event)
   return {
     kicker: `IL BANDITORE DICE: ${cardKicker(event)}`,
     banner: cardBanner(event),
+    address: cardAddress(event),
+    source: handle ? `@${handle}` : '',
   }
 }
 
@@ -191,8 +216,11 @@ function headerSvg(copy) {
 
 function bannerSvg(copy) {
   const bold = fontBold()
-  const baseline = 1304
-  const rightSize = 40.3
+  const sourceText = copy.source ? `Fonte: ${copy.source}` : ''
+  const addressText = copy.address || ''
+  const hasSecondLine = Boolean(sourceText || addressText)
+  const baseline = hasSecondLine ? 1295 : 1304
+  const rightSize = hasSecondLine ? 37 : 40.3
   const rightText = 'yammit.app'
   const rightWidth = bold.getAdvanceWidth(rightText, rightSize)
   const rightX = 1079 - 42 - rightWidth
@@ -202,13 +230,43 @@ function bannerSvg(copy) {
     x: 42,
     y: baseline,
     maxWidth: leftMax,
-    size: 37,
+    size: hasSecondLine ? 34 : 37,
     minSize: 20,
   })
+
+  /* Seconda riga: indirizzo completo a sinistra, profilo Instagram della
+     fonte a destra. Restano sempre nel banner, anche se lunghi: il testo si
+     rimpicciolisce e, solo se serve, si accorcia con i puntini. */
+  const secondBaseline = 1334
+  const secondSize = 20.5
+  const source = sourceText
+    ? fitPath(bold, sourceText, {
+        x: 1079 - 42,
+        y: secondBaseline,
+        maxWidth: 470,
+        size: secondSize,
+        minSize: 15,
+        align: 'right',
+      })
+    : null
+  const addressLeft = 42
+  const addressRight = source ? source.x - 22 : 1079 - 42
+  const address = addressText
+    ? fitPath(bold, addressText, {
+        x: addressLeft,
+        y: secondBaseline,
+        maxWidth: Math.max(180, addressRight - addressLeft),
+        size: secondSize,
+        minSize: 14,
+      })
+    : null
+
   return `
     <rect x="0" y="1258" width="${CARD_WIDTH}" height="${CARD_HEIGHT - 1258}" fill="${COLORS.vermiglio}"/>
     <path d="${left.d}" fill="${COLORS.paper}"/>
     <path d="${right}" fill="${COLORS.limone}"/>
+    ${address ? `<path d="${address.d}" fill="${COLORS.paper}"/>` : ''}
+    ${source ? `<path d="${source.d}" fill="${COLORS.limone}"/>` : ''}
   `
 }
 
@@ -285,7 +343,15 @@ export async function composeInstagramCard(posterBuffer, event) {
       ])
       .jpeg({ quality: 90, mozjpeg: true })
       .toBuffer()
-    return { buffer, kicker: copy.kicker, banner: copy.banner, width: CARD_WIDTH, height: CARD_HEIGHT }
+    return {
+      buffer,
+      kicker: copy.kicker,
+      banner: copy.banner,
+      address: copy.address,
+      source: copy.source,
+      width: CARD_WIDTH,
+      height: CARD_HEIGHT,
+    }
   } catch (err) {
     throw new AdminError(
       `Composizione della card Instagram non riuscita: ${err instanceof Error ? err.message : 'errore immagine'}.`,

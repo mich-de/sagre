@@ -46,7 +46,9 @@ import { extractContacts, type ContactKind, type EventContact } from '../lib/soc
 import { categorize } from '../lib/categorize'
 import { downloadIcs, icsFileName } from '../lib/ics'
 import { eventCanonicalUrl } from '../lib/eventUrl'
+import { csvEventFromCalendar } from '../lib/eventsCsv'
 import { dayLabel } from '../lib/programma'
+import { InstagramPostButton } from './InstagramPostModal'
 import { WeatherStrip } from './WeatherStrip'
 import { AiAutoBadge } from './AiAutoBadge'
 import { OngoingBadge } from './OngoingBadge'
@@ -788,6 +790,10 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
               {/* `sm:contents`: sul telefono sono due mezze colonne, sul
                   monitor tornano in fila con le altre come se non ci fosse. */}
               <div className="grid grid-cols-2 gap-3 sm:contents">
+                <InstagramPostButton
+                  event={csvEventFromCalendar(event, resolvePoster(event, media ?? EMPTY_EXTRAS))}
+                  variant="public"
+                />
                 {/* Chi ha l'iPhone o Outlook sul pulsante di Google non ci
                     clicca: il file lo aprono tutti, senza account. */}
                 <button

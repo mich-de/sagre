@@ -4,6 +4,8 @@
 // L'editor admin mostra subito gli errori; il server li ricontrolla comunque
 // prima di salvare.
 
+import type { CalendarEvent } from './googleCalendar'
+
 export const EVENT_HEADERS = [
   'id',
   'titolo',
@@ -179,4 +181,23 @@ export function displayWhen(inizio: string): string {
   if (!timePart) return datePart
   const utc = /Z$|[+-]\d{2}:\d{2}$/.test(timePart)
   return `${datePart} · ${timePart.slice(0, 5)}${utc && raw.endsWith('Z') ? ' UTC' : ''}`
+}
+
+/** Evento del cartellone (CalendarEvent) nel formato riga CSV, per le azioni
+ *  dell'ufficio che ritrovano l'evento su id e inizio (es. post Instagram). */
+export function csvEventFromCalendar(event: CalendarEvent, poster?: string | null): CsvEvent {
+  return normalizeEvent({
+    id: event.id,
+    titolo: event.title,
+    inizio: event.start,
+    fine: event.end && event.end !== event.start ? event.end : '',
+    tutto_giorno: event.allDay ? 'si' : '',
+    luogo: event.location || '',
+    descrizione: event.description || '',
+    locandina: poster ?? event.photoUrl ?? '',
+    creato: event.created || '',
+    aggiornato: event.updated || '',
+    visibile: 'si',
+    auto_ai: event.autoAi || '',
+  })
 }
