@@ -19,7 +19,7 @@ import {
 } from 'lucide-react'
 import { CATEGORIES } from '../lib/categorize'
 import { SubscribeCalendar } from '../components/SubscribeCalendar'
-import { SITE_PAYOFF, SITE_SPIRIT } from '../lib/site'
+import { SITE_PAYOFF } from '../lib/site'
 import { CreatorCredit } from '../components/CreatorCredit'
 import { SocialLinks } from '../components/SocialLinks'
 import { BrandMark, Wordmark } from '../components/BrandMark'
@@ -50,21 +50,14 @@ export function About() {
           {SITE_PAYOFF}
         </p>
 
-        <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-soft">{SITE_SPIRIT}</p>
         <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-soft">
-          Un’idea di Michele De Angelis.
+          {'È il foglio appeso al muro del paese, ma si aggiorna da solo: sagre, presepi viventi, tombolata scostumata, concerti, mercatini e feste in penisola sorrentina e dintorni — anche quelle belle ma poco pubblicizzate, nelle frazioni e in collina.'}
+        </p>
+        <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-soft">
+          {'Locandine ufficiali, orari, luoghi e fonti verificate, per sapere subito cosa c’è oggi, domani e nel weekend. Niente iscrizione e niente pubblicità: non serve conoscere qualcuno del paese, basta aprire questa pagina.'}
         </p>
 
-        <p className="mt-3 max-w-xl text-base leading-relaxed text-ink-soft">
-          È un foglio appeso al muro, ma che si aggiorna da solo: sagre, feste patronali,
-          presepi viventi, tombolate, mercatini e concerti in piazza dei paesi qui intorno —
-          quando sono, dove sono e cosa c’è da mangiare. Niente iscrizione, niente applicazione
-          da installare, niente pubblicità.
-        </p>
-
-        <p className="hand mt-4 text-[1.4rem] leading-tight text-ottanio">
-          non serve conoscere qualcuno del paese: basta aprire questa pagina
-        </p>
+        <CreatorCredit className="mt-4" />
 
         <Link
           to="/"
