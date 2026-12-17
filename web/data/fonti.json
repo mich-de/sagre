@@ -1786,6 +1786,56 @@
       "keywords": "bottiglieria sant agnello corso italia vino vigilia natale aperitivo",
       "label": "Instagram · Locale",
       "group": "bottiglieria-santagnello"
+    },
+    {
+      "id": "organizzatore-pizza-a-vico-web",
+      "name": "Pizza a Vico",
+      "detail": "pizzaavico.it",
+      "category": "organizzatori",
+      "platform": "web",
+      "url": "http://www.pizzaavico.it/",
+      "town": "Vico Equense",
+      "keywords": "pizza a vico christmas edition deco piazzale siani natale festival",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "pizza-a-vico"
+    },
+    {
+      "id": "organizzatore-pizza-a-vico-instagram",
+      "name": "Pizza a Vico",
+      "detail": "@pizzaavico",
+      "category": "organizzatori",
+      "platform": "instagram",
+      "handle": "pizzaavico",
+      "town": "Vico Equense",
+      "keywords": "pizza a vico christmas edition deco piazzale siani natale festival",
+      "label": "Instagram · Festival",
+      "group": "pizza-a-vico"
+    },
+    {
+      "id": "positano-notizie-web",
+      "name": "Positano Notizie",
+      "detail": "positanonotizie.it",
+      "category": "portali",
+      "platform": "web",
+      "url": "http://www.positanonotizie.it/",
+      "town": "Positano",
+      "keywords": "positano notizie giornale eventi natale parlata pastori programma",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "positano-notizie"
+    },
+    {
+      "id": "positano-notizie-instagram",
+      "name": "Positano Notizie",
+      "detail": "@positanonotizie",
+      "category": "portali",
+      "platform": "instagram",
+      "handle": "positanonotizie",
+      "town": "Positano",
+      "keywords": "positano notizie giornale eventi natale parlata pastori programma",
+      "label": "Instagram · Giornale",
+      "group": "positano-notizie"
     }
   ],
   "aliases": [
