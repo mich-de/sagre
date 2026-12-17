@@ -1492,6 +1492,31 @@
       "keywords": "about sorrento eventi programma natale sagre concerti feste penisola sorrentina comuni locandine",
       "label": "Feed RSS",
       "group": "about-sorrento"
+    },
+    {
+      "id": "positanonews-web",
+      "name": "Positanonews",
+      "detail": "positanonews.it",
+      "category": "portali",
+      "platform": "web",
+      "url": "https://www.positanonews.it/",
+      "town": "Positano",
+      "keywords": "positanonews giornale eventi programma natale sagre concerti feste costiera amalfitana penisola sorrentina positano",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "positanonews"
+    },
+    {
+      "id": "positanonews-instagram",
+      "name": "Positanonews",
+      "detail": "@positanonews",
+      "category": "portali",
+      "platform": "instagram",
+      "handle": "positanonews",
+      "town": "Positano",
+      "keywords": "positanonews giornale eventi programma natale sagre concerti feste costiera amalfitana penisola sorrentina positano",
+      "label": "Instagram · Giornale",
+      "group": "positanonews"
     }
   ],
   "aliases": [
