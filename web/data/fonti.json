@@ -1922,6 +1922,31 @@
       "keywords": "comune massa lubrense sant agata due golfi eventi natale capodanno brunch",
       "label": "Instagram · Comune",
       "group": "comune-massa-lubrense"
+    },
+    {
+      "id": "comune-forio-web",
+      "name": "Comune di Forio",
+      "detail": "comune.forio.na.it",
+      "category": "comuni",
+      "platform": "web",
+      "url": "https://www.comune.forio.na.it/",
+      "town": "Forio",
+      "keywords": "comune forio ischia natale vola notte bianca samurai jay eventi programma",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "comune-forio"
+    },
+    {
+      "id": "comune-forio-instagram",
+      "name": "Comune di Forio",
+      "detail": "@comunediforio_official",
+      "category": "comuni",
+      "platform": "instagram",
+      "handle": "comunediforio_official",
+      "town": "Forio",
+      "keywords": "comune forio ischia natale vola notte bianca samurai jay eventi programma",
+      "label": "Instagram · Comune",
+      "group": "comune-forio"
     }
   ],
   "aliases": [
