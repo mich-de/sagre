@@ -68,9 +68,10 @@ function localAdminApi(env: Record<string, string>): Plugin {
         }
         await mkdir(dirname(target), { recursive: true })
         await writeFile(target, content, 'utf8')
-        // In sviluppo la pagina Fonti legge la copia in public/data: tienila allineata.
-        if (rel === 'data/fonti.json') {
-          const publicCopy = resolve(dataDir, '..', 'public', 'data', 'fonti.json')
+        // In sviluppo la pagina Fonti e gli Aggiornamenti leggono la copia in
+        // public/data: tienila allineata.
+        if (rel === 'data/fonti.json' || rel === 'data/changelog.json') {
+          const publicCopy = resolve(dataDir, '..', 'public', 'data', rel.slice('data/'.length))
           await mkdir(dirname(publicCopy), { recursive: true })
           await writeFile(publicCopy, content, 'utf8')
         }

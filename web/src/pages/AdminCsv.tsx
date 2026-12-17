@@ -2,7 +2,7 @@
 // l'elenco fonti della pagina Fonti. In sviluppo parla col middleware Vite,
 // in produzione con la funzione Vercel (commit su GitHub).
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowDownUp,
   ArrowLeft,
@@ -55,7 +55,7 @@ import {
 import { parseEventDate } from '../lib/dates'
 import { addDaysIso, formatEventWhenIt, isoToRomeInput, romeInputToIso } from '../lib/romeTime'
 import { formatBytes, preparePoster, type PreparedPoster } from '../lib/posterPrep'
-import { btnDanger, btnGhost, btnPrimary, Field, inputCls, Modal, Notice } from '../components/AdminUi'
+import { btnDanger, btnGhost, btnPrimary, CommitLine, Field, inputCls, Modal, Notice } from '../components/AdminUi'
 import { InstagramPostButton } from '../components/InstagramPostModal'
 import { invalidateAdminSession } from '../hooks/useAdminSession'
 import { posterUrl } from '../lib/dataSource'
@@ -71,33 +71,6 @@ import {
   type FontiPlatform,
   type FontiSourceConfig,
 } from '../lib/fontiConfig'
-
-function CommitLine({ commit }: { commit: CommitInfo | null }) {
-  if (!commit) return null
-  return (
-    <p className="text-[0.78rem] leading-snug text-ink-soft">
-      {commit.local ? (
-        <>Salvato sui file locali di sviluppo{commit.files ? ` (${commit.files.join(', ')})` : ''}.</>
-      ) : commit.commitUrl ? (
-        <>
-          Commit{' '}
-          <a
-            href={commit.commitUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="font-bold text-vermiglio underline underline-offset-2"
-          >
-            {String(commit.commitSha || '').slice(0, 7)}
-            <ExternalLink size={12} className="ml-0.5 inline" aria-hidden />
-          </a>{' '}
-          su {commit.branch || 'main'}.
-        </>
-      ) : (
-        'Salvato.'
-      )}
-    </p>
-  )
-}
 
 export function AdminCsv() {
   const [session, setSession] = useState<AdminSession | null>(null)
@@ -116,6 +89,18 @@ export function AdminCsv() {
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string; commit?: CommitInfo | null } | null>(
     null,
   )
+  const [params, setParams] = useSearchParams()
+  const focusEventId = params.get('evento') || ''
+  const clearFocusEvent = useCallback(() => {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('evento')
+        return next
+      },
+      { replace: true },
+    )
+  }, [setParams])
 
   const loadData = useCallback(async () => {
     setLoadingData(true)
@@ -368,6 +353,8 @@ export function AdminCsv() {
             <EventsTab
               files={files}
               writable={writable}
+              focusId={focusEventId}
+              onFocusHandled={clearFocusEvent}
               onFiles={(next) => setFiles(next)}
               onNotice={showNotice}
             />
@@ -428,11 +415,15 @@ function eventDateTime(event: CsvEvent): number {
 function EventsTab({
   files,
   writable,
+  focusId,
+  onFocusHandled,
   onFiles,
   onNotice,
 }: {
   files: AdminFile[]
   writable: boolean
+  focusId?: string
+  onFocusHandled?: () => void
   onFiles: (files: AdminFile[]) => void
   onNotice: (kind: 'ok' | 'error', text: string, commit?: CommitInfo | null) => void
 }) {
@@ -498,6 +489,25 @@ function EventsTab({
   useEffect(() => {
     setPage(1)
   }, [query, month, visibility, sort])
+
+  /* Link «Modifica post» dalle pagine pubbliche: ?evento=<id> apre subito
+     la scheda nell'editor, poi toglie il parametro dall'indirizzo. */
+  useEffect(() => {
+    if (!focusId || files.length === 0) return
+    const row = allRows.find(({ event }) => event.id === focusId)
+    if (!row) {
+      onNotice('error', `Evento non trovato: ${focusId}.`)
+      onFocusHandled?.()
+      return
+    }
+    if (!writable) {
+      onNotice('error', 'Archivio in sola lettura: non puoi modificare l\'evento.')
+      onFocusHandled?.()
+      return
+    }
+    setEditing({ event: { ...row.event }, original: { id: row.event.id, inizio: row.event.inizio } })
+    onFocusHandled?.()
+  }, [focusId, files, allRows, writable, onNotice, onFocusHandled])
 
   const filtersActive = query.trim() !== '' || month !== 'all' || visibility !== 'all'
   const resetFilters = () => {

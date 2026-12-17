@@ -3,7 +3,8 @@
 
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { AlertTriangle, CheckCircle2, X } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ExternalLink, X } from 'lucide-react'
+import type { CommitInfo } from '../lib/adminApi'
 
 export const inputCls =
   'w-full border border-ink/15 bg-paper px-3 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:bg-paper-hi focus:ring-2 focus:ring-vermiglio sm:py-2 sm:text-sm'
@@ -76,6 +77,33 @@ export function Modal({
       </div>
     </div>,
     document.body,
+  )
+}
+
+export function CommitLine({ commit }: { commit: CommitInfo | null }) {
+  if (!commit) return null
+  return (
+    <p className="text-[0.78rem] leading-snug text-ink-soft">
+      {commit.local ? (
+        <>Salvato sui file locali di sviluppo{commit.files ? ` (${commit.files.join(', ')})` : ''}.</>
+      ) : commit.commitUrl ? (
+        <>
+          Commit{' '}
+          <a
+            href={commit.commitUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="font-bold text-vermiglio underline underline-offset-2"
+          >
+            {String(commit.commitSha || '').slice(0, 7)}
+            <ExternalLink size={12} className="ml-0.5 inline" aria-hidden />
+          </a>{' '}
+          su {commit.branch || 'main'}.
+        </>
+      ) : (
+        'Salvato.'
+      )}
+    </p>
   )
 }
 

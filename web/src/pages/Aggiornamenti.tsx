@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { History, Megaphone, Sparkles, RefreshCw } from 'lucide-react'
+import { History, Megaphone, Sparkles, RefreshCw, Pencil } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useEventExtras } from '../hooks/useEventExtras'
-import { currentLang, currentLocale, type Lang } from '../lib/i18n'
+import { currentLang, currentLocale } from '../lib/i18n'
 import { localizedLocation, localizedTitle } from '../lib/eventI18n'
 import { resolvePoster } from '../lib/postersPure'
 import { PosterImg } from '../components/PosterImg'
@@ -13,17 +13,13 @@ import { AiAutoBadge } from '../components/AiAutoBadge'
 import { eventSlug } from '../lib/eventUrl'
 import { changelogUrl } from '../lib/dataSource'
 import { isOver } from '../lib/dates'
-import { csvEventFromCalendar } from '../lib/eventsCsv'
 import { useAdminSession } from '../hooks/useAdminSession'
-import { InstagramPostButton } from '../components/InstagramPostModal'
+import { adminCompactBtn, AdminEventPostActions } from '../components/AdminPostActions'
+import { ChangelogPostModal } from '../components/ChangelogPostModal'
+import { CommitLine, Notice } from '../components/AdminUi'
+import type { ChangelogEntry } from '../lib/changelog'
+import type { SaveChangelogEntryResponse, CommitInfo } from '../lib/adminApi'
 import type { CalendarEvent } from '../lib/googleCalendar'
-
-interface ChangelogEntry {
-  date: string
-  type: 'novita'
-  title: Partial<Record<Lang, string>>
-  text: Partial<Record<Lang, string>>
-}
 
 type Item =
   | { kind: 'novita'; date: Date; entry: ChangelogEntry }
@@ -38,6 +34,10 @@ export function Aggiornamenti() {
   const { extrasOf } = useEventExtras()
   const isAdmin = useAdminSession()
   const [changelog, setChangelog] = useState<ChangelogEntry[]>([])
+  const [editingPost, setEditingPost] = useState<ChangelogEntry | null>(null)
+  const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string; commit?: CommitInfo | null } | null>(
+    null,
+  )
   const lang = currentLang()
   const [params, setParams] = useSearchParams()
   const listRef = useRef<HTMLOListElement | null>(null)
@@ -123,6 +123,16 @@ export function Aggiornamenti() {
     })
   }
 
+  function handlePostSaved(res: SaveChangelogEntryResponse) {
+    setChangelog(res.entries)
+    setEditingPost(null)
+    setNotice({
+      kind: 'ok',
+      text: res.unchanged ? 'Nessuna modifica al post.' : `Post aggiornato: ${res.entry.title.it || 'Novità'}.`,
+      commit: res.commit,
+    })
+  }
+
   let lastDay = ''
 
   return (
@@ -136,6 +146,15 @@ export function Aggiornamenti() {
           Nuovi eventi aggiunti, schede aggiornate e novità del sito e dell’app, dal più recente.
         </p>
       </section>
+
+      {notice && (
+        <div className="mb-4">
+          <Notice kind={notice.kind}>
+            <p className="font-semibold">{notice.text}</p>
+            <CommitLine commit={notice.commit || null} />
+          </Notice>
+        </div>
+      )}
 
       {loading ? (
         <p className="py-10 text-center font-display text-xl font-bold">Un attimo…</p>
@@ -171,6 +190,22 @@ export function Aggiornamenti() {
                     <p className="mt-1.5 text-[0.95rem] leading-relaxed text-ink-soft" data-no-translate>
                       {item.entry.text[lang] || item.entry.text.it}
                     </p>
+                    {isAdmin && (
+                      <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-ink/10 pt-2.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNotice(null)
+                            setEditingPost(item.entry)
+                          }}
+                          className={adminCompactBtn}
+                          aria-label={`Modifica post: ${item.entry.title.it || 'Novità'}`}
+                        >
+                          <Pencil size={13} aria-hidden />
+                          Modifica post
+                        </button>
+                      </div>
+                    )}
                   </article>
                 ) : (
                   <div>
@@ -218,10 +253,11 @@ export function Aggiornamenti() {
                     </span>
                   </Link>
                   {isAdmin && (
-                    <div className="mt-2 flex justify-end">
-                      <InstagramPostButton
-                        event={csvEventFromCalendar(item.event, resolvePoster(item.event, extrasOf(item.event.id)))}
-                        variant="compact"
+                    <div className="mt-2">
+                      <AdminEventPostActions
+                        event={item.event}
+                        poster={resolvePoster(item.event, extrasOf(item.event.id))}
+                        className="justify-end"
                       />
                     </div>
                   )}
@@ -241,6 +277,14 @@ export function Aggiornamenti() {
           />
         )}
         </>
+      )}
+
+      {isAdmin && editingPost && (
+        <ChangelogPostModal
+          entry={editingPost}
+          onClose={() => setEditingPost(null)}
+          onSaved={handlePostSaved}
+        />
       )}
     </main>
   )

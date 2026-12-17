@@ -143,6 +143,36 @@ function parseFonti(text) {
   }
 }
 
+export const CHANGELOG_LANGS = ['it', 'en', 'es', 'pt']
+const CHANGELOG_TITLE_MAX = 220
+const CHANGELOG_TEXT_MAX = 1600
+const CHANGELOG_DATE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/
+
+/** Controlla un post «Novità» del changelog (data ISO, titolo e testo per lingua). */
+export function sanitizeChangelogEntry(input) {
+  const errors = []
+  const raw = input && typeof input === 'object' ? input : {}
+  const date = String(raw.date || '').trim()
+  if (!CHANGELOG_DATE_RE.test(date) || Number.isNaN(Date.parse(date))) {
+    errors.push('Data e ora del post non valide.')
+  }
+  const clean = (field, max, label) => {
+    const src = raw[field] && typeof raw[field] === 'object' ? raw[field] : {}
+    const out = {}
+    for (const lang of CHANGELOG_LANGS) {
+      const value = String(src[lang] ?? '').replace(/\r\n/g, '\n').trim()
+      if (value.length > max) errors.push(`${label} in ${lang}: troppo lungo (massimo ${max} caratteri).`)
+      if (value) out[lang] = value
+    }
+    if (!out.it) errors.push(`${label} in italiano mancante.`)
+    return out
+  }
+  const title = clean('title', CHANGELOG_TITLE_MAX, 'Titolo')
+  const text = clean('text', CHANGELOG_TEXT_MAX, 'Testo')
+  if (errors.length > 0) throw new AdminError(errors.join(' '))
+  return { date, text, title, type: 'novita' }
+}
+
 export function createAdminActions({ storage, mode = 'github', writable = true }) {
   const guardWrite = () => {
     if (!writable) throw new AdminError('Archivio in sola lettura: manca il token GitHub sul server.', 503)
@@ -387,6 +417,34 @@ export function createAdminActions({ storage, mode = 'github', writable = true }
     return { ok: true, fonti: config, commit: commitResult }
   }
 
+  async function saveChangelogEntry(payload) {
+    guardWrite()
+    const original = payload?.original && typeof payload.original === 'object' ? payload.original : {}
+    const originalDate = String(original.date || '').trim()
+    const originalTitle = String(original.titleIt || '').trim()
+    const entry = sanitizeChangelogEntry(payload?.entry)
+    const previous = await storage.readTextFile('data/changelog.json')
+    let entries
+    try {
+      const raw = previous && String(previous).trim() ? JSON.parse(previous) : []
+      if (!Array.isArray(raw)) throw new Error('non è un elenco')
+      entries = raw
+    } catch {
+      throw new AdminError('data/changelog.json non valido sul server: salvataggio bloccato.', 500)
+    }
+    const index = entries.findIndex(
+      (e) => e && e.date === originalDate && String(e.title?.it || '') === originalTitle,
+    )
+    if (index < 0) throw new AdminError('Post non trovato: ricarica la pagina e riprova.', 409)
+    const nextEntries = entries.map((e, i) => (i === index ? entry : e))
+    const content = JSON.stringify(nextEntries)
+    if (content === previous) return { ok: true, entry, entries: nextEntries, commit: null, unchanged: true }
+    const commitResult = await commit(`YammIT! ufficio CSV: aggiorna post «${entry.title.it}»`, {
+      'data/changelog.json': content,
+    })
+    return { ok: true, entry, entries: nextEntries, commit: commitResult }
+  }
+
   async function findEvent(payload) {
     const id = String(payload?.id || '').trim()
     if (!id) throw new AdminError('ID evento mancante.')
@@ -403,7 +461,7 @@ export function createAdminActions({ storage, mode = 'github', writable = true }
     throw new AdminError('Evento non trovato: ricarica i dati e riprova.', 404)
   }
 
-  return { getData, saveEvent, deleteEvent, saveCsvFile, saveFonti, findEvent }
+  return { getData, saveEvent, deleteEvent, saveCsvFile, saveFonti, saveChangelogEntry, findEvent }
 }
 
 export { AdminError }

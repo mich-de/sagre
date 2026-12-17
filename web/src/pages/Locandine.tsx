@@ -15,9 +15,7 @@ import { eventEndExclusive, eventEndInclusive, eventStart, isOngoing, isoDay, oc
 import { OngoingBadge } from '../components/OngoingBadge'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { eventSlug } from '../lib/eventUrl'
-import { csvEventFromCalendar } from '../lib/eventsCsv'
-import { useAdminSession } from '../hooks/useAdminSession'
-import { InstagramPostButton } from '../components/InstagramPostModal'
+import { AdminEventPostActions } from '../components/AdminPostActions'
 
 interface PosterItem {
   event: CalendarEvent
@@ -356,7 +354,6 @@ function Wall({
   muted?: boolean
   emptyText?: string
 }) {
-  const isAdmin = useAdminSession()
   if (items.length === 0 && !emptyText) return null
   const count = total ?? items.length
   return (
@@ -414,11 +411,7 @@ function Wall({
                 </span>
               </span>
             </Link>
-            {isAdmin && (
-              <div className="mt-2">
-                <InstagramPostButton event={csvEventFromCalendar(event, poster)} variant="compact" />
-              </div>
-            )}
+            <AdminEventPostActions event={event} poster={poster} className="mt-2" />
             </div>
           )
         })}

@@ -402,6 +402,9 @@ export function createAdminHandler({
         case 'save-fonti':
           result = await actions.saveFonti(body)
           break
+        case 'save-changelog-entry':
+          result = await actions.saveChangelogEntry(body)
+          break
         case 'instagram-status': {
           if (!instagram) {
             return send(res, 200, {

@@ -2,6 +2,7 @@
 // In locale risponde il middleware Vite, in produzione la funzione Vercel.
 import type { FontiConfig } from './fontiConfig'
 import type { CsvEvent } from './eventsCsv'
+import type { ChangelogEntry } from './changelog'
 
 export class AdminApiError extends Error {
   status: number
@@ -95,6 +96,14 @@ export interface SaveCsvResponse {
 export interface SaveFontiResponse {
   ok: true
   fonti: FontiConfig
+  commit: CommitInfo | null
+  unchanged?: boolean
+}
+
+export interface SaveChangelogEntryResponse {
+  ok: true
+  entry: ChangelogEntry
+  entries: ChangelogEntry[]
   commit: CommitInfo | null
   unchanged?: boolean
 }
