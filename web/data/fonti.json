@@ -1686,6 +1686,31 @@
       "keywords": "fondazione sorrento villa fiorentino maestri presepe mostra natale giardino",
       "label": "Instagram · Organizzatore",
       "group": "fondazione-sorrento"
+    },
+    {
+      "id": "comune-positano-web",
+      "name": "Comune di Positano",
+      "detail": "comune.positano.sa.it",
+      "category": "comuni",
+      "platform": "web",
+      "url": "http://comune.positano.sa.it",
+      "town": "Positano",
+      "keywords": "comune positano eventi natale capodanno spiaggia grande programma",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "comune-positano"
+    },
+    {
+      "id": "comune-positano-instagram",
+      "name": "Comune di Positano",
+      "detail": "@comunepositanoofficial",
+      "category": "comuni",
+      "platform": "instagram",
+      "handle": "comunepositanoofficial",
+      "town": "Positano",
+      "keywords": "comune positano eventi natale capodanno spiaggia grande programma",
+      "label": "Instagram · Comune",
+      "group": "comune-positano"
     }
   ],
   "aliases": [
