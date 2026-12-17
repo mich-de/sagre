@@ -326,6 +326,7 @@ export function Home() {
             {isDefaultList ? (
               <ChronoSections
                 events={listed}
+                allEvents={filtered}
                 extrasOf={extrasOf}
                 onSelectEvent={setSelected}
                 hideEmpty={safePage > 1}

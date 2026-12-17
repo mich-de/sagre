@@ -12,6 +12,9 @@ import { relevantDay } from '../lib/chrono'
 
 interface Props {
   events: CalendarEvent[]
+  /** Elenco completo filtrato: distingue una sezione davvero vuota da una
+   *  che ha appuntamenti solo in un'altra pagina. */
+  allEvents?: CalendarEvent[]
   extrasOf: (id: string) => EventExtras
   onSelectEvent: (e: CalendarEvent) => void
   /** Oltre la prima pagina Oggi e Domani, se vuoti, non si mostrano:
@@ -76,26 +79,33 @@ function Section({
   )
 }
 
-export function ChronoSections({ events, extrasOf, onSelectEvent, hideEmpty }: Props) {
+export function ChronoSections({ events, allEvents, extrasOf, onSelectEvent, hideEmpty }: Props) {
   const today = startOfDay(new Date())
   const tomorrow = addDays(today, 1)
   const wk = weekendWindow(today)
-  const sorted = [...events].sort((a, b) => eventStart(a).getTime() - eventStart(b).getTime())
-  const bucket = (pred: (d: Date) => boolean) => sorted.filter((e) => pred(relevantDay(e, today)))
-  const oggi = bucket((d) => d.getTime() === today.getTime())
-  const domani = bucket((d) => d.getTime() === tomorrow.getTime())
-  const weekend = bucket((d) => d >= wk.from && d <= wk.to && d.getTime() !== today.getTime() && d.getTime() !== tomorrow.getTime())
-  const prossimi = bucket((d) => d > tomorrow && !(d >= wk.from && d <= wk.to))
+  const bucketsOf = (list: CalendarEvent[]) => {
+    const sorted = [...list].sort((a, b) => eventStart(a).getTime() - eventStart(b).getTime())
+    const bucket = (pred: (d: Date) => boolean) => sorted.filter((e) => pred(relevantDay(e, today)))
+    return {
+      oggi: bucket((d) => d.getTime() === today.getTime()),
+      domani: bucket((d) => d.getTime() === tomorrow.getTime()),
+      weekend: bucket((d) => d >= wk.from && d <= wk.to && d.getTime() !== today.getTime() && d.getTime() !== tomorrow.getTime()),
+      prossimi: bucket((d) => d > tomorrow && !(d >= wk.from && d <= wk.to)),
+    }
+  }
+  const shown = bucketsOf(events)
+  const whole = bucketsOf(allEvents ?? events)
+  const { oggi, domani, weekend, prossimi } = shown
   const wkLabel = `${shortDay(wk.from)} – ${shortDay(wk.to)}`
 
   return (
     <div className="space-y-9">
-      {(!hideEmpty || oggi.length > 0) && (
+      {(oggi.length > 0 || (whole.oggi.length === 0 && !hideEmpty)) && (
         <Section id="oggi" title="Oggi" subtitle={fullDay(today)} events={oggi} accent
           extrasOf={extrasOf} onSelectEvent={onSelectEvent} weatherDay={isoDay(today)}
           emptyText="Oggi niente in programma: guarda domani qui sotto." />
       )}
-      {(!hideEmpty || domani.length > 0) && (
+      {(domani.length > 0 || (whole.domani.length === 0 && !hideEmpty)) && (
         <Section id="domani" title="Domani" subtitle={fullDay(tomorrow)} events={domani}
           extrasOf={extrasOf} onSelectEvent={onSelectEvent} weatherDay={isoDay(tomorrow)}
           emptyText="Domani niente in programma." />
