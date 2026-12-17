@@ -1661,6 +1661,31 @@
       "keywords": "oasi american bar eventi castellammare stabia passeggiata archeologica aperitivo bollicine natale vigilia",
       "label": "Instagram · Locale",
       "group": "oasi-american-bar-castellammare"
+    },
+    {
+      "id": "organizzatore-fondazione-sorrento-web",
+      "name": "Fondazione Sorrento",
+      "detail": "fondazionesorrento.com",
+      "category": "organizzatori",
+      "platform": "web",
+      "url": "https://fondazionesorrento.com/",
+      "town": "Sorrento",
+      "keywords": "fondazione sorrento villa fiorentino maestri presepe mostra natale giardino",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "fondazione-sorrento"
+    },
+    {
+      "id": "organizzatore-fondazione-sorrento-instagram",
+      "name": "Fondazione Sorrento",
+      "detail": "@fondazionesorrento",
+      "category": "organizzatori",
+      "platform": "instagram",
+      "handle": "fondazionesorrento",
+      "town": "Sorrento",
+      "keywords": "fondazione sorrento villa fiorentino maestri presepe mostra natale giardino",
+      "label": "Instagram · Organizzatore",
+      "group": "fondazione-sorrento"
     }
   ],
   "aliases": [
