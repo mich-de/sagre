@@ -16,7 +16,6 @@ import {
   Info,
   MapPin,
   Menu,
-  ShieldCheck,
   Globe,
   History,
   Plus,
@@ -38,13 +37,11 @@ const NAV_MAIN = [
 ] as const
 
 const NAV_ADMIN = [
-  { to: '/admin', label: 'Admin manifesti', icon: ShieldCheck },
   { to: '/admin/csv', label: 'CSV e fonti', icon: FileSpreadsheet },
 ] as const
 
 function isActive(to: string, pathname: string): boolean {
   if (to === '/') return pathname === '/' || pathname.startsWith('/evento')
-  if (to === '/admin') return pathname === '/admin'
   return pathname === to || pathname.startsWith(`${to}/`)
 }
 

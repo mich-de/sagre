@@ -3,7 +3,7 @@
 Aggiornato: 2026-08-24. Il progetto ha due metà indipendenti:
 
 - **`app/`** — applicazione Android nativa (Kotlin, Jetpack Compose), pacchetto `com.sagreai`.
-- **`web/`** — cartellone pubblico e ufficio manifesti (React 19 + Vite + Tailwind 4, TypeScript).
+- **`web/`** — cartellone pubblico e ufficio CSV (React 19 + Vite + Tailwind 4, TypeScript).
 
 Tutto quello che segue riguarda `web/`, dove si è svolto il lavoro recente.
 
@@ -95,11 +95,8 @@ npm run dev       # http://localhost:5173/sagre/  e  /sagre/admin
   Oggi e Domani non hanno bisogno di una finestra nuova nei filtri, `intervallo` con `da` e `a`
   uguali è già «solo quel giorno» e per sovrapposizione si porta dietro le sagre lunghe cominciate
   prima.
-- **Firestore soltanto** per le schede: `posters/{eventId}` tiene la miniatura, le immagini piene
-  stanno una per documento nella sottoraccolta `photos` (`order` più basso = copertina). Tetto di
-  1 MiB per documento; `MAX_PHOTOS = 12`, `MAX_LINKS = 8`, `MAX_NOTE = 2000`.
-- **Le scritture in massa sono sequenziali** (`createMany`, `runBulk`): una raffica in parallelo si
-  prende un errore di quota e lascia il cartellone scritto a metà.
+- **Dati statici, niente Firestore.** Eventi e traduzioni arrivano dai CSV/JSON in `data/`,
+  locandine dai WebP sotto `public/posters`; l'unico ufficio è `#/admin/csv` (GitHub Contents API).
 - **Niente React dentro Leaflet.** I popup sono nodi che Leaflet crea e distrugge quando vuole: il
   tocco su un pallino accende un paese e l'elenco delle sue sagre compare *sotto* la mappa.
 - **Fogli di stile di terze parti in `index.css`**, accanto ai colori di stampa: prima FullCalendar
@@ -115,16 +112,12 @@ npm run dev       # http://localhost:5173/sagre/  e  /sagre/admin
 | `places.ts` | il paese ricavato dal testo libero del campo luogo | `placeSegments`, `placeOf`, `normalizePlace`, `groupByPlace`, `collectPlaces`, `inPlace` |
 | `categorize.ts` | sette categorie con colore, indovinate dal titolo | `categorize`, `CATEGORIES` |
 | `googleCalendar.ts` | lettura del calendario condiviso | `CalendarEvent`, `toEvent` |
-| `calendarWrite.ts` | scrittura sul calendario | `createEvent`, `updateEvent`, `deleteEvent`, `createMany`, `validateDraft`, `emptyDraft`, `EventDraft` |
-| `posters.ts` | schede su Firestore: locandine, collegamenti, nota, programma | `listExtras`, `saveExtras`, `copyExtras`, `runBulk`, `hasPoster`, `posterRef`, `EventExtras`, `EventMedia` |
+| `postersPure.ts` | tipi scheda e risoluzione locandine statiche | `EventExtras`, `EMPTY_EXTRAS`, `resolvePoster` |
 | `programma.ts` | il programma legato ai giorni veri della festa | `programmaRows`, `orphanRows`, `cleanProgramma`, `dayLabel`, `todayRow` |
-| `nextYear.ts` | la stessa sagra l'anno prossimo | `nextYearShift` (modi `'data'` e `'giorno'`), `shiftDraft` |
-| `parseSagre.ts` | righe incollate a mano → bozze di evento, date **e orari** | `parseSagreLines`, `parseSagraLine`, `findDates`, `findTime`, `spanDays` |
 | `ics.ts` | file .ics (RFC 5545) e abbonamento al calendario | `buildIcs`, `downloadIcs`, `icsFileName`, `eventPageUrl`, `subscriptionUrl`, `webcalUrl` |
 | `weather.ts` | previsioni Open-Meteo, senza chiave | `geocode` (**cache coordinate in `localStorage`, condivisa con la mappa**), `forecast`, `nowAround`, `NOW_SPOTS`, `windFrom`, `GUSTY_KMH`, `skyOf`, `isWet`, `forecastableDays` |
 | `links.ts` | i collegamenti dell'organizzatore | riconoscimento e normalizzazione |
 | `site.ts` | il nome del sito, in un posto solo | `SITE_NAME`, `SITE_WHERE`, `SITE_WHERE_SHORT`, `SITE_WHERE_REST`, `SITE_TITLE` |
-| `firebase.ts`, `googleAuth.ts` | accesso e credenziali | — |
 
 Il resto del sito non ricalcola mai a mano né date né paesi: passa da `dates.ts` e `places.ts`.
 
@@ -138,13 +131,13 @@ cliccabile, «Portalo via»), `CalendarView` (FullCalendar), `AgendaList`, `Even
 `MonthRail`, `NoResults`, `PrintMasthead`, `WeatherStrip`, `NowBoard`, `SkyIcon`, `DayWeatherTag`,
 `DateRange`, `BackToTop`, `Header`.
 
-**Ufficio manifesti** — `pages/Admin.tsx` più `admin/`: `EventForm`, `BulkActions`, `BulkAdd`,
-`CopyFromDialog`, `RepeatNextYear`, `ProgrammaEditor`, `TodoPanel`, `PartToggle`.
+**Ufficio CSV** — `pages/AdminCsv.tsx` (eventi, fonti, CSV, sicurezza) più `components/AdminUi.tsx`,
+`AdminPostActions.tsx`, `ChangelogPostModal.tsx`, `InstagramPostModal.tsx`.
 
 ## Dipendenze esterne
 
-`react` 19, `react-router-dom` 7, `firebase` 12, `@fullcalendar/*` 6, `lucide-react` 1 (**nessuna
-icona di marchi**), `leaflet` 1.9 + `@types/leaflet`. Servizi: Google Calendar API, Firestore,
+`react` 19, `react-router-dom` 7, `@fullcalendar/*` 6, `lucide-react` 1 (**nessuna
+icona di marchi**), `leaflet` 1.9 + `@types/leaflet`. Servizi: Google Calendar API,
 Open-Meteo (geocoding e previsioni, senza chiave), mattonelle OpenStreetMap (**l'attribuzione ODbL
 va lasciata visibile**).
 
@@ -175,8 +168,7 @@ I valori d'ambiente stanno in `web/.env`, mai nel repo, e nei secret di GitHub A
   `Monastero del SS. Rosario di Monticchio`, `Terrazza della Chiesa di Marciano`) oggi non danno un
   posto sbagliato, danno **niente**, che è meno grave ma è comunque una sagra fuori dalla mappa.
   Una tabella frazione→comune nel codice è la strada sbagliata: si scrive una volta e poi invecchia.
-- Il bundle principale supera i 500 kB: FullCalendar e Firebase sono i due grossi, e potrebbero
-  seguire la strada di Leaflet (`React.lazy`).
+- FullCalendar e Leaflet sono caricati con `React.lazy`; il bundle principale resta sotto i 500 kB.
 - Vulnerabilità: nessuna. `npm audit` è pulito dal 24 agosto 2026 (`nanoid` risolta con
   `npm audit fix`, senza effetti sul bundle prodotto).
 - Verifica a mano da fare in «Aggiungi tante sagre insieme»: righe vere con l'ora incollate dentro,

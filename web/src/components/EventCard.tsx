@@ -36,7 +36,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
   const over = isOver(event)
   const cancelled = extras.status === 'annullato'
   const time = eventTimeLabel(event)
-  /* Locandina dell'ufficio manifesti, o in mancanza la foto del calendario. */
+  /* Locandina dalla scheda evento o dal CSV, con fallback alla foto calendario. */
   const thumb = resolvePoster(event, extras)
   /* Il profilo Instagram dell'evento, in piccolo sotto il luogo: dice da
      dove viene la locandina senza aprire la scheda. */

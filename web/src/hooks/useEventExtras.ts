@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback } from 'react'
 import { EMPTY_EXTRAS, type EventExtras } from '../lib/postersPure'
 
 interface UseEventExtrasResult {
@@ -9,38 +9,13 @@ interface UseEventExtrasResult {
   extrasOf: (eventId: string) => EventExtras
 }
 
-/** Legge in un colpo solo le schede di tutti gli eventi. Se Firestore non
- *  risponde il sito resta in piedi: si perdono le locandine, non il calendario. */
-export function useEventExtras(enabled = false): UseEventExtrasResult {
-  const [extras, setExtras] = useState<Record<string, EventExtras>>({})
-  const [loading, setLoading] = useState(enabled)
-  const [reloadKey, setReloadKey] = useState(0)
-
-  useEffect(() => {
-    /* Pagine pubbliche: niente Firebase. Eventi e locandine arrivano
-       dai CSV/WebP statici; gli extras Firestore restano solo Admin. */
-    if (!enabled) { setExtras({}); setLoading(false); return }
-    let cancelled = false
-    setLoading(true)
-    import('../lib/posters').then((m) => m.listExtras())
-      .then((data) => {
-        if (!cancelled) setExtras(data)
-      })
-      .catch(() => {
-        if (!cancelled) setExtras({})
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [reloadKey, enabled])
-
+/** Le schede Firestore sono state rimosse: eventi e locandine arrivano dai
+ *  CSV/WebP statici. Il hook resta come punto unico per i valori neutri. */
+export function useEventExtras(): UseEventExtrasResult {
   const extrasOf = useCallback(
-    (eventId: string) => extras[eventId] ?? { ...EMPTY_EXTRAS, eventId },
-    [extras]
+    (eventId: string) => ({ ...EMPTY_EXTRAS, eventId }),
+    []
   )
 
-  return { extras, loading, reload: () => setReloadKey((k) => k + 1), extrasOf }
+  return { extras: {}, loading: false, reload: () => {}, extrasOf }
 }

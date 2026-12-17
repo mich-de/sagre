@@ -17,9 +17,6 @@ import {
   PlayCircle,
   Music2,
   Globe,
-  Ban,
-  Megaphone,
-  CalendarClock,
   Share2,
   Check,
   ArrowLeft,
@@ -36,18 +33,14 @@ import {
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { googleCalendarAddUrl } from '../lib/googleCalendar'
 import {
-  calendarPosterWins,
   resolvePoster,
   EMPTY_EXTRAS,
-  type EventMedia,
 } from '../lib/postersPure'
-import { linkKind } from '../lib/links'
-import { extractContacts, type ContactKind, type EventContact } from '../lib/social'
+import { extractContacts, type ContactKind } from '../lib/social'
 import { categorize } from '../lib/categorize'
 import { downloadIcs, icsFileName } from '../lib/ics'
 import { eventCanonicalUrl } from '../lib/eventUrl'
 import { csvEventFromCalendar } from '../lib/eventsCsv'
-import { dayLabel } from '../lib/programma'
 import { InstagramPostButton } from './InstagramPostModal'
 import { WeatherStrip } from './WeatherStrip'
 import { AiAutoBadge } from './AiAutoBadge'
@@ -59,7 +52,6 @@ import {
   eventEndInclusive,
   isMultiDay,
   isOngoing,
-  isoDay,
 } from '../lib/dates'
 
 interface EventModalProps {
@@ -71,8 +63,6 @@ interface EventModalProps {
   onNext?: (() => void) | null
   /** "3 di 27": dice quanto manca alla fine. */
   position?: { index: number; total: number } | null
-  /** Solo anteprima Admin: carica extras Firestore. Pubblico: mai Firebase. */
-  withExtras?: boolean
 }
 
 /* lucide non spedisce più i marchi: si usano icone generiche coerenti. */
@@ -88,9 +78,7 @@ const CONTACT_ICON: Record<ContactKind, typeof Globe> = {
 
 const SWIPE_MIN = 55
 
-export function EventModal({ event, onClose, onPrev, onNext, position, withExtras = false }: EventModalProps) {
-  const [media, setMedia] = useState<EventMedia | null>(null)
-  const [mediaLoading, setMediaLoading] = useState(true)
+export function EventModal({ event, onClose, onPrev, onNext, position }: EventModalProps) {
   const [zoomed, setZoomed] = useState(false)
   const [zoomScale, setZoomScale] = useState(1)
   const [zoomPan, setZoomPan] = useState({ x: 0, y: 0 })
@@ -106,7 +94,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
   const swiped = useRef(false)
   const zoomedRef = useRef(false)
   const zoomPushed = useRef(false)
-  const category = categorize(event.title, event.description, media?.category)
+  const category = categorize(event.title, event.description)
   const lang = currentLang()
   const displayTitle = localizedTitle(event, lang)
   const displayLocation = localizedLocation(event, lang)
@@ -114,42 +102,17 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
   const start = eventStart(event)
   const end = eventEndInclusive(event)
   const multiDay = isMultiDay(event)
-  const status = media?.status ?? 'confermato'
-  const cancelled = status === 'annullato'
-  const ongoing = isOngoing(event) && !cancelled
+  const ongoing = isOngoing(event)
 
-  const programma = media?.programma ?? []
-  const today = isoDay(new Date())
-
-  /* La copertina è la prima foto della galleria; `cover` da solo resta il caso
-     del vecchio schema, prima che l'organizzatore riapra l'evento. */
   const images = useMemo(() => {
-    const firestore = media
-      ? media.photos.length > 0
-        ? media.photos.map((p) => p.dataUrl)
-        : media.cover
-          ? [media.cover]
-          : []
-      : []
-    /* Locandina calendario aggiornata (versionata o più recente della
-       scheda Firestore): sta davanti, così una vecchia locandina
-       dell'ufficio manifesti non la copre. Le altre foto restano dopo. */
-    if (media && calendarPosterWins(event, media)) {
-      const first = resolvePoster(event, media)
-      return first ? [first, ...firestore] : firestore
-    }
-    if (firestore.length > 0) return firestore
-    /* Nessuna locandina all'ufficio manifesti: vale la foto del calendario,
-       e si vede anche mentre Firestore sta ancora rispondendo. */
-    const fallback = resolvePoster(event, media ?? EMPTY_EXTRAS)
-    return fallback ? [fallback] : []
-  }, [media, event])
+    const poster = resolvePoster(event, EMPTY_EXTRAS)
+    return poster ? [poster] : []
+  }, [event])
 
-  /* Profili e contatti: quelli ricavati dalla descrizione (riga Fonte, URL,
-     telefoni) più quelli caricati dall'ufficio manifesti, senza doppioni.
+  /* Profili e contatti ricavati dalla descrizione (riga Fonte, URL, telefoni).
      La descrizione mostrata è quella ripulita: la riga Fonte grezza non si
      legge più in mezzo al testo, sta qui sotto in forma di pulsante. */
-  const { contacts: describedContacts, text: originalDescriptionText, sourceText } = useMemo(
+  const { contacts, text: originalDescriptionText, sourceText } = useMemo(
     () => extractContacts(event.description),
     [event.description]
   )
@@ -158,16 +121,6 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
     const translated = localizedDescription(event, lang)
     return extractContacts(translated).text || translateEventText(originalDescriptionText, lang)
   }, [event, lang, originalDescriptionText])
-  const contacts: EventContact[] = useMemo(() => {
-    const merged = [...describedContacts]
-    for (const link of media?.links ?? []) {
-      const kind = linkKind(link.url)
-      const contactKind: ContactKind = kind === 'article' ? 'web' : kind
-      if (merged.some((c) => c.href === link.url || c.extraHref === link.url)) continue
-      merged.push({ kind: contactKind, label: link.label, detail: link.label, href: link.url })
-    }
-    return merged
-  }, [describedContacts, media?.links])
   const current = images[index] ?? null
   /* Il luogo si legge come un indirizzo sul biglietto: prima il posto,
      poi via e paese. La virgola separa quasi sempre le due cose nei dati;
@@ -210,7 +163,6 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
   }, [event, displayTitle, displayLocation, descriptionText])
 
   useEffect(() => {
-    let aborted = false
     /* Passando alla sagra dopo, la pellicola riparte dalla prima foto: la
        terza dell'evento di prima qui potrebbe non esistere nemmeno. */
     setIndex(0)
@@ -218,26 +170,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
     setZoomed(false)
     setZoomScale(1); setZoomPan({ x: 0, y: 0 })
     setShared(false)
-    if (!withExtras) {
-      setMedia({ ...EMPTY_EXTRAS, eventId: event.id, cover: null, photos: [] })
-      setMediaLoading(false)
-      return
-    }
-    setMediaLoading(true)
-    import('../lib/posters').then((m) => m.getEventMedia(event.id))
-      .then((m) => {
-        if (!aborted) setMedia(m)
-      })
-      .catch(() => {
-        if (!aborted) setMedia({ ...EMPTY_EXTRAS, eventId: event.id, cover: null, photos: [] })
-      })
-      .finally(() => {
-        if (!aborted) setMediaLoading(false)
-      })
-    return () => {
-      aborted = true
-    }
-  }, [event.id, withExtras])
+  }, [event.id])
 
   /* Il fuoco entra nella scheda quando si apre e torna da dove veniva quando
      si chiude: senza, chi naviga da tastiera resta a tabulare la pagina
@@ -469,9 +402,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
 
           {/* ------------------------------------------------- locandine -- */}
           <div className="relative flex min-h-64 items-center justify-center bg-[#2b1d12]">
-            {mediaLoading ? (
-              <div className="h-full w-full animate-pulse bg-paper-3" />
-            ) : current ? (
+            {current ? (
               <button
                 type="button"
                 onClick={openZoom}
@@ -490,7 +421,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
               <div className="halftone absolute inset-0 scale-150 opacity-40" aria-hidden />
             )}
 
-            {!current && !mediaLoading && (
+            {!current && (
               <div className="relative text-center">
                 <div className="flex items-baseline justify-center gap-2 font-display text-7xl leading-none font-black text-paper-hi sm:text-8xl">
                   {start.getDate()}
@@ -511,7 +442,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
 
           </div>
 
-          {current && !mediaLoading && (
+          {current && (
             <button
               type="button"
               onClick={openZoom}
@@ -547,26 +478,14 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
           {/* --------------------------------------------------- biglietto -- */}
           <div className="festa-cascade space-y-4 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:space-y-5 sm:p-7 sm:pb-7 lg:p-8 lg:pb-8">
             <div>
-              <h2
-                className={`font-display text-[1.5rem] leading-[1.08] [overflow-wrap:anywhere] font-black text-ink sm:text-4xl ${
-                  cancelled ? 'line-through decoration-vermiglio decoration-2' : ''
-                }`}
-              >
+              <h2 className="font-display text-[1.5rem] leading-[1.08] [overflow-wrap:anywhere] font-black text-ink sm:text-4xl">
                 <span data-no-translate>{displayTitle}</span>
               </h2>
               <p className="hand mt-1 text-[1.3rem] leading-tight sm:mt-1.5 sm:text-[1.45rem] text-ottanio">{formatDateRange(event)}</p>
               <AiAutoBadge autoAi={event.autoAi} detailed />
 
-              {(multiDay || ongoing || status !== 'confermato') && (
+              {(multiDay || ongoing) && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {status !== 'confermato' && (
-                    <span
-                      className={`stamp-label ${cancelled ? 'bg-ink text-paper-hi' : 'text-ink-soft'}`}
-                    >
-                      <Ban size={11} />
-                      {cancelled ? 'Annullato' : 'Rinviato'}
-                    </span>
-                  )}
                   {ongoing && <OngoingBadge event={event} />}
                   {multiDay && (
                     <span className="stamp-label text-ink-soft">
@@ -630,7 +549,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
             {/* Il tempo sta sotto il luogo perché è lì che si decide se
                 andarci: una sagra in piazza con l'acqua è un'altra cosa. Sulle
                 feste annullate non serve — non ci va più nessuno comunque. */}
-            {!cancelled && <WeatherStrip event={event} />}
+            <WeatherStrip event={event} />
 
             {/* Linea di strappo del biglietto. */}
             <div className="flex items-center gap-2 py-1 text-ink-faint">
@@ -721,59 +640,6 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
               </div>
             )}
 
-            {/* Programma giorno per giorno. Sta prima della nota perché chi apre
-                la scheda a festa iniziata vuole sapere cosa c'è stasera, e la
-                riga di oggi è l'unica ragione per cui queste righe hanno una
-                data vera invece di essere un testo unico. */}
-            {programma.length > 0 && (
-              <div>
-                <p className="eyebrow flex items-center gap-1.5">
-                  <CalendarClock size={11} />
-                  Programma
-                </p>
-                <ul className="mt-2 divide-y divide-ink/15 border-y border-ink/15">
-                  {programma.map((row) => {
-                    const oggi = row.date === today
-                    return (
-                      <li
-                        key={row.date}
-                        className={`flex gap-3 py-2 ${oggi ? '-mx-2 border-l-4 border-vermiglio bg-vermiglio/10 px-2' : ''}`}
-                      >
-                        <span
-                          className={`w-20 shrink-0 text-[0.6rem] sm:w-[5.5rem] sm:text-[0.62rem] leading-relaxed font-bold tracking-wide uppercase ${
-                            oggi ? 'text-vermiglio' : 'text-ink-soft'
-                          }`}
-                        >
-                          {dayLabel(row.date)}
-                          {oggi && <span className="block text-[0.55rem] tracking-[0.04em]">oggi</span>}
-                        </span>
-                        <span
-                          className={`min-w-0 flex-1 text-sm leading-relaxed whitespace-pre-line ${
-                            oggi ? 'font-semibold text-ink' : 'text-ink-soft'
-                          }`}
-                        >
-                          {translateEventText(row.text, lang)}
-                        </span>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-            )}
-
-            {/* Nota dell'organizzatore: quel che Google Calendar non sa dire —
-                menù, prezzi, dove si parcheggia, che si fa se piove. */}
-            {media?.note && (
-              <div className="border-l-4 border-limone bg-paper py-3 pr-4 pl-4">
-                <p className="eyebrow flex items-center gap-1.5">
-                  <Megaphone size={11} />
-                  Dall'organizzatore
-                </p>
-                <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-line text-ink">{translateEventText(media.note, lang)}</p>
-              </div>
-            )}
-
-
             {/* Sul telefono le azioni prendono tutta la riga: bersagli pieni
                 invece di pastiglie da centrare col pollice. Le due minori si
                 dividono una riga sola, così la scheda non diventa una scala. */}
@@ -791,7 +657,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position, withExtra
                   monitor tornano in fila con le altre come se non ci fosse. */}
               <div className="grid grid-cols-2 gap-3 sm:contents">
                 <InstagramPostButton
-                  event={csvEventFromCalendar(event, resolvePoster(event, media ?? EMPTY_EXTRAS))}
+                  event={csvEventFromCalendar(event, resolvePoster(event, EMPTY_EXTRAS))}
                   variant="public"
                 />
                 {/* Chi ha l'iPhone o Outlook sul pulsante di Google non ci

@@ -182,13 +182,6 @@ export function AdminCsv() {
           <ArrowLeft size={15} aria-hidden />
           Torna al cartellone
         </Link>
-        <Link
-          to="/admin"
-          className="inline-flex items-center gap-1.5 text-[0.78rem] font-bold text-ink-soft underline decoration-ink/25 underline-offset-2 hover:text-vermiglio"
-        >
-          Ufficio manifesti
-          <ExternalLink size={13} aria-hidden />
-        </Link>
       </div>
 
       <section className="animate-ink-rise">
