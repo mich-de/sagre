@@ -1334,6 +1334,17 @@
       "label": "Scheda artista"
     },
     {
+      "id": "organizzatore-roberto-porzio",
+      "name": "Roberto Porzio",
+      "detail": "@roberto_porzio_",
+      "category": "organizzatori",
+      "platform": "instagram",
+      "handle": "roberto_porzio_",
+      "town": "Sorrento",
+      "keywords": "roberto porzio villa rubinacci sorrento eventi feste party dj claudio fiori",
+      "label": "Instagram · Organizzatore"
+    },
+    {
       "id": "web-musicontherocks",
       "name": "musicontherocks.it",
       "detail": "musicontherocks.it",
@@ -1637,6 +1648,15 @@
       "category": "organizzatori",
       "town": "Sorrento",
       "query": "francesco.pollio.5"
+    },
+    {
+      "tokens": [
+        "robertoporzio"
+      ],
+      "name": "Roberto Porzio",
+      "category": "organizzatori",
+      "town": "Sorrento",
+      "query": "roberto_porzio_"
     },
     {
       "tokens": [
