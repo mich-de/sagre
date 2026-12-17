@@ -36,3 +36,6 @@ public/og-image.jpg
 
 # Generato da scripts/copy-apk.mjs
 public/app/
+
+# Immagini temporanee dello script Instagram locale
+public/posters/ig/
