@@ -1539,6 +1539,31 @@
       "keywords": "positanonews giornale eventi programma natale sagre concerti feste costiera amalfitana penisola sorrentina positano",
       "label": "Instagram · Giornale",
       "group": "positanonews"
+    },
+    {
+      "id": "movicoast-facebook",
+      "name": "Movicoast",
+      "detail": "Movicoast Sport e Turismo",
+      "category": "organizzatori",
+      "platform": "facebook",
+      "handle": "movicoast",
+      "town": "Agerola",
+      "keywords": "movicoast movi in trekk escursioni trekking sentiero degli dei agerola ravello costiera amalfitana cai",
+      "label": "Facebook",
+      "linkByName": true,
+      "group": "movicoast"
+    },
+    {
+      "id": "movicoast-instagram",
+      "name": "Movicoast",
+      "detail": "@_movicoast",
+      "category": "organizzatori",
+      "platform": "instagram",
+      "handle": "_movicoast",
+      "town": "Agerola",
+      "keywords": "movicoast movi in trekk escursioni trekking sentiero degli dei agerola ravello costiera amalfitana cai",
+      "label": "Instagram · Trekking",
+      "group": "movicoast"
     }
   ],
   "aliases": [
