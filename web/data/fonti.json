@@ -1711,6 +1711,81 @@
       "keywords": "comune positano eventi natale capodanno spiaggia grande programma",
       "label": "Instagram · Comune",
       "group": "comune-positano"
+    },
+    {
+      "id": "comune-santagnello-web",
+      "name": "Comune di Sant'Agnello",
+      "detail": "comune.sant-agnello.na.it",
+      "category": "comuni",
+      "platform": "web",
+      "url": "https://www.comune.sant-agnello.na.it/",
+      "town": "Sant'Agnello",
+      "keywords": "comune sant agnello eventi natale vigilia programma",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "comune-santagnello"
+    },
+    {
+      "id": "comune-santagnello-instagram",
+      "name": "Comune di Sant'Agnello",
+      "detail": "@comune.santagnello.official",
+      "category": "comuni",
+      "platform": "instagram",
+      "handle": "comune.santagnello.official",
+      "town": "Sant'Agnello",
+      "keywords": "comune sant agnello eventi natale vigilia programma",
+      "label": "Instagram · Comune",
+      "group": "comune-santagnello"
+    },
+    {
+      "id": "locale-lettera32-web",
+      "name": "Lettera32 Bar & Forno",
+      "detail": "lettera32bar.it",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "https://www.lettera32bar.it/",
+      "town": "Sant'Agnello",
+      "keywords": "lettera32 bar forno sant agnello corso italia 47 vigilia natale aperitivo musica",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "lettera32"
+    },
+    {
+      "id": "locale-lettera32-instagram",
+      "name": "Lettera32 Bar & Forno",
+      "detail": "@lettera32",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "lettera32",
+      "town": "Sant'Agnello",
+      "keywords": "lettera32 bar forno sant agnello corso italia 47 vigilia natale aperitivo musica",
+      "label": "Instagram · Locale",
+      "group": "lettera32"
+    },
+    {
+      "id": "locale-bottiglieria-santagnello-web",
+      "name": "Bottiglieria Sant'Agnello",
+      "detail": "bottiglieriasantagnello.com",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "https://www.bottiglieriasantagnello.com/",
+      "town": "Sant'Agnello",
+      "keywords": "bottiglieria sant agnello corso italia vino vigilia natale aperitivo",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "bottiglieria-santagnello"
+    },
+    {
+      "id": "locale-bottiglieria-santagnello-instagram",
+      "name": "Bottiglieria Sant'Agnello",
+      "detail": "@bottiglieria_santagnello",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "bottiglieria_santagnello",
+      "town": "Sant'Agnello",
+      "keywords": "bottiglieria sant agnello corso italia vino vigilia natale aperitivo",
+      "label": "Instagram · Locale",
+      "group": "bottiglieria-santagnello"
     }
   ],
   "aliases": [
