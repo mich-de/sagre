@@ -2148,6 +2148,18 @@
    "label": "Sito web",
    "linkByName": true,
    "group": "ristorante-da-gigino"
+  },
+  {
+   "id": "studenti-nino-bixio-instagram",
+   "name": "Studenti Nino Bixio",
+   "detail": "@studentininobixio",
+   "category": "comunita",
+   "platform": "instagram",
+   "handle": "studentininobixio",
+   "town": "Piano di Sorrento",
+   "keywords": "studenti nino bixio piano di sorrento bixio sulla neve campitello matese rappresentanti istituto",
+   "label": "Instagram · Studenti",
+   "group": "studenti-nino-bixio"
   }
  ],
  "aliases": [
