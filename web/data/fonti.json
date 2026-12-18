@@ -2083,6 +2083,31 @@
    "keywords": "pacchianelle vico equense presepe che cammina 6 gennaio san vito tradizione corteo",
    "label": "Instagram · Tradizione",
    "group": "le-pacchianelle"
+  },
+  {
+   "id": "antico-frantoio-sorrento-web",
+   "name": "Antico Frantoio Sorrento",
+   "detail": "anticofrantoiosorrento.it",
+   "category": "hotel-locali",
+   "platform": "web",
+   "url": "https://www.anticofrantoiosorrento.it/",
+   "town": "Casarlano, Sorrento",
+   "keywords": "antico frantoio sorrento casarlano ristorante capodanno gran cenone san silvestro",
+   "label": "Sito web",
+   "linkByName": true,
+   "group": "antico-frantoio-sorrento"
+  },
+  {
+   "id": "antico-frantoio-sorrento-instagram",
+   "name": "Antico Frantoio Sorrento",
+   "detail": "@anticofrantoio.sorrento",
+   "category": "hotel-locali",
+   "platform": "instagram",
+   "handle": "anticofrantoio.sorrento",
+   "town": "Casarlano, Sorrento",
+   "keywords": "antico frantoio sorrento casarlano ristorante capodanno gran cenone san silvestro",
+   "label": "Instagram · Ristorante",
+   "group": "antico-frantoio-sorrento"
   }
  ],
  "aliases": [
