@@ -66,6 +66,7 @@ export const TRANSLATIONS: Record<string, TranslationEntry> = {
   "· come si installa": { en: "· how to install it", es: "· cómo se instala", pt: "· como se instala" },
   "come si installa": { en: "how to install it", es: "cómo se instala", pt: "como se instala" },
   "Entra nella community WhatsApp": { en: "Join the WhatsApp community", es: "Únete a la comunidad de WhatsApp", pt: "Junta-te à comunidade WhatsApp" },
+  "Offrimi un caffè e sostieni YammIT! su Revolut": { en: "Buy me a coffee and support YammIT! on Revolut", es: "Invítame a un café y apoya YammIT! en Revolut", pt: "Oferece-me um café e apoia o YammIT! no Revolut" },
   "Sezioni del cartellone": { en: "Sections of the board", es: "Secciones del tablón", pt: "Secções do cartaz" },
   "Calendario": { en: "Calendar", es: "Calendario", pt: "Calendário" },
   "Paesi": { en: "Towns", es: "Pueblos", pt: "Localidades" },

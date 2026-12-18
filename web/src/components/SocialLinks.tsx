@@ -1,6 +1,6 @@
-import { AtSign, MessageCircle } from 'lucide-react'
+import { AtSign, Coffee, MessageCircle } from 'lucide-react'
 
-/** Contatti ufficiali YammIT!: profilo Instagram e community WhatsApp.
+/** Contatti ufficiali YammIT!: profilo Instagram, community WhatsApp e sostegno su Revolut.
  *  Stessa riga in footer home e pagina Cos'è, senza affollare la hero. */
 export function SocialLinks({ className = '' }: { className?: string }) {
   return (
@@ -22,6 +22,15 @@ export function SocialLinks({ className = '' }: { className?: string }) {
       >
         <MessageCircle size={14} aria-hidden />
         Entra nella community WhatsApp
+      </a>
+      <a
+        href="https://revolut.me/micdeangelis"
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-1.5 text-ink-soft transition-colors hover:text-vermiglio"
+      >
+        <Coffee size={14} aria-hidden />
+        Offrimi un caffè e sostieni YammIT! su Revolut
       </a>
     </p>
   )
