@@ -1947,6 +1947,55 @@
       "keywords": "comune forio ischia natale vola notte bianca samurai jay eventi programma",
       "label": "Instagram · Comune",
       "group": "comune-forio"
+    },
+    {
+      "id": "miramare-smart-hotel-web",
+      "name": "Miramare Smart Hotel",
+      "detail": "hotelmiramarestabia.it",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "http://www.hotelmiramarestabia.it/",
+      "town": "Castellammare di Stabia",
+      "keywords": "miramare smart hotel stabia castellammare christmas night natale eventi",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "miramare-smart-hotel"
+    },
+    {
+      "id": "miramare-smart-hotel-instagram",
+      "name": "Miramare Smart Hotel",
+      "detail": "@hotel_miramare_stabia",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "hotel_miramare_stabia",
+      "town": "Castellammare di Stabia",
+      "keywords": "miramare smart hotel stabia castellammare christmas night natale eventi",
+      "label": "Instagram · Hotel",
+      "group": "miramare-smart-hotel"
+    },
+    {
+      "id": "vibes-under-vesuvius-instagram",
+      "name": "Vibes Under Vesuvius",
+      "detail": "@vibesevent__",
+      "category": "organizzatori",
+      "platform": "instagram",
+      "handle": "vibesevent__",
+      "town": "Castellammare di Stabia",
+      "keywords": "vibes under vesuvius vibesevent christmas night miramare dj eventi",
+      "label": "Instagram · Organizzatori",
+      "group": "vibes-under-vesuvius"
+    },
+    {
+      "id": "ciro-vidaloca-instagram",
+      "name": "Ciro Vidaloca",
+      "detail": "@cirovidaloca",
+      "category": "organizzatori",
+      "platform": "instagram",
+      "handle": "cirovidaloca",
+      "town": "Castellammare di Stabia",
+      "keywords": "ciro vidaloca social club christmas night miramare dj eventi",
+      "label": "Instagram · Organizzatori",
+      "group": "ciro-vidaloca"
     }
   ],
   "aliases": [
