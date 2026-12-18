@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Hub
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Refresh
@@ -72,6 +73,7 @@ import app.yammit.admin.ui.NoticeBox
 import app.yammit.admin.ui.Paper
 import app.yammit.admin.ui.Paper2
 import app.yammit.admin.ui.PaperHi
+import app.yammit.admin.ui.PostersScreen
 import app.yammit.admin.ui.RawCsvScreen
 import app.yammit.admin.ui.SecurityScreen
 import app.yammit.admin.ui.Vermiglio
@@ -81,6 +83,7 @@ import app.yammit.admin.ui.SmallButton
 
 private enum class AdminTab(val label: String, val icon: ImageVector) {
     Eventi("Eventi", Icons.Outlined.Event),
+    Locandine("Locandine", Icons.Outlined.Image),
     Changelog("Novità", Icons.Outlined.NewReleases),
     Csv("CSV", Icons.Outlined.Description),
     Fonti("Fonti", Icons.Outlined.Hub),
@@ -323,6 +326,7 @@ private fun AdminShell(vm: AdminViewModel, session: AdminSession) {
                         val contentPadding = PaddingValues(top = 6.dp, bottom = 4.dp)
                         when (tab) {
                             AdminTab.Eventi -> EventsScreen(vm, writable, contentPadding)
+                            AdminTab.Locandine -> PostersScreen(vm, writable, contentPadding)
                             AdminTab.Changelog -> ChangelogScreen(vm, writable, contentPadding)
                             AdminTab.Csv -> RawCsvScreen(vm, writable, contentPadding)
                             AdminTab.Fonti -> FontiScreen(vm, writable, contentPadding)

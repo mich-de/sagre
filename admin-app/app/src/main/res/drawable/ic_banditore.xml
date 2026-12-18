@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Marchio YammIT!: il Banditore, megafono rosso da manifesto con la Y nel cono.
+     Sorgente: web/public/brand/yammit-banditore.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="132dp"
+    android:height="112dp"
+    android:viewportWidth="132"
+    android:viewportHeight="112">
+    <path
+        android:fillColor="#1B2340"
+        android:pathData="M34,66h12l5,24H38z" />
+    <path
+        android:fillColor="#D93A2B"
+        android:pathData="M20,46L76,22v66L20,64z" />
+    <path
+        android:fillColor="#1B2340"
+        android:pathData="M14,44H19A3,3 0,0 1,22 47V63A3,3 0,0 1,19 66H14A3,3 0,0 1,11 63V47A3,3 0,0 1,14 44Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF3DC"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M36,42l13,13l13,-15M49,55v14" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1B2340"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:pathData="M88,36q11,19 0,38M101,26q18,29 0,58" />
+</vector>
