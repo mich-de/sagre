@@ -1,5 +1,6 @@
 package app.yammit.admin
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,6 +10,7 @@ import app.yammit.admin.data.AdminApi
 import app.yammit.admin.data.AdminApiException
 import app.yammit.admin.data.AdminData
 import app.yammit.admin.data.AdminSession
+import app.yammit.admin.data.AppUpdateInfo
 import app.yammit.admin.data.ChangelogEntry
 import app.yammit.admin.data.CommitInfo
 import app.yammit.admin.data.CsvEvent
@@ -22,9 +24,11 @@ import app.yammit.admin.data.SaveEventResponse
 import app.yammit.admin.data.SaveFontiResponse
 import app.yammit.admin.data.SecurityInfo
 import app.yammit.admin.data.TotpGenerated
+import app.yammit.admin.data.UpdateChecker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.io.File
 
 data class NoticeData(
     val kind: String,
@@ -56,6 +60,88 @@ class AdminViewModel : ViewModel() {
         private set
     var changelogError by mutableStateOf<String?>(null)
         private set
+
+    var updateInfo by mutableStateOf<AppUpdateInfo?>(null)
+        private set
+    var updateDownloading by mutableStateOf(false)
+        private set
+    var updateProgress by mutableStateOf(0)
+        private set
+    var updateError by mutableStateOf<String?>(null)
+        private set
+    private var updateApk: File? = null
+    private var updateCheckedAt = 0L
+
+    fun checkUpdate(context: Context) {
+        val now = System.currentTimeMillis()
+        if (updateDownloading) return
+        if (updateInfo != null && now - updateCheckedAt < 60_000) return
+        updateCheckedAt = now
+        viewModelScope.launch {
+            try {
+                val found = UpdateChecker.check(context.applicationContext)
+                if (found != null) updateInfo = found
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun dismissUpdate() {
+        if (updateDownloading) return
+        updateInfo = null
+        updateError = null
+    }
+
+    fun downloadUpdate(context: Context) {
+        val info = updateInfo ?: return
+        if (updateDownloading) return
+        if (updateApk?.exists() == true) {
+            launchInstaller(context)
+            return
+        }
+        updateDownloading = true
+        updateProgress = 0
+        updateError = null
+        viewModelScope.launch {
+            try {
+                val file = UpdateChecker.download(context.applicationContext, info) { pct ->
+                    updateProgress = pct
+                }
+                updateApk = file
+                launchInstaller(context)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                updateError = e.message ?: "Aggiornamento non riuscito."
+            } finally {
+                updateDownloading = false
+            }
+        }
+    }
+
+    private fun launchInstaller(context: Context) {
+        val file = updateApk ?: return
+        try {
+            if (UpdateChecker.install(context.applicationContext, file)) {
+                updateApk = null
+                updateError = null
+            } else {
+                updateError = "Consenti l'installazione da questa fonte, poi torna nell'app."
+            }
+        } catch (e: Exception) {
+            updateError = e.message ?: "Impossibile aprire l'installazione."
+        }
+    }
+
+    fun resumeUpdateInstall(context: Context) {
+        val file = updateApk ?: return
+        if (!file.exists() || updateDownloading) return
+        if (UpdateChecker.canInstall(context.applicationContext)) {
+            launchInstaller(context)
+        }
+    }
 
     private suspend fun <T> safe(action: String, block: suspend () -> T): Result<T> {
         return try {
