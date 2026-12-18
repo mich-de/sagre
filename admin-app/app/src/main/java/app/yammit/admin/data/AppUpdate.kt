@@ -34,6 +34,7 @@ object UpdateChecker {
     private val ALLOWED_HOSTS = setOf(
         "github.com",
         "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
         "raw.githubusercontent.com",
         "yammit.app",
     )
