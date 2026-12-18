@@ -2108,6 +2108,31 @@
    "keywords": "antico frantoio sorrento casarlano ristorante capodanno gran cenone san silvestro",
    "label": "Instagram · Ristorante",
    "group": "antico-frantoio-sorrento"
+  },
+  {
+   "id": "covent-garden-meta-web",
+   "name": "Covent Garden Pub & Sport",
+   "detail": "coventgardenpub.it",
+   "category": "hotel-locali",
+   "platform": "web",
+   "url": "https://www.coventgardenpub.it/",
+   "town": "Meta",
+   "keywords": "covent garden meta pub tombolata scostumata el kim karaoke musica dal vivo",
+   "label": "Sito web",
+   "linkByName": true,
+   "group": "covent-garden-meta"
+  },
+  {
+   "id": "covent-garden-meta-instagram",
+   "name": "Covent Garden Pub & Sport",
+   "detail": "@coventgarden_pub_sport",
+   "category": "hotel-locali",
+   "platform": "instagram",
+   "handle": "coventgarden_pub_sport",
+   "town": "Meta",
+   "keywords": "covent garden meta pub tombolata scostumata el kim karaoke musica dal vivo",
+   "label": "Instagram · Pub",
+   "group": "covent-garden-meta"
   }
  ],
  "aliases": [
