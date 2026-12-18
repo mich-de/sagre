@@ -28,8 +28,8 @@ data class AppUpdateInfo(
  *  Il download viene verificato con SHA-256 prima di installare. */
 object UpdateChecker {
     private const val TAG = "YammitUpdate"
-    private const val MANIFEST_RAW =
-        "https://raw.githubusercontent.com/mich-de/sagre/main/web/public/app/admin/latest.json"
+    private const val MANIFEST_API =
+        "https://api.github.com/repos/mich-de/sagre/contents/web/public/app/admin/latest.json?ref=main"
     private const val MANIFEST_SITE = "https://yammit.app/app/admin/latest.json"
     private val ALLOWED_HOSTS = setOf(
         "github.com",
@@ -56,7 +56,7 @@ object UpdateChecker {
             ""
         }
         var lastError: Exception? = null
-        for (url in listOf(MANIFEST_RAW, MANIFEST_SITE)) {
+        for (url in listOf(MANIFEST_API, MANIFEST_SITE)) {
             try {
                 val text = getText(url)
                 val json = JSONObject(text)
@@ -198,7 +198,7 @@ object UpdateChecker {
             requestMethod = "GET"
             connectTimeout = 10_000
             readTimeout = 15_000
-            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Accept", "application/vnd.github.raw, application/json")
             setRequestProperty("Cache-Control", "no-cache")
             setRequestProperty("User-Agent", "YammIT-Admin-Android/1.0")
         }
