@@ -1438,10 +1438,12 @@
    "category": "hotel-locali",
    "platform": "instagram",
    "handle": "ristorante_dagigino",
-   "town": "",
-   "keywords": "",
-   "label": "ristorante",
-   "linkByName": true
+   "town": "Sorrento",
+   "keywords": "da gigino sorrento ristorante cena con delitto barattoli cosmici via degli archi",
+   "label": "Instagram · Ristorante",
+   "linkByName": true,
+   "detail": "@ristorante_dagigino",
+   "group": "ristorante-da-gigino"
   },
   {
    "id": "cinema-teatro-delle-rose-web",
@@ -2133,6 +2135,19 @@
    "keywords": "covent garden meta pub tombolata scostumata el kim karaoke musica dal vivo",
    "label": "Instagram · Pub",
    "group": "covent-garden-meta"
+  },
+  {
+   "id": "ristorante-da-gigino-web",
+   "name": "Ristorante da Gigino",
+   "detail": "dagigino.com",
+   "category": "hotel-locali",
+   "platform": "web",
+   "url": "http://dagigino.com/",
+   "town": "Sorrento",
+   "keywords": "da gigino sorrento ristorante cena con delitto barattoli cosmici via degli archi",
+   "label": "Sito web",
+   "linkByName": true,
+   "group": "ristorante-da-gigino"
   }
  ],
  "aliases": [
