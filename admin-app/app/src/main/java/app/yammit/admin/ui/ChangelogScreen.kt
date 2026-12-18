@@ -39,15 +39,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.yammit.admin.AdminViewModel
 import app.yammit.admin.NoticeData
 import app.yammit.admin.data.CHANGELOG_LANGS
 import app.yammit.admin.data.ChangelogEntry
+import app.yammit.admin.data.EventUpdate
 import app.yammit.admin.data.RomeTime
 import app.yammit.admin.data.SaveChangelogResponse
+import app.yammit.admin.data.collectEventUpdates
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 private val LANG_LABELS = linkedMapOf(
     "it" to "Italiano",
@@ -56,13 +60,37 @@ private val LANG_LABELS = linkedMapOf(
     "pt" to "Português",
 )
 
+private sealed interface TimelineItem {
+    val millis: Long
+    val key: String
+
+    data class Novita(val entry: ChangelogEntry, override val millis: Long) : TimelineItem {
+        override val key: String get() = "novita|${entry.date}|${entry.titleIt}"
+    }
+
+    data class Evento(val update: EventUpdate) : TimelineItem {
+        override val millis: Long get() = update.dateMillis
+        override val key: String
+            get() = "evento|${update.file}|${update.event.id}|${update.event.inizio}|${update.dateMillis}"
+    }
+}
+
 @Composable
 fun ChangelogScreen(vm: AdminViewModel, writable: Boolean, contentPadding: PaddingValues) {
     var editing by remember { mutableStateOf<ChangelogEntry?>(null) }
     LaunchedEffect(Unit) { vm.ensureChangelogLoaded() }
 
-    val entries = remember(vm.changelog) {
-        (vm.changelog ?: emptyList()).sortedByDescending { it.date }
+    val files = vm.data?.files.orEmpty()
+    val eventUpdates = remember(files) { collectEventUpdates(files) }
+    val timeline = remember(vm.changelog, eventUpdates) {
+        val items = mutableListOf<TimelineItem>()
+        for (entry in vm.changelog.orEmpty()) {
+            items += TimelineItem.Novita(entry, RomeTime.parseCsvDateMillis(entry.date) ?: 0L)
+        }
+        for (update in eventUpdates) {
+            items += TimelineItem.Evento(update)
+        }
+        items.sortedByDescending { it.millis }.take(80)
     }
 
     Column(
@@ -76,19 +104,22 @@ fun ChangelogScreen(vm: AdminViewModel, writable: Boolean, contentPadding: Paddi
                 Column(Modifier.weight(1f)) {
                     FieldLabel("Aggiornamenti")
                     Spacer(Modifier.height(2.dp))
-                    Text("Post «Novità»", style = MaterialTheme.typography.titleLarge, color = Ink)
+                    Text("Ultimi aggiornamenti", style = MaterialTheme.typography.titleLarge, color = Ink)
                 }
                 SmallButton(
                     "Ricarica",
                     Icons.Outlined.Refresh,
-                    onClick = { vm.reloadChangelog() },
-                    enabled = !vm.changelogLoading,
+                    onClick = {
+                        vm.reloadChangelog()
+                        vm.loadData()
+                    },
+                    enabled = !vm.changelogLoading && !vm.loadingData,
                 )
             }
             Spacer(Modifier.height(4.dp))
             HelperText(
-                "Modifica i post del changelog. In produzione ogni salvataggio diventa un commit; " +
-                    "l'italiano è obbligatorio, le altre lingue vuote mostrano l'italiano.",
+                "Nuovi eventi, schede aggiornate e post «Novità», dal più recente. " +
+                    "I post si modificano dal loro pulsante; ogni salvataggio diventa un commit.",
                 fontSize = 12.sp,
             )
         }
@@ -96,22 +127,28 @@ fun ChangelogScreen(vm: AdminViewModel, writable: Boolean, contentPadding: Paddi
         Spacer(Modifier.height(10.dp))
 
         when {
-            vm.changelogLoading && vm.changelog == null -> {
-                LoadingBox("Carico il changelog…")
+            timeline.isEmpty() && vm.changelogLoading && vm.changelog == null -> {
+                LoadingBox("Carico gli aggiornamenti…")
             }
-            vm.changelogError != null && vm.changelog == null -> {
+            timeline.isEmpty() && vm.changelogError != null && vm.changelog == null -> {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     NoticeBox(NoticeData("error", vm.changelogError ?: "Impossibile leggere il changelog."))
-                    OutlinedButton(onClick = { vm.reloadChangelog() }, shape = RoundedCornerShape(4.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            vm.reloadChangelog()
+                            vm.loadData()
+                        },
+                        shape = RoundedCornerShape(4.dp),
+                    ) {
                         Text("Riprova")
                     }
                 }
             }
-            entries.isEmpty() -> {
+            timeline.isEmpty() -> {
                 ActionCard {
-                    Text("Nessun post nel changelog.", style = MaterialTheme.typography.titleMedium, color = Ink)
+                    Text("Nessun aggiornamento da mostrare.", style = MaterialTheme.typography.titleMedium, color = Ink)
                     Spacer(Modifier.height(4.dp))
-                    HelperText("Il file data/changelog.json non contiene voci.")
+                    HelperText("Nessun evento futuro modificato di recente e nessun post nel changelog.")
                 }
             }
             else -> {
@@ -124,8 +161,15 @@ fun ChangelogScreen(vm: AdminViewModel, writable: Boolean, contentPadding: Paddi
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 12.dp),
                 ) {
-                    items(entries, key = { "${it.date}|${it.titleIt}" }) { entry ->
-                        ChangelogCard(entry = entry, writable = writable, onEdit = { editing = entry })
+                    items(timeline, key = { it.key }) { item ->
+                        when (item) {
+                            is TimelineItem.Novita -> ChangelogCard(
+                                entry = item.entry,
+                                writable = writable,
+                                onEdit = { editing = item.entry },
+                            )
+                            is TimelineItem.Evento -> EventUpdateCard(item.update)
+                        }
                     }
                 }
             }
@@ -148,6 +192,61 @@ fun ChangelogScreen(vm: AdminViewModel, writable: Boolean, contentPadding: Paddi
                 )
             },
         )
+    }
+}
+
+@Composable
+private fun EventUpdateCard(update: EventUpdate) {
+    val event = update.event
+    val allDay = event.tuttoGiorno == "si" || (event.inizio.isNotEmpty() && !event.inizio.contains('T'))
+    val whenText = RomeTime.formatEventWhenIt(event.inizio, event.fine, allDay)
+    val dateText = RomeTime.formatChangelogDate(Instant.ofEpochMilli(update.dateMillis).toString())
+    Surface(
+        color = PaperHi,
+        shape = RoundedCornerShape(6.dp),
+        border = BorderStroke(1.5.dp, Ink.copy(alpha = 0.18f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Pill(
+                    if (update.isNew) "Nuovo evento" else "Aggiornato",
+                    background = if (update.isNew) Limone.copy(alpha = 0.55f) else Paper2,
+                    foreground = if (update.isNew) Ink else Vermiglio,
+                )
+                if (event.autoAi.isNotBlank()) {
+                    Pill("Auto AI", background = Limone.copy(alpha = 0.3f), foreground = Ink)
+                }
+                if (event.visibile != "si") {
+                    Pill("Nascosto", background = Paper3, foreground = Ink)
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                dateText,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = InkSoft,
+            )
+            Spacer(Modifier.height(5.dp))
+            Text(
+                event.titolo.ifBlank { "(senza titolo)" },
+                style = MaterialTheme.typography.titleMedium,
+                color = Ink,
+            )
+            val detail = listOf(whenText, event.luogo).filter { it.isNotBlank() }.joinToString(" · ")
+            if (detail.isNotBlank()) {
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    detail,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    color = InkSoft,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 
