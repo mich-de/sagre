@@ -5,8 +5,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,6 +47,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,6 +68,12 @@ import app.yammit.data.Ics
 import app.yammit.data.UiStrings
 import app.yammit.notifications.ReminderOption
 import app.yammit.notifications.ReminderScheduler
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.time.Instant
 
 @Composable
@@ -75,6 +85,7 @@ fun EventDetailScreen(
     onOpenExactAlarms: () -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val lang = vm.lang
     val display = vm.displayEvent(event)
     val category = Categorize.of(event.title, event.description)
@@ -114,7 +125,7 @@ fun EventDetailScreen(
                         tint = if (isFavorite) Vermiglio else Ink,
                     )
                 }
-                IconButton(onClick = { shareEvent(context, event, display, lang) }) {
+                IconButton(onClick = { scope.launch { shareEvent(context, event, display, lang) } }) {
                     Icon(
                         Icons.Outlined.Share,
                         contentDescription = UiStrings.t(lang, "share"),
@@ -493,7 +504,7 @@ private fun openMaps(context: Context, location: String) {
     }
 }
 
-private fun shareEvent(context: Context, event: Event, display: Event, lang: String) {
+private suspend fun shareEvent(context: Context, event: Event, display: Event, lang: String) {
     val url = EventLinks.eventUrl(event)
     val text = buildString {
         append(display.title)
@@ -506,14 +517,27 @@ private fun shareEvent(context: Context, event: Event, display: Event, lang: Str
         append("\n")
         append(url)
     }
+    val poster = withContext(Dispatchers.IO) { downloadSharePoster(context, event) }
     val send = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
+        if (poster != null) {
+            type = poster.second
+            putExtra(Intent.EXTRA_STREAM, poster.first)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            clipData = ClipData.newUri(context.contentResolver, "event", poster.first).apply {
+                addItem(ClipData.Item(text))
+            }
+        } else {
+            type = "text/plain"
+            clipData = ClipData.newPlainText("event", text)
+        }
         putExtra(Intent.EXTRA_SUBJECT, display.title)
         putExtra(Intent.EXTRA_TEXT, text)
-        clipData = ClipData.newPlainText("event", text)
     }
     try {
-        context.startActivity(Intent.createChooser(send, UiStrings.t(lang, "share_chooser")))
+        val chooser = Intent.createChooser(send, UiStrings.t(lang, "share_chooser")).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(chooser)
     } catch (_: Exception) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         if (clipboard != null) {
@@ -522,5 +546,44 @@ private fun shareEvent(context: Context, event: Event, display: Event, lang: Str
         } else {
             toast(context, url)
         }
+    }
+}
+
+/** Scarica la locandina e la prepara in JPEG per la condivisione. Null se non esiste o non è raggiungibile. */
+private fun downloadSharePoster(context: Context, event: Event): Pair<Uri, String>? {
+    val posterUrl = EventLinks.posterUrl(event.photoUrl) ?: return null
+    return try {
+        val conn = (URL(posterUrl).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8_000
+            readTimeout = 15_000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "YammIT-Android/1.0")
+        }
+        try {
+            if (conn.responseCode !in 200..299) return null
+            val bytes = conn.inputStream.use { it.readBytes() }
+            if (bytes.isEmpty()) return null
+            val dir = File(context.cacheDir, "share").apply { mkdirs() }
+            val slug = EventLinks.slugOf(event)
+            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            val file: File
+            val mime: String
+            if (bitmap != null) {
+                file = File(dir, "$slug.jpg")
+                file.outputStream().use { out -> bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out) }
+                bitmap.recycle()
+                mime = "image/jpeg"
+            } else {
+                file = File(dir, "$slug.webp")
+                file.writeBytes(bytes)
+                mime = "image/webp"
+            }
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+            uri to mime
+        } finally {
+            conn.disconnect()
+        }
+    } catch (_: Exception) {
+        null
     }
 }
