@@ -10,6 +10,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** Date e orari degli eventi: date pure per tutto-il-giorno, ISO con fuso per gli orari. */
@@ -117,6 +118,13 @@ object EventDates {
         val endDay = endInclusiveDate(event)
         return when (range) {
             TimeRange.UPCOMING -> true
+            TimeRange.TODAY -> isToday(event, now.atZone(ROME).toLocalDate())
+            TimeRange.TONIGHT -> {
+                val today = now.atZone(ROME).toLocalDate()
+                val eveningStart = today.atTime(LocalTime.of(18, 0)).atZone(ROME).toInstant()
+                val nightEnd = today.plusDays(1).atTime(LocalTime.of(6, 0)).atZone(ROME).toInstant()
+                startInstant(event).isBefore(nightEnd) && endExclusiveInstant(event).isAfter(eveningStart)
+            }
             TimeRange.WEEKEND -> {
                 val (sat, sun) = weekendWindow(now.atZone(ROME).toLocalDate())
                 !endDay.isBefore(sat) && !startDay.isAfter(sun)
@@ -140,6 +148,9 @@ object EventDates {
         val t = today.plusDays(1)
         return !startDate(event).isAfter(t) && !endInclusiveDate(event).isBefore(t)
     }
+
+    fun daysUntil(event: Event, today: LocalDate = todayInRome()): Long =
+        ChronoUnit.DAYS.between(today, startDate(event))
 
     private fun fmtDayMonth(date: LocalDate, locale: Locale, withYear: Boolean = false): String {
         val pattern = if (withYear) "d MMMM yyyy" else "d MMM"

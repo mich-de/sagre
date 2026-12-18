@@ -53,6 +53,10 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
         private set
     var selectedKey by mutableStateOf<String?>(null)
         private set
+    var discoverOpen by mutableStateOf(false)
+        private set
+    var discoverSeed by mutableStateOf(0)
+        private set
 
     var events by mutableStateOf<List<Event>>(emptyList())
         private set
@@ -447,6 +451,7 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
 
     fun openEventByKey(key: String): Boolean {
         val event = events.firstOrNull { it.key == key } ?: return false
+        discoverOpen = false
         tab = MainTab.EVENTS
         selectedKey = event.key
         return true
@@ -454,6 +459,15 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
 
     fun closeEvent() {
         selectedKey = null
+    }
+
+    fun openDiscover() {
+        discoverSeed += 1
+        discoverOpen = true
+    }
+
+    fun closeDiscover() {
+        discoverOpen = false
     }
 
     fun selectTab(next: MainTab) {

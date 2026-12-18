@@ -5,32 +5,40 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.NewReleases
-import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -49,6 +57,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -65,26 +76,40 @@ import app.yammit.data.UiStrings
 import app.yammit.notifications.EventNotifier
 import app.yammit.notifications.EXTRA_OPEN_EVENT_KEY
 import app.yammit.notifications.ReminderScheduler
+import app.yammit.ui.BanditoreMark
+import app.yammit.ui.DiscoverScreen
 import app.yammit.ui.EventDetailScreen
 import app.yammit.ui.EventsScreen
 import app.yammit.ui.FavoritesScreen
 import app.yammit.ui.Ink
 import app.yammit.ui.InkFaint
 import app.yammit.ui.InkSoft
+import app.yammit.ui.Limone
 import app.yammit.ui.NewsScreen
 import app.yammit.ui.Paper
 import app.yammit.ui.Paper2
 import app.yammit.ui.PaperHi
 import app.yammit.ui.SettingsScreen
+import app.yammit.ui.TileStrip
 import app.yammit.ui.Vermiglio
 import app.yammit.ui.YammTheme
+import app.yammit.ui.YammWordmark
+import app.yammit.ui.hardShadow
+import app.yammit.ui.mastScene
 
 class MainActivity : ComponentActivity() {
     private val pendingOpenKey = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Status bar chiara (icone bianche) sulla mast rossa; navigation bar chiara in basso.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            ),
+        )
         handleIntent(intent)
         setContent {
             YammTheme {
@@ -177,6 +202,12 @@ private fun PublicApp(
         UpdateDialog(vm)
     }
 
+    if (vm.discoverOpen) {
+        BackHandler { vm.closeDiscover() }
+        DiscoverScreen(vm = vm, onClose = { vm.closeDiscover() })
+        return
+    }
+
     val selected = vm.selectedEvent
     if (selected != null) {
         BackHandler { vm.closeEvent() }
@@ -193,76 +224,152 @@ private fun PublicApp(
     Scaffold(
         containerColor = Paper,
         topBar = {
-            Surface(color = PaperHi, shadowElevation = 2.dp) {
-                Column(Modifier.fillMaxWidth().statusBarsPadding()) {
-                    Row(
+            // Mast del sito: striscia da manifesto, fondo vermiglio, skyline e luminarie,
+            // riquadro del Banditore con ombra piena, wordmark Yamm/IT! e payoff limone.
+            Surface(color = Vermiglio, shadowElevation = 0.dp) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding(),
+                ) {
+                    TileStrip(modifier = Modifier.fillMaxWidth(), height = 7.dp)
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 16.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .mastScene(),
                     ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = "YammIT!",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = Ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = UiStrings.t(lang, "app_tagline"),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = InkFaint,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        val busy = vm.refreshing || (vm.tab == MainTab.NEWS && vm.changelogLoading)
-                        IconButton(
-                            onClick = {
-                                if (vm.tab == MainTab.NEWS) vm.reloadChangelog() else vm.refresh()
-                            },
-                            enabled = !busy,
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 12.dp, end = 10.dp, top = 7.dp, bottom = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(
-                                Icons.Outlined.Refresh,
-                                contentDescription = UiStrings.t(lang, "refresh"),
-                                tint = if (busy) InkFaint.copy(alpha = 0.45f) else Ink,
-                                modifier = Modifier.size(22.dp),
-                            )
+                            val logoShape = RoundedCornerShape(4.dp)
+                            Box(
+                                modifier = Modifier
+                                    .width(48.dp)
+                                    .height(42.dp)
+                                    .hardShadow(radius = 4.dp, offset = 2.5.dp)
+                                    .clip(logoShape)
+                                    .background(PaperHi)
+                                    .border(1.5.dp, Ink, logoShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                BanditoreMark(
+                                    modifier = Modifier
+                                        .height(31.dp)
+                                        .aspectRatio(132f / 112f),
+                                    contentDescription = "YammIT! — il Banditore",
+                                )
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                YammWordmark(light = true, fontSize = 25.sp)
+                                Text(
+                                    text = UiStrings.t(lang, "app_tagline").uppercase(),
+                                    fontSize = 8.5.sp,
+                                    lineHeight = 11.sp,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = 0.7.sp,
+                                    color = Limone,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            val busy = vm.refreshing || (vm.tab == MainTab.NEWS && vm.changelogLoading)
+                            val refreshShape = RoundedCornerShape(8.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .hardShadow(radius = 8.dp, offset = 2.dp)
+                                    .clip(refreshShape)
+                                    .background(if (busy) Limone else PaperHi)
+                                    .border(1.5.dp, Ink, refreshShape)
+                                    .clickable(enabled = !busy) {
+                                        if (vm.tab == MainTab.NEWS) vm.reloadChangelog() else vm.refresh()
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Refresh,
+                                    contentDescription = UiStrings.t(lang, "refresh"),
+                                    tint = if (busy) InkSoft else Vermiglio,
+                                    modifier = Modifier.size(21.dp),
+                                )
+                            }
                         }
                     }
                 }
             }
         },
         bottomBar = {
-            NavigationBar(containerColor = PaperHi, tonalElevation = 0.dp) {
+            // Bottom nav del sito: barra carta, filo inchiostro, pillola vermiglia
+            // sull'icona attiva, etichette maiuscole e badge preferiti.
+            NavigationBar(
+                containerColor = PaperHi,
+                tonalElevation = 0.dp,
+                modifier = Modifier.drawBehind {
+                    val stroke = 2.dp.toPx()
+                    drawLine(
+                        color = Ink,
+                        start = Offset(0f, stroke / 2),
+                        end = Offset(size.width, stroke / 2),
+                        strokeWidth = stroke,
+                    )
+                },
+            ) {
                 for (tab in MainTab.entries) {
+                    val favCount = if (tab == MainTab.FAVORITES) vm.favorites.size else 0
                     NavigationBarItem(
                         selected = vm.tab == tab,
                         onClick = { vm.selectTab(tab) },
                         icon = {
-                            Icon(
-                                tabIcon(tab),
-                                contentDescription = null,
-                                modifier = Modifier.size(21.dp),
-                            )
+                            if (favCount > 0) {
+                                BadgedBox(
+                                    badge = {
+                                        Badge(
+                                            containerColor = Ink,
+                                            contentColor = Limone,
+                                        ) {
+                                            Text(
+                                                text = favCount.toString(),
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Black,
+                                            )
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        tabIcon(tab),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(21.dp),
+                                    )
+                                }
+                            } else {
+                                Icon(
+                                    tabIcon(tab),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(21.dp),
+                                )
+                            }
                         },
                         label = {
                             Text(
-                                tabLabel(lang, tab),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
+                                tabLabel(lang, tab).uppercase(),
+                                fontFamily = app.yammit.ui.YammBody,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 0.3.sp,
                                 maxLines = 1,
                             )
                         },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Vermiglio,
+                            selectedIconColor = PaperHi,
                             selectedTextColor = Vermiglio,
-                            indicatorColor = Paper2,
-                            unselectedIconColor = InkFaint,
-                            unselectedTextColor = InkFaint,
+                            indicatorColor = Vermiglio,
+                            unselectedIconColor = InkSoft,
+                            unselectedTextColor = InkSoft,
                         ),
                     )
                 }
@@ -285,9 +392,9 @@ private fun PublicApp(
 }
 
 private fun tabIcon(tab: MainTab): ImageVector = when (tab) {
-    MainTab.EVENTS -> Icons.Filled.Event
+    MainTab.EVENTS -> Icons.Outlined.CalendarMonth
     MainTab.FAVORITES -> Icons.Filled.Favorite
-    MainTab.NEWS -> Icons.Filled.NewReleases
+    MainTab.NEWS -> Icons.Outlined.History
     MainTab.SETTINGS -> Icons.Filled.Settings
 }
 
@@ -321,12 +428,12 @@ private fun UpdateDialog(vm: PublicViewModel) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (info.notes.isNotBlank()) {
-                    Text(info.notes, fontSize = 13.sp, color = InkSoft)
+                    Text(info.notes, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = InkSoft)
                 }
                 if (downloading) {
                     LinearProgressIndicator(
                         progress = { vm.updateProgress / 100f },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(8.dp),
                         color = Vermiglio,
                         trackColor = Paper2,
                     )
@@ -353,7 +460,7 @@ private fun UpdateDialog(vm: PublicViewModel) {
                         else -> UiStrings.t(lang, "update_now")
                     },
                     color = if (downloading) InkFaint else Vermiglio,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.Black,
                 )
             }
         },
@@ -362,7 +469,7 @@ private fun UpdateDialog(vm: PublicViewModel) {
                 onClick = { vm.dismissUpdate() },
                 enabled = !downloading,
             ) {
-                Text(UiStrings.t(lang, "later"), color = InkSoft)
+                Text(UiStrings.t(lang, "later"), color = InkSoft, fontWeight = FontWeight.Bold)
             }
         },
     )

@@ -1,5 +1,6 @@
-package app.yammit.ui
+﻿package app.yammit.ui
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -9,13 +10,15 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
-import androidx.core.content.FileProvider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -28,10 +31,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -40,25 +45,33 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
 import app.yammit.PublicViewModel
 import app.yammit.data.Categorize
 import app.yammit.data.Event
@@ -76,6 +89,13 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.time.Instant
 
+/** Risale i wrapper di contesto fino all'Activity che possiede la finestra. */
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
 @Composable
 fun EventDetailScreen(
     vm: PublicViewModel,
@@ -91,58 +111,93 @@ fun EventDetailScreen(
     val category = Categorize.of(event.title, event.description)
     val isFavorite = event.key in vm.favorites
     val now = Instant.now()
+    val scroll = rememberScrollState()
+
+    // Icone di stato chiare sul velo scuro della locandina; scure quando la carta
+    // scorre sotto la status bar. Al ritorno alla schermata principale tornano chiare.
+    val view = LocalView.current
+    val keepLightIcons = remember { derivedStateOf { scroll.value == 0 } }
+    DisposableEffect(keepLightIcons.value) {
+        val window = view.context.findActivity()?.window
+        if (window != null) {
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !keepLightIcons.value
+        }
+        onDispose {
+            if (window != null) {
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Paper),
+            .background(Paper)
+            .verticalScroll(scroll)
+            .navigationBarsPadding(),
     ) {
-        Surface(color = PaperHi, shadowElevation = 2.dp) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.9f)
+                .background(Paper2),
+        ) {
+            val poster = EventLinks.posterUrl(event.photoUrl)
+            PosterImage(
+                url = poster,
+                modifier = Modifier.fillMaxSize(),
+                contentDescription = display.title,
+                contentScale = ContentScale.Fit,
+                maxSize = 1080,
+            )
+            // Velo scuro in cima: icone di sistema chiare leggibili sulla locandina.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(132.dp)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Ink.copy(alpha = 0.86f),
+                            0.55f to Ink.copy(alpha = 0.45f),
+                            1f to Color.Transparent,
+                        ),
+                    ),
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = UiStrings.t(lang, "back"),
-                        tint = Ink,
-                    )
-                }
-                Text(
-                    text = "YammIT!",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Ink,
-                    modifier = Modifier.weight(1f),
+                PosterIconButton(
+                    icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = UiStrings.t(lang, "back"),
+                    onClick = onBack,
                 )
-                IconButton(onClick = { vm.toggleFavorite(event) }) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                        contentDescription = UiStrings.t(lang, if (isFavorite) "favorite_remove" else "favorite_add"),
-                        tint = if (isFavorite) Vermiglio else Ink,
-                    )
-                }
-                IconButton(onClick = { scope.launch { shareEvent(context, event, display, lang) } }) {
-                    Icon(
-                        Icons.Outlined.Share,
-                        contentDescription = UiStrings.t(lang, "share"),
-                        tint = Ink,
-                    )
-                }
+                Spacer(Modifier.weight(1f))
+                PosterIconButton(
+                    icon = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = UiStrings.t(lang, if (isFavorite) "favorite_remove" else "favorite_add"),
+                    tint = if (isFavorite) Vermiglio else Ink,
+                    onClick = { vm.toggleFavorite(event) },
+                )
+                PosterIconButton(
+                    icon = Icons.Outlined.Share,
+                    contentDescription = UiStrings.t(lang, "share"),
+                    onClick = { scope.launch { shareEvent(context, event, display, lang) } },
+                )
             }
         }
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .padding(top = 14.dp, bottom = 28.dp)
-                .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(top = 14.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (!vm.notificationsAllowed) {
                 NoticeBanner(
@@ -152,57 +207,13 @@ fun EventDetailScreen(
                 )
             }
 
-            val poster = EventLinks.posterUrl(event.photoUrl)
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(4f / 5f)
-                    .clip(RoundedCornerShape(12.dp)),
-                shape = RoundedCornerShape(12.dp),
-                color = Paper2,
-                border = BorderStroke(1.2.dp, Ink.copy(alpha = 0.16f)),
-            ) {
-                if (poster != null) {
-                    PosterImage(
-                        url = poster,
-                        modifier = Modifier.fillMaxSize(),
-                        contentDescription = display.title,
-                        contentScale = ContentScale.Fit,
-                        maxSize = 1080,
-                    )
-                } else {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            "YammIT!",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = InkFaint,
-                        )
-                    }
-                }
-            }
-
             Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Pill(
-                    text = Categorize.label(lang, category.key),
-                    background = Color(category.color),
-                    foreground = Color.White,
-                )
-                if (EventDates.isToday(event)) {
-                    Pill(
-                        text = UiStrings.t(lang, "today"),
-                        background = Limone,
-                        foreground = Ink,
-                    )
-                } else if (EventDates.isTomorrow(event)) {
-                    Pill(
-                        text = UiStrings.t(lang, "tomorrow"),
-                        background = Paper3,
-                        foreground = Ink,
-                    )
-                }
+                CategoryPill(category, lang)
+                EventStatusPill(event, lang)
                 if (!event.timed) {
                     Pill(
                         text = UiStrings.t(lang, "all_day"),
@@ -214,19 +225,25 @@ fun EventDetailScreen(
 
             Text(
                 text = display.title,
-                style = MaterialTheme.typography.headlineMedium,
+                fontFamily = YammDisplay,
+                fontSize = 26.sp,
+                lineHeight = 29.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = (-0.4).sp,
                 color = Ink,
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DetailInfoRow(
+                DetailInfoCard(
                     icon = Icons.Outlined.CalendarMonth,
                     text = EventDates.fullRange(event, lang),
+                    background = Limone,
                 )
                 if (display.location.isNotBlank()) {
-                    DetailInfoRow(
+                    DetailInfoCard(
                         icon = Icons.Outlined.Place,
                         text = display.location,
+                        background = PaperHi,
                     )
                 }
             }
@@ -238,6 +255,7 @@ fun EventDetailScreen(
                 ActionTile(
                     icon = Icons.Outlined.CalendarMonth,
                     label = UiStrings.t(lang, "add_calendar"),
+                    background = Limone,
                     onClick = {
                         val ics = Ics.buildIcs(
                             events = listOf(event),
@@ -259,6 +277,7 @@ fun EventDetailScreen(
                 ActionTile(
                     icon = Icons.Outlined.Place,
                     label = UiStrings.t(lang, "open_maps"),
+                    background = if (display.location.isNotBlank()) PaperHi else Paper2,
                     onClick = { openMaps(context, display.location) },
                     modifier = Modifier.weight(1f),
                     enabled = display.location.isNotBlank(),
@@ -266,25 +285,98 @@ fun EventDetailScreen(
                 ActionTile(
                     icon = Icons.Outlined.Language,
                     label = UiStrings.t(lang, "open_site"),
+                    background = Paper2,
                     onClick = { openUrl(context, EventLinks.eventUrl(event)) },
                     modifier = Modifier.weight(1f),
                 )
             }
 
+            val shareShape = RoundedCornerShape(20.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .hardShadow(radius = 20.dp, offset = 3.dp)
+                    .clip(shareShape)
+                    .background(Terracotta)
+                    .border(1.5.dp, Ink, shareShape)
+                    .clickable { scope.launch { shareEvent(context, event, display, lang) } }
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Limone)
+                        .border(1.5.dp, Ink, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Outlined.Share,
+                        contentDescription = null,
+                        tint = Ink,
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = UiStrings.t(lang, "share_cta_title"),
+                        fontFamily = YammDisplay,
+                        color = PaperHi,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Black,
+                    )
+                    Text(
+                        text = "YammIT!",
+                        fontFamily = YammHand,
+                        color = Limone,
+                        fontSize = 17.sp,
+                        lineHeight = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = UiStrings.t(lang, "share_cta_hint"),
+                        color = PaperHi.copy(alpha = 0.86f),
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                    )
+                }
+                Icon(
+                    Icons.AutoMirrored.Outlined.ArrowForward,
+                    contentDescription = null,
+                    tint = Limone,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+
             ActionCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Outlined.NotificationsActive,
-                        contentDescription = null,
-                        tint = Vermiglio,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Limone)
+                            .border(1.2.dp, Ink, RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Outlined.NotificationsActive,
+                            contentDescription = null,
+                            tint = Ink,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = UiStrings.t(lang, "remind_me"),
                             style = MaterialTheme.typography.titleMedium,
                             color = Ink,
+                            fontSize = 17.sp,
                         )
                         Text(
                             text = UiStrings.t(lang, "reminders_desc"),
@@ -327,15 +419,15 @@ fun EventDetailScreen(
                 if (!vm.exactAlarmAllowed) {
                     Spacer(Modifier.height(6.dp))
                     Surface(
-                        color = Limone.copy(alpha = 0.28f),
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, Ink.copy(alpha = 0.14f)),
+                        color = Paper2,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.2.dp, Ink),
                     ) {
                         Column(Modifier.padding(10.dp)) {
                             Text(
                                 text = UiStrings.t(lang, "exact_alarm_title"),
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.Black,
                                 color = Ink,
                             )
                             Text(
@@ -345,12 +437,12 @@ fun EventDetailScreen(
                             )
                             TextButton(
                                 onClick = onOpenExactAlarms,
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp, vertical = 2.dp),
+                                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp),
                             ) {
                                 Text(
                                     UiStrings.t(lang, "exact_alarm_enable"),
                                     color = Vermiglio,
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.Black,
                                     fontSize = 12.sp,
                                 )
                             }
@@ -361,19 +453,30 @@ fun EventDetailScreen(
 
             if (display.description.isNotBlank()) {
                 ActionCard {
-                    FieldLabel(UiStrings.t(lang, "description"))
-                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FieldLabel(UiStrings.t(lang, "description"))
+                        Spacer(Modifier.weight(1f))
+                        if (event.autoAi.isNotBlank()) {
+                            Pill(text = "AUTO", background = Paper2, foreground = InkSoft)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         text = display.description,
-                        style = MaterialTheme.typography.bodyMedium,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Medium,
                         color = InkSoft,
-                        lineHeight = 21.sp,
+                        lineHeight = 22.sp,
                     )
                     if (event.autoAi.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
                         Text(
                             text = UiStrings.t(lang, "source_ai"),
                             fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
                             color = InkFaint,
                         )
                     }
@@ -384,21 +487,71 @@ fun EventDetailScreen(
 }
 
 @Composable
-private fun DetailInfoRow(icon: ImageVector, text: String) {
-    Row(verticalAlignment = Alignment.Top) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = Vermiglio,
-            modifier = Modifier.padding(top = 1.dp).size(18.dp),
-        )
-        Spacer(Modifier.width(8.dp))
+private fun PosterIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    tint: Color = Ink,
+) {
+    Surface(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        shape = CircleShape,
+        color = PaperHi.copy(alpha = 0.95f),
+        border = BorderStroke(1.5.dp, Ink),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailInfoCard(
+    icon: ImageVector,
+    text: String,
+    background: Color,
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(background)
+            .border(1.5.dp, Ink, shape)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(PaperHi)
+                .border(1.2.dp, Ink, RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = Ink,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Spacer(Modifier.width(10.dp))
         Text(
             text = text,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = InkSoft,
-            lineHeight = 20.sp,
+            fontSize = 14.5.sp,
+            lineHeight = 19.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = Ink,
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -407,39 +560,40 @@ private fun DetailInfoRow(icon: ImageVector, text: String) {
 private fun ActionTile(
     icon: ImageVector,
     label: String,
+    background: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Surface(
+    val shape = RoundedCornerShape(16.dp)
+    Column(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(enabled = enabled, onClick = onClick),
-        shape = RoundedCornerShape(10.dp),
-        color = PaperHi,
-        border = BorderStroke(1.2.dp, Ink.copy(alpha = if (enabled) 0.18f else 0.08f)),
+            .hardShadow(radius = 16.dp, offset = 2.dp)
+            .clip(shape)
+            .background(background)
+            .border(1.5.dp, Ink, shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 5.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 11.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = if (enabled) Vermiglio else InkFaint.copy(alpha = 0.45f),
-                modifier = Modifier.size(22.dp),
-            )
-            Text(
-                text = label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (enabled) Ink else InkFaint.copy(alpha = 0.6f),
-                textAlign = TextAlign.Center,
-                lineHeight = 14.sp,
-                maxLines = 2,
-            )
-        }
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (enabled) Ink else InkFaint.copy(alpha = 0.5f),
+            modifier = Modifier.size(22.dp),
+        )
+        Text(
+            text = label,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.Black,
+            color = if (enabled) Ink else InkFaint.copy(alpha = 0.6f),
+            textAlign = TextAlign.Center,
+            lineHeight = 13.sp,
+            minLines = 2,
+            maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -454,20 +608,21 @@ private fun ReminderRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 2.dp),
+            .padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(
                 text = label,
                 fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 color = if (enabled) Ink else InkFaint,
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
                     fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = InkFaint,
                 )
             }
@@ -476,6 +631,16 @@ private fun ReminderRow(
             checked = checked && enabled,
             onCheckedChange = onCheckedChange,
             enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Limone,
+                checkedTrackColor = Ink,
+                uncheckedThumbColor = InkFaint,
+                uncheckedTrackColor = Paper2,
+                uncheckedBorderColor = Ink.copy(alpha = 0.5f),
+                disabledUncheckedThumbColor = InkFaint.copy(alpha = 0.4f),
+                disabledUncheckedTrackColor = Paper2,
+                disabledUncheckedBorderColor = Ink.copy(alpha = 0.2f),
+            ),
         )
     }
 }
@@ -504,7 +669,7 @@ private fun openMaps(context: Context, location: String) {
     }
 }
 
-private suspend fun shareEvent(context: Context, event: Event, display: Event, lang: String) {
+internal suspend fun shareEvent(context: Context, event: Event, display: Event, lang: String) {
     val url = EventLinks.eventUrl(event)
     val text = buildString {
         append(display.title)

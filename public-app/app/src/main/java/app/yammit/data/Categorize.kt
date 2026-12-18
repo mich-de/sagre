@@ -5,18 +5,18 @@ data class EventCategory(val key: String, val color: Long)
 /** Stesse categorie e regole del sito (titolo esplicito vince). */
 object Categorize {
     val CATEGORIES: List<EventCategory> = listOf(
-        EventCategory("tombolata", 0xFF7A1F5C),
-        EventCategory("presepe-vivente", 0xFF6B4423),
-        EventCategory("concerti", 0xFF3E3A8C),
-        EventCategory("brunch-natalizi", 0xFF8A5A12),
-        EventCategory("cenoni-capodanno", 0xFF7A4A12),
-        EventCategory("sagra", 0xFFB83A1E),
-        EventCategory("musica", 0xFF6D2E46),
-        EventCategory("mercato", 0xFFA96A08),
-        EventCategory("natale", 0xFF1D5C6E),
-        EventCategory("sport", 0xFF55702C),
-        EventCategory("spettacolo", 0xFF9C3D54),
-        EventCategory("evento", 0xFF2E5A88),
+        EventCategory("tombolata", 0xFF6E1A52),
+        EventCategory("presepe-vivente", 0xFF5A3719),
+        EventCategory("concerti", 0xFF322E7A),
+        EventCategory("brunch-natalizi", 0xFF73480B),
+        EventCategory("cenoni-capodanno", 0xFF6B3D0B),
+        EventCategory("sagra", 0xFFA82F16),
+        EventCategory("musica", 0xFF5C2439),
+        EventCategory("mercato", 0xFF8A5300),
+        EventCategory("natale", 0xFF164E5E),
+        EventCategory("sport", 0xFF466023),
+        EventCategory("spettacolo", 0xFF852C44),
+        EventCategory("evento", 0xFF244B75),
     )
 
     private val BY_KEY = CATEGORIES.associateBy { it.key }
