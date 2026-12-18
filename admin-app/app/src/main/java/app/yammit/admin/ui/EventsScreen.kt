@@ -72,7 +72,6 @@ import app.yammit.admin.data.CsvEvent
 import app.yammit.admin.data.PreparedPoster
 import app.yammit.admin.data.SaveEventResponse
 import app.yammit.admin.data.composeEventDates
-import app.yammit.admin.data.displayWhen
 import app.yammit.admin.data.formatBytes
 import app.yammit.admin.data.generateEventId
 import app.yammit.admin.data.initialEventEnd
@@ -94,6 +93,11 @@ import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
+
+private fun eventWhen(event: CsvEvent): String {
+    val allDay = event.tuttoGiorno == "si" || (event.inizio.isNotEmpty() && !event.inizio.contains('T'))
+    return RomeTime.formatEventWhenIt(event.inizio, event.fine, allDay)
+}
 
 private data class EventRow(val event: CsvEvent, val file: String)
 
@@ -453,7 +457,7 @@ private fun EventCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        displayWhen(event.inizio) + (if (event.luogo.isNotBlank()) " · ${event.luogo}" else ""),
+                        eventWhen(event) + (if (event.luogo.isNotBlank()) " · ${event.luogo}" else ""),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = InkSoft,
@@ -501,7 +505,7 @@ private fun DeleteEventDialog(
     val scope = rememberCoroutineScope()
     YammDialog(title = "Eliminare l'evento?", onClose = onClose, dismissEnabled = !busy) {
         HelperText(
-            "Stai per togliere dal CSV ${event.titolo.ifBlank { event.id }} (${displayWhen(event.inizio)}). " +
+            "Stai per togliere dal CSV ${event.titolo.ifBlank { event.id }} (${eventWhen(event)}). " +
                 "In produzione la modifica diventa un commit: per annullarla servirà un nuovo commit.",
         )
         error?.let {

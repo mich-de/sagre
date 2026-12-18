@@ -36,10 +36,16 @@ function ghHeaders(extra = {}) {
 }
 
 async function gh(path, options = {}) {
-  const res = await fetch(`https://api.github.com${path}`, {
-    ...options,
-    headers: ghHeaders(options.headers),
-  })
+  let res
+  try {
+    res = await fetch(`https://api.github.com${path}`, {
+      ...options,
+      headers: ghHeaders(options.headers),
+      signal: AbortSignal.timeout(20_000),
+    })
+  } catch {
+    throw new Error('GitHub non raggiungibile o troppo lento: riprova tra poco.')
+  }
   if (!res.ok) {
     let msg = `GitHub ${res.status}`
     try {
@@ -67,19 +73,26 @@ function createGitHubStorage() {
     const res = await gh(`/repos/${REPO}/contents/web/data?ref=${encodeURIComponent(BRANCH)}`)
     const entries = await res.json()
     const csvs = (Array.isArray(entries) ? entries : []).filter((e) => e.type === 'file' && CSV_FILE_RE.test(e.name))
-    const files = []
-    for (const entry of csvs) {
+    const files = await Promise.all(csvs.map(async (entry) => {
       if (TOKEN) {
         const r = await gh(contentsPath(`data/${entry.name}`))
         const body = await r.json()
         const content = Buffer.from(String(body.content || '').replace(/\n/g, ''), 'base64').toString('utf8')
-        files.push({ name: entry.name, content, sha: body.sha })
-      } else {
-        const r = await fetch(`${rawBase}data/${entry.name}`, { headers: { 'User-Agent': 'yammit-admin' }, cache: 'no-store' })
-        if (!r.ok) throw new Error(`GitHub raw ${r.status} per ${entry.name}`)
-        files.push({ name: entry.name, content: await r.text(), sha: entry.sha })
+        return { name: entry.name, content, sha: body.sha }
       }
-    }
+      let r
+      try {
+        r = await fetch(`${rawBase}data/${entry.name}`, {
+          headers: { 'User-Agent': 'yammit-admin' },
+          cache: 'no-store',
+          signal: AbortSignal.timeout(20_000),
+        })
+      } catch {
+        throw new Error(`GitHub non raggiungibile o troppo lento (${entry.name}): riprova tra poco.`)
+      }
+      if (!r.ok) throw new Error(`GitHub raw ${r.status} per ${entry.name}`)
+      return { name: entry.name, content: await r.text(), sha: entry.sha }
+    }))
     return files.sort((a, b) => a.name.localeCompare(b.name))
   }
 
@@ -90,7 +103,16 @@ function createGitHubStorage() {
         const body = await res.json()
         return Buffer.from(String(body.content || '').replace(/\n/g, ''), 'base64').toString('utf8')
       }
-      const res = await fetch(`${rawBase}${rel}`, { headers: { 'User-Agent': 'yammit-admin' }, cache: 'no-store' })
+      let res
+      try {
+        res = await fetch(`${rawBase}${rel}`, {
+          headers: { 'User-Agent': 'yammit-admin' },
+          cache: 'no-store',
+          signal: AbortSignal.timeout(20_000),
+        })
+      } catch {
+        throw new Error(`GitHub non raggiungibile o troppo lento (${rel}): riprova tra poco.`)
+      }
       if (res.status === 404) return null
       if (!res.ok) throw new Error(`GitHub raw ${res.status}`)
       return await res.text()

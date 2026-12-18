@@ -103,10 +103,27 @@ class AdminViewModel : ViewModel() {
     private suspend fun loadDataNow() {
         loadingData = true
         loadError = null
-        safe("data") { AdminData.fromJson(AdminApi.call("data")) }
-            .onSuccess { data = it }
-            .onFailure { loadError = it.message ?: "Impossibile leggere i dati." }
-        loadingData = false
+        try {
+            var attempt = 0
+            while (attempt < 2) {
+                attempt++
+                val result = safe("data") { AdminData.fromJson(AdminApi.call("data")) }
+                if (result.isSuccess) {
+                    data = result.getOrNull()
+                    loadError = null
+                    break
+                }
+                val err = result.exceptionOrNull()
+                val retryable = err is AdminApiException && (err.status == 0 || err.status >= 500)
+                if (!retryable || attempt >= 2) {
+                    loadError = err?.message ?: "Impossibile leggere i dati."
+                    break
+                }
+                kotlinx.coroutines.delay(900)
+            }
+        } finally {
+            loadingData = false
+        }
     }
 
     fun loadData() {

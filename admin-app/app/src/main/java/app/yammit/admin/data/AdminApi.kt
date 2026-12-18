@@ -1,5 +1,7 @@
 package app.yammit.admin.data
 
+import android.os.SystemClock
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -23,6 +25,7 @@ object AdminApi {
     private const val ENDPOINT = "$BASE_URL/api/admin-events"
     private const val CHANGELOG_GITHUB = "https://mich-de.github.io/sagre/data/changelog.json"
     private const val CHANGELOG_LOCAL = "$BASE_URL/data/changelog.json"
+    private const val TAG = "YammitAdminApi"
 
     @Volatile
     private var sessionCookie: String? = null
@@ -32,11 +35,12 @@ object AdminApi {
     }
 
     suspend fun call(action: String, payload: JSONObject = JSONObject()): JSONObject = withContext(Dispatchers.IO) {
+        val started = SystemClock.elapsedRealtime()
         val body = JSONObject(payload.toString()).put("action", action)
         val conn = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
-            connectTimeout = 20_000
-            readTimeout = 90_000
+            connectTimeout = 15_000
+            readTimeout = 35_000
             doOutput = true
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
             setRequestProperty("Accept", "application/json")
@@ -49,6 +53,8 @@ object AdminApi {
             captureCookie(conn)
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val elapsed = SystemClock.elapsedRealtime() - started
+            Log.i(TAG, "$action http=$code chars=${text.length} ms=$elapsed")
             val json = try {
                 if (text.isBlank()) JSONObject() else JSONObject(text)
             } catch (_: Exception) {
@@ -69,13 +75,15 @@ object AdminApi {
                 )
             }
             if (text.isBlank() || json.length() == 0) {
+                Log.w(TAG, "$action risposta non valida")
                 throw AdminApiException(502, "Risposta non valida dal server dell'ufficio.")
             }
             json
         } catch (e: AdminApiException) {
             throw e
-        } catch (_: Exception) {
-            throw AdminApiException(0, "Server dell'ufficio non raggiungibile. Controlla la connessione e riprova.")
+        } catch (e: Exception) {
+            Log.w(TAG, "$action errore di rete ${e.javaClass.simpleName} ms=${SystemClock.elapsedRealtime() - started}")
+            throw AdminApiException(0, "Server dell'ufficio non raggiungibile o troppo lento. Controlla la connessione e riprova.")
         } finally {
             conn.disconnect()
         }

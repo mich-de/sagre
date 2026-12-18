@@ -207,8 +207,7 @@ export function createAdminActions({ storage, mode = 'github', writable = true }
   }
 
   async function getData() {
-    const files = await loadFiles()
-    const fonti = await loadFonti()
+    const [files, fonti] = await Promise.all([loadFiles(), loadFonti()])
     return { mode, writable, files: publicFiles(files), fonti }
   }
 
