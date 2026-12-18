@@ -1996,6 +1996,43 @@
       "keywords": "ciro vidaloca social club christmas night miramare dj eventi",
       "label": "Instagram · Organizzatori",
       "group": "ciro-vidaloca"
+    },
+    {
+      "id": "tavole-parlanti-instagram",
+      "name": "Tavole Parlanti",
+      "detail": "@tavoleparlanti",
+      "category": "organizzatori",
+      "platform": "instagram",
+      "handle": "tavoleparlanti",
+      "town": "Sorrento",
+      "keywords": "tavole parlanti tombola artista presepe napoletano zintonio sorrento",
+      "label": "Instagram · Organizzatori",
+      "group": "tavole-parlanti"
+    },
+    {
+      "id": "ristorante-zintonio-web",
+      "name": "Ristorante Zi'Ntonio",
+      "detail": "ristorantezintoniosorrento.com",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "https://www.ristorantezintoniosorrento.com",
+      "town": "Sorrento",
+      "keywords": "ristorante zintonio zi ntonio sorrento tombola artista tavole parlanti marco palmieri",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "ristorante-zintonio"
+    },
+    {
+      "id": "ristorante-zintonio-instagram",
+      "name": "Ristorante Zi'Ntonio",
+      "detail": "@ristorantezintonio",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "ristorantezintonio",
+      "town": "Sorrento",
+      "keywords": "ristorante zintonio zi ntonio sorrento tombola artista tavole parlanti marco palmieri",
+      "label": "Instagram · Ristorante",
+      "group": "ristorante-zintonio"
     }
   ],
   "aliases": [
