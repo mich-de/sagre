@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -89,6 +90,7 @@ import app.yammit.ui.NewsScreen
 import app.yammit.ui.Paper
 import app.yammit.ui.Paper2
 import app.yammit.ui.PaperHi
+import app.yammit.ui.PostersScreen
 import app.yammit.ui.SettingsScreen
 import app.yammit.ui.TileStrip
 import app.yammit.ui.Vermiglio
@@ -379,6 +381,7 @@ private fun PublicApp(
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (vm.tab) {
                 MainTab.EVENTS -> EventsScreen(vm, onEnableNotifications = onNotificationAction)
+                MainTab.POSTERS -> PostersScreen(vm)
                 MainTab.FAVORITES -> FavoritesScreen(vm)
                 MainTab.NEWS -> NewsScreen(vm)
                 MainTab.SETTINGS -> SettingsScreen(
@@ -393,6 +396,7 @@ private fun PublicApp(
 
 private fun tabIcon(tab: MainTab): ImageVector = when (tab) {
     MainTab.EVENTS -> Icons.Outlined.CalendarMonth
+    MainTab.POSTERS -> Icons.Outlined.Image
     MainTab.FAVORITES -> Icons.Filled.Favorite
     MainTab.NEWS -> Icons.Outlined.History
     MainTab.SETTINGS -> Icons.Filled.Settings
@@ -400,6 +404,7 @@ private fun tabIcon(tab: MainTab): ImageVector = when (tab) {
 
 private fun tabLabel(lang: String, tab: MainTab): String = when (tab) {
     MainTab.EVENTS -> UiStrings.t(lang, "tab_events")
+    MainTab.POSTERS -> UiStrings.t(lang, "tab_posters")
     MainTab.FAVORITES -> UiStrings.t(lang, "tab_favorites")
     MainTab.NEWS -> UiStrings.t(lang, "tab_news")
     MainTab.SETTINGS -> UiStrings.t(lang, "tab_settings")

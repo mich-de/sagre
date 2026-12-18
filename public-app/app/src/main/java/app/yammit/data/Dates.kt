@@ -141,8 +141,11 @@ object EventDates {
         }
     }
 
+    fun occursOn(event: Event, day: LocalDate): Boolean =
+        !startDate(event).isAfter(day) && !endInclusiveDate(event).isBefore(day)
+
     fun isToday(event: Event, today: LocalDate = todayInRome()): Boolean =
-        !startDate(event).isAfter(today) && !endInclusiveDate(event).isBefore(today)
+        occursOn(event, today)
 
     fun isTomorrow(event: Event, today: LocalDate = todayInRome()): Boolean {
         val t = today.plusDays(1)

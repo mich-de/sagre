@@ -41,7 +41,7 @@ import java.text.Collator
 import java.time.Instant
 import java.time.LocalDate
 
-enum class MainTab { EVENTS, FAVORITES, NEWS, SETTINGS }
+enum class MainTab { EVENTS, POSTERS, FAVORITES, NEWS, SETTINGS }
 
 class PublicViewModel(application: Application) : AndroidViewModel(application) {
     private val appContext: Context = application.applicationContext
@@ -476,7 +476,7 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
         when (next) {
             MainTab.NEWS -> ensureChangelog()
             MainTab.FAVORITES -> refreshLocalState()
-            MainTab.SETTINGS, MainTab.EVENTS -> Unit
+            MainTab.SETTINGS, MainTab.EVENTS, MainTab.POSTERS -> Unit
         }
     }
 

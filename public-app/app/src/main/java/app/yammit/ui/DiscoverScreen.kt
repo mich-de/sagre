@@ -324,13 +324,18 @@ fun DiscoverScreen(vm: PublicViewModel, onClose: () -> Unit) {
                         .background(Ink)
                         .border(2.dp, Ink, shape),
                 ) {
-                    PosterImage(
-                        url = EventLinks.posterUrl(current.photoUrl),
-                        modifier = Modifier.fillMaxSize(),
-                        contentDescription = current.title,
-                        contentScale = ContentScale.Crop,
-                        maxSize = 1080,
-                    )
+                    val swipePoster = EventLinks.posterUrl(current.photoUrl)
+                    if (swipePoster != null) {
+                        PosterImage(
+                            url = swipePoster,
+                            modifier = Modifier.fillMaxSize(),
+                            contentDescription = current.title,
+                            contentScale = ContentScale.Crop,
+                            maxSize = 1080,
+                        )
+                    } else {
+                        StandardPoster(current, vm.displayEvent(current), lang, Modifier.fillMaxSize())
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxSize()

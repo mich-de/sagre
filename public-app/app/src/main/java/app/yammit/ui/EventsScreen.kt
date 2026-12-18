@@ -674,13 +674,18 @@ private fun HotPosterCard(vm: PublicViewModel, event: Event) {
             .border(1.5.dp, Ink, shape)
             .clickable { vm.openEvent(event) },
     ) {
-        PosterImage(
-            url = EventLinks.posterUrl(event.photoUrl),
-            modifier = Modifier.fillMaxSize(),
-            contentDescription = display.title,
-            contentScale = ContentScale.Crop,
-            maxSize = 540,
-        )
+        val poster = EventLinks.posterUrl(event.photoUrl)
+        if (poster != null) {
+            PosterImage(
+                url = poster,
+                modifier = Modifier.fillMaxSize(),
+                contentDescription = display.title,
+                contentScale = ContentScale.Crop,
+                maxSize = 540,
+            )
+        } else {
+            StandardPoster(event, display, lang, Modifier.fillMaxSize())
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()

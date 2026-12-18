@@ -143,13 +143,17 @@ fun EventDetailScreen(
                 .background(Paper2),
         ) {
             val poster = EventLinks.posterUrl(event.photoUrl)
-            PosterImage(
-                url = poster,
-                modifier = Modifier.fillMaxSize(),
-                contentDescription = display.title,
-                contentScale = ContentScale.Fit,
-                maxSize = 1080,
-            )
+            if (poster != null) {
+                PosterImage(
+                    url = poster,
+                    modifier = Modifier.fillMaxSize(),
+                    contentDescription = display.title,
+                    contentScale = ContentScale.Fit,
+                    maxSize = 1080,
+                )
+            } else {
+                StandardPoster(event, display, lang, Modifier.fillMaxSize())
+            }
             // Velo scuro in cima: icone di sistema chiare leggibili sulla locandina.
             Box(
                 modifier = Modifier

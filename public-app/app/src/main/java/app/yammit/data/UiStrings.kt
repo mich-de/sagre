@@ -7,6 +7,32 @@ object UiStrings {
     private val S: Map<String, List<String>> = mapOf(
         // chiave -> [it, en, es, pt]
         "tab_events" to listOf("Eventi", "Events", "Eventos", "Eventos"),
+        "tab_posters" to listOf("Locandine", "Posters", "Carteles", "Cartazes"),
+        "posters_kicker" to listOf("Il muro del paese", "The village wall", "El muro del pueblo", "O mural da terra"),
+        "posters_title" to listOf("Le locandine", "The posters", "Los carteles", "Os cartazes"),
+        "posters_sub" to listOf(
+            "Quelle vere, come le affiggono gli organizzatori. Tocca una locandina per aprire la scheda della festa.",
+            "The real ones, pinned up by the organisers. Tap a poster to open the event page.",
+            "Los de verdad, como los colocan los organizadores. Toca un cartel para abrir la ficha de la fiesta.",
+            "Os verdadeiros, como os afixam os organizadores. Toca um cartaz para abrir a ficha da festa.",
+        ),
+        "posters_upcoming" to listOf("In arrivo", "Coming up", "Próximos", "A chegar"),
+        "posters_count" to listOf("{n} locandine", "{n} posters", "{n} carteles", "{n} cartazes"),
+        "posters_empty" to listOf(
+            "Nessuna locandina in corso o in arrivo.",
+            "No posters on now or coming up.",
+            "Ningún cartel en curso o próximo.",
+            "Nenhum cartaz a decorrer ou a chegar.",
+        ),
+        "posters_empty_filters" to listOf(
+            "Nessuna locandina con questi filtri.",
+            "No posters with these filters.",
+            "Ningún cartel con estos filtros.",
+            "Nenhum cartaz com estes filtros.",
+        ),
+        "posters_day" to listOf("Giorno", "Day", "Día", "Dia"),
+        "posters_clear_day_place" to listOf("Azzera data e paese", "Clear date and town", "Borrar fecha y pueblo", "Limpar data e localidade"),
+        "posters_all" to listOf("Tutte", "All", "Todas", "Todas"),
         "tab_favorites" to listOf("Preferiti", "Favourites", "Favoritos", "Favoritos"),
         "tab_news" to listOf("Novità", "What's new", "Novedades", "Novidades"),
         "tab_settings" to listOf("Impostazioni", "Settings", "Ajustes", "Definições"),

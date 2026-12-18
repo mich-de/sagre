@@ -149,12 +149,17 @@ fun EventGridCard(
                 .clip(RoundedCornerShape(13.dp))
                 .border(1.2.dp, Ink.copy(alpha = 0.18f), RoundedCornerShape(13.dp)),
         ) {
-            PosterImage(
-                url = EventLinks.posterUrl(event.photoUrl),
-                modifier = Modifier.matchParentSize(),
-                contentDescription = display.title,
-                maxSize = 420,
-            )
+            val poster = EventLinks.posterUrl(event.photoUrl)
+            if (poster != null) {
+                PosterImage(
+                    url = poster,
+                    modifier = Modifier.matchParentSize(),
+                    contentDescription = display.title,
+                    maxSize = 420,
+                )
+            } else {
+                StandardPoster(event, display, lang, Modifier.matchParentSize())
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -279,12 +284,17 @@ fun EventWideCard(
                 .clip(RoundedCornerShape(14.dp))
                 .border(1.5.dp, Ink, RoundedCornerShape(14.dp)),
         ) {
-            PosterImage(
-                url = EventLinks.posterUrl(event.photoUrl),
-                modifier = Modifier.fillMaxWidth().fillMaxHeight(),
-                contentDescription = display.title,
-                maxSize = 480,
-            )
+            val poster = EventLinks.posterUrl(event.photoUrl)
+            if (poster != null) {
+                PosterImage(
+                    url = poster,
+                    modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                    contentDescription = display.title,
+                    maxSize = 480,
+                )
+            } else {
+                StandardPoster(event, display, lang, Modifier.fillMaxWidth().fillMaxHeight())
+            }
             FavoriteBubble(
                 isFavorite = isFavorite,
                 lang = lang,
