@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { currentLocale } from '../lib/i18n'
-import { localizedTitle } from '../lib/eventI18n'
+import { localizedLocation, localizedTitle } from '../lib/eventI18n'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useEventExtras } from '../hooks/useEventExtras'
@@ -8,10 +8,11 @@ import { CATEGORIES, categorize, categoryByKey } from '../lib/categorize'
 import { collectPlaces, inPlace, placeOf } from '../lib/places'
 import { resolvePoster } from '../lib/postersPure'
 import { PosterImg } from '../components/PosterImg'
+import { StandardPoster } from '../components/StandardPoster'
 import { ExactDayPicker, PlacePicker } from '../components/FilterControls'
 import { ListPagination } from '../components/ListPagination'
 import { LIST_PAGE_SIZE } from '../lib/filters'
-import { eventEndExclusive, eventEndInclusive, eventStart, isOngoing, isoDay, occursOn, parseEventDate } from '../lib/dates'
+import { eventEndExclusive, eventEndInclusive, eventStart, isOngoing, isoDay, occursOn, parseEventDate, shortRange, startTime } from '../lib/dates'
 import { OngoingBadge } from '../components/OngoingBadge'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { eventSlug } from '../lib/eventUrl'
@@ -19,11 +20,17 @@ import { AdminEventPostActions } from '../components/AdminPostActions'
 
 interface PosterItem {
   event: CalendarEvent
-  poster: string
+  poster: string | null
   /** Chiave categoria (vedi lib/categorize), per il filtro sul muro. */
   category: string
   /** Tutte le date della serie che usano questa locandina. */
   dates: CalendarEvent[]
+}
+
+function posterDateLabel(event: CalendarEvent): string {
+  const range = shortRange(event)
+  const t = startTime(event)
+  return t ? `${range} · ${t}` : range
 }
 
 /** Il muro delle locandine: solo quelle vere, intere, come affisse.
@@ -93,37 +100,34 @@ export function Locandine() {
 
   const { upcoming } = useMemo(() => {
     const now = new Date()
-    const withPoster = events
+    const eligible = events
+      .filter((event) => eventEndExclusive(event) > now)
       .map((event) => ({
         event,
         poster: resolvePoster(event, extrasOf(event.id)),
         category: categorize(event.title, event.description, extrasOf(event.id).category).key,
       }))
-      .filter(
-        (x): x is { event: CalendarEvent; poster: string; category: string } =>
-          Boolean(x.poster)
-      )
     /* Una locandina per serie: le feste ricorrenti riusano lo stesso
        manifesto, e appenderlo tre volte sul muro è un doppione, non
        informazione. Si raggruppa per immagine (senza i parametri di
        cache-busting) e le date finiscono tutte in didascalia.
+       Chi non ha una locandina mostra quella standard YammIT! (una per evento).
        Ma i cartelloni di programma (Meta, Sant'Agnello) sono condivisi
        da eventi di categorie diverse: raggruppare solo per immagine
        nascondeva i concerti sotto la categoria del primo evento.
        La chiave include quindi la categoria. */
     /* Solo in corso/futuri, ordinati da oggi in avanti: prima gli eventi
        plurigiorno già iniziati (per data di fine, con badge IN CORSO),
-       poi i futuri per inizio crescente. Causa del bug segnalato: le
-       locandine di eventi lunghi iniziati settimane prima (es. Luci
-       d'Artista dal 7 novembre) stavano in testa con la sola data di
-       inizio passata e sembravano eventi finiti. */
-    const dedupe = (items: typeof withPoster) => {
+       poi i futuri per inizio crescente. */
+    const dedupe = (items: typeof eligible) => {
       const byPoster = new Map<string, PosterItem>()
       const sorted = [...items].sort(
         (a, b) => eventStart(a.event).getTime() - eventStart(b.event).getTime()
       )
       for (const item of sorted) {
-        const key = `${item.poster.split('?')[0]}|${item.category}`
+        const key = item.poster
+          ? `${item.poster.split('?')[0]}|${item.category}`
+          : `standard|${item.event.id}|${item.category}`
         const group = byPoster.get(key)
         if (group) group.dates.push(item.event)
         else byPoster.set(key, { ...item, dates: [item.event] })
@@ -143,7 +147,7 @@ export function Locandine() {
       })
     }
     return {
-      upcoming: dedupe(withPoster.filter((x) => eventEndExclusive(x.event) > now)),
+      upcoming: dedupe(eligible),
     }
   }, [events, extrasOf])
 
@@ -372,21 +376,30 @@ function Wall({
       {/* Griglia in ordine di lettura: la cronologia si segue da sinistra a
           destra, riga per riga. Le colonne masonry la spezzavano. */}
       <div className="poster-wall grid grid-cols-2 items-start gap-x-4 gap-y-8 pt-2 sm:grid-cols-3 sm:gap-x-5">
-        {items.map(({ event, poster, dates }) => {
+        {items.map(({ event, poster, category, dates }) => {
           const place = placeOf(event.location)
           return (
-            <div key={event.id} className="poster-cell min-w-0">
+            <div key={`${event.id}|${category}`} className="poster-cell min-w-0">
             <Link
               to={`/evento/${eventSlug(event)}?vista=list`}
               className="group block min-w-0"
             >
               <span className={`poster-pin block ${muted ? 'opacity-80' : ''}`}>
-                <PosterImg
-                  src={poster}
-                  fallback={poster === event.photoUrl ? null : event.photoUrl}
-                  alt={`Locandina di ${localizedTitle(event)}`}
-                  className="aspect-[4/5] w-full bg-white object-contain"
-                />
+                {poster ? (
+                  <PosterImg
+                    src={poster}
+                    fallback={poster === event.photoUrl ? null : event.photoUrl}
+                    alt={`Locandina di ${localizedTitle(event)}`}
+                    className="aspect-[4/5] w-full bg-white object-contain"
+                  />
+                ) : (
+                  <StandardPoster
+                    title={localizedTitle(event)}
+                    dateLabel={posterDateLabel(event)}
+                    location={localizedLocation(event)}
+                    className="aspect-[4/5] w-full"
+                  />
+                )}
               </span>
               <span className="mt-2.5 block px-0.5">
                 {isOngoing(event) && (

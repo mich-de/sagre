@@ -9,6 +9,7 @@ import { DateRange } from './DateRange'
 import { AiAutoBadge } from './AiAutoBadge'
 import { OngoingBadge } from './OngoingBadge'
 import { PosterImg } from './PosterImg'
+import { StandardPoster } from './StandardPoster'
 import { eventStart, formatDuration, isMultiDay, isOngoing, isOver, eventTimeLabel } from '../lib/dates'
 
 interface EventCardProps {
@@ -63,8 +64,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
       )}
 
       {/* La locandina affissa: verticale, intera il più possibile, con la
-          sua cornicetta bianca. Senza locandina, un manifesto solo testo
-          in miniatura: iniziale grande e colore della categoria. */}
+          sua cornicetta bianca. Senza locandina, la locandina standard YammIT!. */}
       {thumb ? (
         <span className="poster-pin aspect-[3/4] w-14 shrink-0 self-start sm:w-24">
           <PosterImg
@@ -75,17 +75,8 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
           />
         </span>
       ) : (
-        <span
-          className="flex aspect-[3/4] w-14 shrink-0 flex-col items-center justify-center gap-1 self-start border border-ink/20 px-1 text-center sm:w-24"
-          style={{ backgroundColor: `${category.color}14` }}
-          aria-hidden
-        >
-          <span className="font-display text-3xl leading-none font-black" style={{ color: category.color }}>
-            {start.getDate()}
-          </span>
-          <span className="text-[0.55rem] leading-tight font-extrabold tracking-[0.12em] uppercase text-ink-soft">
-            {category.label}
-          </span>
+        <span className="poster-pin aspect-[3/4] w-14 shrink-0 self-start sm:w-24">
+          <StandardPoster title={localizedTitle(event)} compact className="h-full w-full" />
         </span>
       )}
 

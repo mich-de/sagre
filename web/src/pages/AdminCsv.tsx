@@ -57,6 +57,8 @@ import { addDaysIso, formatEventWhenIt, isoToRomeInput, romeInputToIso } from '.
 import { formatBytes, preparePoster, type PreparedPoster } from '../lib/posterPrep'
 import { btnDanger, btnGhost, btnPrimary, CommitLine, Field, inputCls, Modal, Notice } from '../components/AdminUi'
 import { InstagramPostButton } from '../components/InstagramPostModal'
+import { AdminPostersTab } from '../components/AdminPostersTab'
+import { StandardPoster } from '../components/StandardPoster'
 import { invalidateAdminSession } from '../hooks/useAdminSession'
 import { posterUrl } from '../lib/dataSource'
 import {
@@ -85,7 +87,7 @@ export function AdminCsv() {
   const [data, setData] = useState<AdminData | null>(null)
   const [loadingData, setLoadingData] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [tab, setTab] = useState<'eventi' | 'fonti' | 'csv' | 'sicurezza'>('eventi')
+  const [tab, setTab] = useState<'eventi' | 'locandine' | 'fonti' | 'csv' | 'sicurezza'>('eventi')
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string; commit?: CommitInfo | null } | null>(
     null,
   )
@@ -297,6 +299,7 @@ export function AdminCsv() {
             {(
               [
                 ['eventi', 'Eventi', FileSpreadsheet],
+                ['locandine', 'Locandine', FileImage],
                 ['fonti', 'Fonti', Pencil],
                 ['csv', 'CSV grezzo', Copy],
                 ['sicurezza', 'Sicurezza', ShieldCheck],
@@ -348,6 +351,14 @@ export function AdminCsv() {
               writable={writable}
               focusId={focusEventId}
               onFocusHandled={clearFocusEvent}
+              onFiles={(next) => setFiles(next)}
+              onNotice={showNotice}
+            />
+          )}
+          {tab === 'locandine' && (
+            <AdminPostersTab
+              files={files}
+              writable={writable}
               onFiles={(next) => setFiles(next)}
               onNotice={showNotice}
             />
@@ -969,9 +980,11 @@ function EventEditorModal({
                 onError={() => setImgFailed(true)}
               />
             ) : (
-              <span className="flex h-24 w-16 shrink-0 items-center justify-center border border-dashed border-ink/25 bg-paper-hi text-ink-faint">
-                <FileImage size={22} aria-hidden />
-              </span>
+              <StandardPoster
+                title={row.titolo || 'Titolo evento'}
+                compact
+                className="h-24 w-16 shrink-0 border border-ink/20"
+              />
             )}
             <div className="min-w-0">
               <p className="font-display text-[1.1rem] leading-tight font-black text-ink">
@@ -1102,9 +1115,11 @@ function EventEditorModal({
                   onError={() => setImgFailed(true)}
                 />
               ) : (
-                <span className="flex h-36 w-24 shrink-0 items-center justify-center border border-dashed border-ink/25 bg-paper-hi text-ink-faint">
-                  <FileImage size={26} aria-hidden />
-                </span>
+                <StandardPoster
+                  title={row.titolo || 'Titolo evento'}
+                  compact
+                  className="h-36 w-24 shrink-0 border border-ink/20"
+                />
               )}
               <div className="min-w-0 flex-1 space-y-2">
                 <p className="text-[0.68rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">Locandina</p>

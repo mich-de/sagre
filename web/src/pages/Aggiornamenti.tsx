@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { History, Megaphone, Sparkles, RefreshCw, Pencil } from 'lucide-react'
+import { Megaphone, Sparkles, RefreshCw, Pencil } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useEventExtras } from '../hooks/useEventExtras'
 import { currentLang, currentLocale } from '../lib/i18n'
 import { localizedLocation, localizedTitle } from '../lib/eventI18n'
 import { resolvePoster } from '../lib/postersPure'
 import { PosterImg } from '../components/PosterImg'
+import { StandardPoster } from '../components/StandardPoster'
 import { ListPagination } from '../components/ListPagination'
 import { LIST_PAGE_SIZE } from '../lib/filters'
 import { AiAutoBadge } from '../components/AiAutoBadge'
@@ -223,8 +224,8 @@ export function Aggiornamenti() {
                         />
                       </span>
                     ) : (
-                      <span className="flex aspect-[3/4] w-14 shrink-0 items-center justify-center border border-ink/20 bg-paper-2 text-vermiglio sm:w-16" aria-hidden>
-                        <History size={20} />
+                      <span className="poster-pin aspect-[3/4] w-14 shrink-0 self-start sm:w-16">
+                        <StandardPoster title={localizedTitle(item.event)} compact className="h-full w-full" />
                       </span>
                     )}
                     <span className="min-w-0">

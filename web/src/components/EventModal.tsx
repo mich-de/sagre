@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { currentLang, currentLocale } from '../lib/i18n'
+import { currentLang } from '../lib/i18n'
 import { localizedDescription, localizedLocation, localizedPosterText, localizedTitle, translateEventText } from '../lib/eventI18n'
 import {
   X,
@@ -45,13 +45,15 @@ import { InstagramPostButton } from './InstagramPostModal'
 import { WeatherStrip } from './WeatherStrip'
 import { AiAutoBadge } from './AiAutoBadge'
 import { OngoingBadge } from './OngoingBadge'
+import { StandardPoster } from './StandardPoster'
 import {
   formatDateRange,
   formatDuration,
   eventStart,
-  eventEndInclusive,
   isMultiDay,
   isOngoing,
+  shortRange,
+  startTime,
 } from '../lib/dates'
 
 interface EventModalProps {
@@ -100,7 +102,6 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
   const displayLocation = localizedLocation(event, lang)
   const posterText = localizedPosterText(event, lang)
   const start = eventStart(event)
-  const end = eventEndInclusive(event)
   const multiDay = isMultiDay(event)
   const ongoing = isOngoing(event)
 
@@ -417,25 +418,15 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                 />
               </button>
             ) : (
-              /* Senza locandina: data cubitale, come un manifesto solo testo. */
-              <div className="halftone absolute inset-0 scale-150 opacity-40" aria-hidden />
-            )}
-
-            {!current && (
-              <div className="relative text-center">
-                <div className="flex items-baseline justify-center gap-2 font-display text-7xl leading-none font-black text-paper-hi sm:text-8xl">
-                  {start.getDate()}
-                  {multiDay && (
-                    <>
-                      <span className="font-body text-3xl font-bold text-vermiglio sm:text-4xl">–</span>
-                      {end.getDate()}
-                    </>
-                  )}
-                </div>
-                <div className="hand mt-2 text-[1.6rem] capitalize text-limone">
-                  {start.getMonth() === end.getMonth()
-                    ? start.toLocaleDateString(currentLocale(), { month: 'long' })
-                    : `${start.toLocaleDateString(currentLocale(), { month: 'short' })} – ${end.toLocaleDateString(currentLocale(), { month: 'short' })}`}
+              /* Senza locandina: locandina standard YammIT! con marchio Banditore. */
+              <div className="flex w-full justify-center px-3 py-4 sm:py-5">
+                <div className="poster-pin aspect-[4/5] w-60 max-w-full sm:w-72">
+                  <StandardPoster
+                    title={displayTitle}
+                    dateLabel={startTime(event) ? `${shortRange(event)} · ${startTime(event)}` : shortRange(event)}
+                    location={displayLocation}
+                    className="h-full w-full"
+                  />
                 </div>
               </div>
             )}
