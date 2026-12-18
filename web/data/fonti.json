@@ -2929,6 +2929,18 @@
    "keywords": "comune citta vico equense eventi programma incanto natale",
    "label": "Instagram · Comune",
    "group": "comune-vico-equense"
+  },
+  {
+   "id": "remaya-sorrento-instagram",
+   "name": "Remaya Sorrento",
+   "detail": "@remaya.sorrento",
+   "category": "hotel-locali",
+   "platform": "instagram",
+   "handle": "remaya.sorrento",
+   "town": "Sorrento",
+   "keywords": "remaya sorrento king beef lounge bar cena apericena eventi via degli aranci",
+   "label": "Instagram · Locale",
+   "group": "remaya-sorrento"
   }
  ],
  "aliases": [
