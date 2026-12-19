@@ -2966,6 +2966,18 @@
    "label": "Link in bio",
    "linkByName": true,
    "group": "praiano-meeting"
+  },
+  {
+   "id": "geordie-music-bar-instagram",
+   "name": "Geordie Music Bar",
+   "detail": "@geordiemusicbar",
+   "category": "locali",
+   "platform": "instagram",
+   "handle": "geordiemusicbar",
+   "town": "Prata di Principato Ultra",
+   "keywords": "geordie music bar prata principato ultra tombola scostumata dj serate eventi locali",
+   "label": "Instagram · Locale",
+   "group": "geordie-music-bar"
   }
  ],
  "aliases": [
