@@ -179,7 +179,7 @@ const PATTERNS: Pattern[] = [
   P(/^Stampato il (.+) · Il cartellone aggiornato è su (.+)$/, 'Printed on $1 · The up-to-date board is at $2', 'Impreso el $1 · El tablón actualizado está en $2', 'Impresso em $1 · O cartaz atualizado está em $2'),
   P(/^Caricato o aggiornato automaticamente da AI · (.+)\. Apri la scheda per controllare la fonte\.$/, 'Added or updated automatically by AI · $1. Open the page to check the source.', 'Cargado o actualizado automáticamente por IA · $1. Abre la ficha para comprobar la fuente.', 'Carregado ou atualizado automaticamente por IA · $1. Abra a ficha para verificar a fonte.'),
   P(/^controllo (.+)$/, 'checked $1', 'revisión $1', 'verificação $1'),
-  P(/^Locandina (\d+) di (\d+) · ingrandisci$/, 'Poster $1 of $2 · enlarge', 'Cartel $1 de $2 · ampliar', 'Cartaz $1 de $2 · ampliar'),
+  P(/^Locandina (\d+) di (\d+) · scorri · ingrandisci$/, 'Poster $1 of $2 · swipe · enlarge', 'Cartel $1 de $2 · desliza · ampliar', 'Cartaz $1 de $2 · deslize · ampliar'),
   P(/^Foto (\d+)$/, 'Photo $1', 'Foto $1', 'Fotografia $1'),
   P(/^Luogo dell'evento: (.+)$/, 'Event venue: $1', 'Lugar del evento: $1', 'Local do evento: $1'),
   P(/^Indicazioni stradali per (.+)$/, 'Directions to $1', 'Cómo llegar a $1', 'Como chegar a $1'),

@@ -107,7 +107,8 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
 
   const images = useMemo(() => {
     const poster = resolvePoster(event, EMPTY_EXTRAS)
-    return poster ? [poster] : []
+    const all = event.photoUrls?.length ? event.photoUrls : poster ? [poster] : []
+    return [...new Set(all.filter(Boolean))]
   }, [event])
 
   /* Profili e contatti ricavati dalla descrizione (riga Fonte, URL, telefoni).
@@ -430,7 +431,18 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                 </div>
               </div>
             )}
-
+            {images.length > 1 && (
+              <>
+                <button type="button" onClick={() => step(-1)} aria-label="Locandina precedente"
+                  className="absolute top-1/2 left-2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-ink/70 text-white shadow-md">
+                  <ChevronLeft size={24} />
+                </button>
+                <button type="button" onClick={() => step(1)} aria-label="Locandina successiva"
+                  className="absolute top-1/2 right-2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-ink/70 text-white shadow-md">
+                  <ChevronRight size={24} />
+                </button>
+              </>
+            )}
           </div>
 
           {current && (
@@ -440,7 +452,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
               className="tap flex w-full items-center justify-center gap-1.5 bg-[#2b1d12] pb-3 text-[0.85rem] font-bold text-paper-hi"
             >
               <Expand size={13} />
-              {images.length > 1 ? `Locandina ${index + 1} di ${images.length} · ingrandisci` : 'Ingrandisci la locandina'}
+              {images.length > 1 ? `Locandina ${index + 1} di ${images.length} · scorri · ingrandisci` : 'Ingrandisci la locandina'}
             </button>
           )}
 

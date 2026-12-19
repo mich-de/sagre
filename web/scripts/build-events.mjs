@@ -43,10 +43,23 @@ for (const file of readdirSync(dataDir).filter((f) => /^eventi-\d{4}-\d{2}\.csv$
     const o = Object.fromEntries(head.map((h, i) => [h, r[i] ?? '']))
     if (o.visibile && o.visibile.toLowerCase() !== 'si') continue
     if (!o.id || !o.titolo || !o.inizio) throw new Error(`${file}: riga senza id/titolo/inizio`)
+    // Locandine extra sfogliabili in scheda: colonna opzionale
+    // locandine_extra, indirizzi separati da |. La prima (locandina)
+    // resta copertina per card, muro, OG e condivisione; tetto 4 totali.
+    const extraPosters = [...new Set((o.locandine_extra || '').split('|').map((x) => x.trim()).filter(Boolean))]
+      .filter((x) => x !== o.locandina)
+    if (extraPosters.length > 3) throw new Error(`${file}: ${o.id} ha più di 3 locandine extra`)
+    const photoUrls = [o.locandina, ...extraPosters].filter(Boolean)
+    for (const poster of photoUrls) {
+      const m = poster.split('?')[0].match(/(?:^|\/)posters\/([^/]+\.webp)$/)
+      if (m && !existsSync(join(root, 'posters-src', `${m[1]}.b64`))) {
+        throw new Error(`${file}: ${o.id} locandina mancante in posters-src: ${m[1]}`)
+      }
+    }
     events.push({
       id: o.id, title: o.titolo, description: o.descrizione || '', location: o.luogo || '',
       start: o.inizio, end: o.fine || o.inizio, allDay: (o.tutto_giorno || '').toLowerCase() === 'si',
-      htmlLink: '', photoUrl: o.locandina || null, created: o.creato || '', updated: o.aggiornato || '',
+      htmlLink: '', photoUrl: o.locandina || null, photoUrls, created: o.creato || '', updated: o.aggiornato || '',
       // auto_ai: timestamp ISO dell'ultimo controllo/caricamento automatico AI; vuoto = manuale/non marcato.
       autoAi: o.auto_ai || '',
     })
@@ -237,10 +250,10 @@ const fmtDate = (e) => {
   const end = explicitEnd(e)
   return end ? `${base}–${end}` : base
 }
-function posterAbs(e) {
-  if (!e.photoUrl) return `${ORIGIN}/og-image.svg`
-  if (/^https?:\/\//.test(e.photoUrl)) return e.photoUrl
-  return ORIGIN + (e.photoUrl.startsWith('/') ? e.photoUrl : `/${e.photoUrl}`)
+function posterAbs(e, poster = e.photoUrl) {
+  if (!poster) return `${ORIGIN}/og-image.svg`
+  if (/^https?:\/\//.test(poster)) return poster
+  return ORIGIN + (poster.startsWith('/') ? poster : `/${poster}`)
 }
 // og:image per WhatsApp/Facebook: JPG generata in public/og/, mai WebP/SVG.
 function ogImage(e) {
@@ -274,7 +287,7 @@ for (const e of events) {
     ...(schemaEnd ? { endDate: schemaEnd } : {}),
     eventStatus: 'https://schema.org/EventScheduled',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-    url, image: [img], description: desc,
+    url, image: (e.photoUrls?.length ? e.photoUrls.map((p) => posterAbs(e, p)) : [img]), description: desc,
     ...(offers ? { offers } : {}), ...(organizer ? { organizer } : {}),
     ...(e.location ? { location: { '@type': 'Place', name: e.location,
       address: { '@type': 'PostalAddress', streetAddress: e.location, ...(locality ? { addressLocality: locality } : {}), addressCountry: 'IT' } } } : {}) }
@@ -305,6 +318,7 @@ for (const e of events) {
 </head><body>
 <h1>${escHtml(e.title)}</h1><p>${escHtml(when)}${e.location ? ` · ${escHtml(e.location)}` : ''}</p>
 <p>${escHtml(truncateWords(e.description, 600))}</p>
+${(e.photoUrls || []).map((p, i) => `<p><img src="${escHtml(posterAbs(e, p))}" alt="Locandina ${i + 1} di ${escHtml(e.title)}" loading="lazy"></p>`).join('\n')}
 <p><a href="${target}">Apri la scheda evento con locandina e dettagli</a></p>
 <script>var l=new URLSearchParams(location.search).get('lang');location.replace((l?('/?lang='+encodeURIComponent(l)):'')+${JSON.stringify(target)})</script>
 </body></html>`

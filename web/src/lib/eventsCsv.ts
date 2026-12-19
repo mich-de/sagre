@@ -19,6 +19,7 @@ export const EVENT_HEADERS = [
   'aggiornato',
   'visibile',
   'auto_ai',
+  'locandine_extra',
 ] as const
 
 export type EventField = (typeof EVENT_HEADERS)[number]
@@ -81,8 +82,10 @@ export function parseEventsCsv(text: string): { headers: string[]; rows: CsvEven
   const matrix = parseCsv(text)
   if (matrix.length === 0) return { headers: [], rows: [], headerOk: false }
   const headers = matrix[0].map((h) => h.trim())
+  // Compatibilità: i CSV vecchi senza locandine_extra restano validi.
   const headerOk =
-    headers.length === EVENT_HEADERS.length && EVENT_HEADERS.every((h, i) => headers[i] === h)
+    (headers.length === EVENT_HEADERS.length || headers.length === EVENT_HEADERS.length - 1) &&
+    headers.every((h, i) => EVENT_HEADERS[i] === h)
   const rows = matrix.slice(1).map((r) => Object.fromEntries(EVENT_HEADERS.map((h, i) => [h, r[i] ?? ''])) as CsvEvent)
   return { headers, rows, headerOk }
 }
@@ -101,6 +104,7 @@ export function emptyEvent(): CsvEvent {
     aggiornato: '',
     visibile: 'si',
     auto_ai: '',
+    locandine_extra: '',
   }
 }
 
@@ -147,6 +151,7 @@ export function normalizeEvent(input: Partial<CsvEvent> | Record<string, unknown
   if (row.visibile === 'true') row.visibile = 'si'
   if (row.visibile === 'false' || row.visibile === '') row.visibile = 'no'
   row.auto_ai = row.auto_ai.trim()
+  row.locandine_extra = (row.locandine_extra || '').split('|').map((x) => x.trim()).filter(Boolean).join('|')
   return row
 }
 
@@ -171,6 +176,7 @@ export function validateEvent(row: CsvEvent, options: { allowEmptyId?: boolean }
   if (row.tutto_giorno && row.tutto_giorno !== 'si') errors.push('Tutto il giorno accetta solo "si" o vuoto.')
   if (row.visibile && row.visibile !== 'si' && row.visibile !== 'no') errors.push('Visibile accetta solo "si" o "no".')
   if (row.auto_ai && Number.isNaN(new Date(row.auto_ai).getTime())) errors.push('auto_ai non e\' una data ISO valida.')
+  if ((row.locandine_extra || '').split('|').filter(Boolean).length > 3) errors.push('Massimo 3 locandine extra (4 in totale).')
   return errors
 }
 
@@ -199,5 +205,6 @@ export function csvEventFromCalendar(event: CalendarEvent, poster?: string | nul
     aggiornato: event.updated || '',
     visibile: 'si',
     auto_ai: event.autoAi || '',
+    locandine_extra: (event.photoUrls || []).slice(1).map((u) => u.replace(/^https:\/\/mich-de\.github\.io\/sagre\//, '').replace(/^\/(?:sagre\/)?/, '')).join('|'),
   })
 }

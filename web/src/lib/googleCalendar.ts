@@ -21,6 +21,8 @@ export interface CalendarEvent {
    *  dell'ufficio manifesti (Firestore), ma una locandina calendario
    *  aggiornata/versionata vince su quella vecchia: vedi resolvePoster. */
   photoUrl: string | null
+  /** Copertina + locandine extra sfogliabili in scheda (CSV locandine_extra). */
+  photoUrls?: string[]
   /** Quando l'evento è stato scritto sul calendario, non quando si svolge:
    *  serve all'ordinamento "ultimi aggiunti". */
   created: string
@@ -235,6 +237,7 @@ export async function fetchUpcomingEvents(): Promise<CalendarEvent[]> {
         return (data as CalendarEvent[]).map((e) => ({
           ...e,
           photoUrl: e.photoUrl ? posterUrl(e.photoUrl) : e.photoUrl,
+          photoUrls: (e.photoUrls?.length ? e.photoUrls : e.photoUrl ? [e.photoUrl] : []).map((p) => posterUrl(p)),
         }))
       }
     } catch { /* prova la prossima fonte */ }

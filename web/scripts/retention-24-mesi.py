@@ -59,14 +59,16 @@ def main():
             if end < limit:
                 removed_events += 1
                 removed_keys.add(f"{row['id']}|{row['inizio']}")
-                poster = (row.get("locandina") or "").split("?")[0]
-                if poster:
-                    removed_poster_names.add(Path(poster).name)
+                for poster in [row.get("locandina") or ""] + (row.get("locandine_extra") or "").split("|"):
+                    poster = poster.strip().split("?")[0]
+                    if poster:
+                        removed_poster_names.add(Path(poster).name)
             else:
                 kept.append(row)
-                poster = (row.get("locandina") or "").split("?")[0]
-                if poster:
-                    kept_posters.add(Path(poster).name)
+                for poster in [row.get("locandina") or ""] + (row.get("locandine_extra") or "").split("|"):
+                    poster = poster.strip().split("?")[0]
+                    if poster:
+                        kept_posters.add(Path(poster).name)
         if len(kept) != len(rows):
             if not kept:
                 removed_files.append(str(path.relative_to(ROOT)))
