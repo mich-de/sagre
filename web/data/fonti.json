@@ -2941,6 +2941,31 @@
    "keywords": "remaya sorrento king beef lounge bar cena apericena eventi via degli aranci",
    "label": "Instagram · Locale",
    "group": "remaya-sorrento"
+  },
+  {
+   "id": "praiano-meeting-instagram",
+   "name": "Praiano Meeting APS",
+   "detail": "@praianomeeting",
+   "category": "comunita",
+   "platform": "instagram",
+   "handle": "praianomeeting",
+   "town": "Praiano",
+   "keywords": "praiano meeting aps marina di praia eventi serate dj musica comunita",
+   "label": "Instagram · Associazione",
+   "group": "praiano-meeting"
+  },
+  {
+   "id": "praiano-meeting-linktree",
+   "name": "Praiano Meeting APS",
+   "detail": "linktr.ee/PraianoMeeting",
+   "category": "comunita",
+   "platform": "web",
+   "url": "https://linktr.ee/PraianoMeeting",
+   "town": "Praiano",
+   "keywords": "praiano meeting aps marina di praia eventi serate dj musica comunita",
+   "label": "Link in bio",
+   "linkByName": true,
+   "group": "praiano-meeting"
   }
  ],
  "aliases": [
