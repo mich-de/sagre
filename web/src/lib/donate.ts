@@ -20,7 +20,7 @@ export interface UserAppRelease {
 
 export const FALLBACK_USER_APP: UserAppRelease = {
   versionName: '1.3.0',
-  apkUrl: 'https://github.com/mich-de/sagre/releases/download/app-v1.3.0/yammit-1.3.0.apk',
+  apkUrl: 'https://yammit.app/app/yammit-v1.3.apk',
   notes: '',
 }
 

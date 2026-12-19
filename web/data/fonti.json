@@ -2978,6 +2978,30 @@
    "keywords": "geordie music bar prata principato ultra tombola scostumata dj serate eventi locali",
    "label": "Instagram · Locale",
    "group": "geordie-music-bar"
+  },
+  {
+   "id": "confraternita-luigini-sito",
+   "name": "Confraternita dei Luigini",
+   "detail": "congregaluigini.wixsite.com",
+   "category": "comunita",
+   "platform": "web",
+   "url": "https://congregaluigini.wixsite.com/",
+   "town": "Piano di Sorrento",
+   "keywords": "confraternita luigini oratorio san nicola piano sorrento presepe vespri",
+   "label": "Sito · Confraternita",
+   "group": "confraternita-luigini"
+  },
+  {
+   "id": "confraternita-luigini-instagram",
+   "name": "Confraternita dei Luigini",
+   "detail": "@confraternitadeiluigini",
+   "category": "comunita",
+   "platform": "instagram",
+   "handle": "confraternitadeiluigini",
+   "town": "Piano di Sorrento",
+   "keywords": "confraternita luigini oratorio san nicola piano sorrento presepe vespri",
+   "label": "Instagram · Confraternita",
+   "group": "confraternita-luigini"
   }
  ],
  "aliases": [

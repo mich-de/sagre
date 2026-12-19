@@ -115,7 +115,7 @@ export function AndroidApp() {
                 Sicura, open source e sempre aggiornata
               </p>
               <p className="mt-1 text-[0.85rem] leading-relaxed text-ink-soft">
-                L’APK si scarica direttamente da GitHub Releases, il codice è pubblico e l’app controlla da sola
+                L’APK si scarica direttamente da yammit.app, il codice è pubblico e l’app controlla da sola
                 quando esce una versione nuova verificando l’impronta crittografica SHA-256 prima di aggiornarsi.
               </p>
             </div>
