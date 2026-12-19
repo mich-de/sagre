@@ -39,7 +39,7 @@ import { addDaysIso } from '../lib/romeTime'
 import { posterUrl } from '../lib/dataSource'
 import { formatBytes, preparePoster, type PreparedPoster } from '../lib/posterPrep'
 import { ExactDayPicker, PlacePicker } from './FilterControls'
-import { btnDanger, btnGhost, btnPrimary, Modal, Notice } from './AdminUi'
+import { btnDanger, btnGhost, btnPrimary, Field, inputCls, Modal, Notice } from './AdminUi'
 import { StandardPoster } from './StandardPoster'
 
 const ADMIN_WALL_PAGE_SIZE = 24
@@ -444,12 +444,15 @@ function AdminPosterEditorModal({
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [title, setTitle] = useState(item.event.titolo)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const event = item.event
   const placeName = placeOf(event.luogo)
   const hasPoster = Boolean(item.poster && !remove)
   const willRemove = Boolean(item.poster && remove && !prepared)
+  const titleChanged = title.trim() !== event.titolo
+  const posterChanged = Boolean(prepared || willRemove)
 
   async function handleFile(file: File | null | undefined) {
     if (!file) return
@@ -468,12 +471,21 @@ function AdminPosterEditorModal({
   }
 
   async function handleSave() {
-    if (!writable || saving || (!prepared && !willRemove)) return
+    if (!writable || saving || (!posterChanged && !titleChanged)) return
+    const cleanTitle = title.trim()
+    if (!cleanTitle) {
+      setError('Titolo mancante.')
+      return
+    }
     setSaving(true)
     setError(null)
     try {
       const first = item.events[0]
-      const target: CsvEvent = willRemove ? { ...first, locandina: '' } : { ...first }
+      const target: CsvEvent = {
+        ...first,
+        titolo: cleanTitle,
+        ...(willRemove ? { locandina: '' } : {}),
+      }
       const firstRes = await adminApi<SaveEventResponse>('save-event', {
         event: target,
         original: { id: first.id, inizio: first.inizio },
@@ -504,9 +516,11 @@ function AdminPosterEditorModal({
 
       const action = willRemove
         ? 'Locandina rimossa (torna quella standard)'
-        : 'Locandina aggiornata'
+        : prepared
+          ? 'Locandina aggiornata'
+          : 'Evento aggiornato'
       const seriesSuffix =
-        item.events.length > 1 ? ` Aggiornate ${item.events.length} date della serie.` : ''
+        posterChanged && item.events.length > 1 ? ` Aggiornate ${item.events.length} date della serie.` : ''
       onSaved(latestFiles, `${action}: ${firstRes.event.titolo}.${seriesSuffix}`, latestCommit)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Salvataggio non riuscito.')
@@ -538,7 +552,7 @@ function AdminPosterEditorModal({
           </div>
 
           <div className="min-w-0 flex-1">
-            <h3 className="font-display text-lg leading-snug font-black text-ink">{event.titolo}</h3>
+            <h3 className="font-display text-lg leading-snug font-black text-ink">{title.trim() || event.titolo}</h3>
             <p className="mt-0.5 text-[0.82rem] font-semibold text-ink-soft">
               {dateLabelOf(item.cal)}
               {placeName ? ` · ${placeName}` : ''}
@@ -566,6 +580,24 @@ function AdminPosterEditorModal({
             )}
           </div>
         </div>
+
+        <Field
+          label="Titolo evento"
+          hint={
+            item.events.length > 1
+              ? 'Il titolo cambia solo per questa data; la locandina resta condivisa con la serie.'
+              : 'Puoi correggere il titolo anche senza cambiare locandina.'
+          }
+        >
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            disabled={saving}
+            className={inputCls}
+            placeholder="Nome della sagra o festa"
+          />
+        </Field>
 
         <div className="flex flex-wrap gap-2">
           <input
@@ -629,11 +661,17 @@ function AdminPosterEditorModal({
           <button
             type="button"
             onClick={() => void handleSave()}
-            disabled={saving || busy || !writable || (!prepared && !willRemove)}
+            disabled={saving || busy || !writable || (!posterChanged && !titleChanged)}
             className={btnPrimary}
           >
             <Save size={15} aria-hidden />
-            {saving ? 'Salvo…' : willRemove ? 'Rimuovi locandina' : 'Salva locandina'}
+            {saving
+              ? 'Salvo…'
+              : willRemove
+                ? 'Rimuovi locandina'
+                : prepared
+                  ? 'Salva locandina'
+                  : 'Salva modifiche'}
           </button>
         </div>
       </div>

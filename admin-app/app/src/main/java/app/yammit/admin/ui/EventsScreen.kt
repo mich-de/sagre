@@ -455,6 +455,7 @@ private fun EventCard(
                         color = Ink,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clickable(enabled = writable, onClick = onEdit),
                     )
                     Text(
                         eventWhen(event) + (if (event.luogo.isNotBlank()) " · ${event.luogo}" else ""),

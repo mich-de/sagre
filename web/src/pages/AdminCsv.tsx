@@ -715,9 +715,17 @@ function EventsTab({
                       </span>
                       <span className="text-[0.7rem] font-bold text-ink-faint">{file.replace(/^eventi-|\.csv$/g, '')}</span>
                     </div>
-                    <p className="mt-1 font-display text-[1.12rem] leading-tight font-black text-ink">
+                    <button
+                      type="button"
+                      disabled={!writable}
+                      onClick={() =>
+                        setEditing({ event: { ...event }, original: { id: event.id, inizio: event.inizio } })
+                      }
+                      className="mt-1 block text-left font-display text-[1.12rem] leading-tight font-black text-ink hover:text-vermiglio disabled:cursor-default disabled:hover:text-ink"
+                      title={writable ? 'Modifica evento' : undefined}
+                    >
                       {event.titolo || '(senza titolo)'}
-                    </p>
+                    </button>
                     <p className="mt-0.5 text-[0.8rem] font-semibold text-ink-soft">
                       {displayWhen(event.inizio)}
                       {event.luogo ? ` · ${event.luogo}` : ''}

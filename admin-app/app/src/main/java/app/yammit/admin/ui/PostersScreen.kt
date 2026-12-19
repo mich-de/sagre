@@ -46,6 +46,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -571,10 +572,13 @@ private fun PosterEditorDialog(
     var busy by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var title by remember { mutableStateOf(item.event.titolo) }
     val event = item.event
     val place = AdminPlaces.placeOf(event.luogo)
     val hasPoster = item.poster != null && !remove
     val willRemove = item.poster != null && remove && prepared == null
+    val titleChanged = title.trim() != event.titolo
+    val posterChanged = prepared != null || willRemove
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -593,12 +597,20 @@ private fun PosterEditorDialog(
     }
 
     fun save() {
-        if (!writable || saving) return
+        if (!writable || saving || (!posterChanged && !titleChanged)) return
+        val cleanTitle = title.trim()
+        if (cleanTitle.isEmpty()) {
+            error = "Titolo mancante."
+            return
+        }
         saving = true
         error = null
         scope.launch {
             val first = item.events.first()
-            val target = if (willRemove) first.copy(locandina = "") else first
+            val target = first.copy(
+                titolo = cleanTitle,
+                locandina = if (willRemove) "" else first.locandina,
+            )
             val result = vm.saveEvent(
                 event = target,
                 original = first,
@@ -626,12 +638,12 @@ private fun PosterEditorDialog(
                     val action = when {
                         willRemove -> "Locandina rimossa (torna quella standard)"
                         prepared != null -> "Locandina aggiornata"
-                        else -> "Nessuna modifica"
+                        else -> "Evento aggiornato"
                     }
                     vm.showNotice(
                         "ok",
                         "$action: ${res.event.titolo}." +
-                            if (item.events.size > 1) " Aggiornate ${item.events.size} date della serie." else "",
+                            if (posterChanged && item.events.size > 1) " Aggiornate ${item.events.size} date della serie." else "",
                         res.commit,
                     )
                     onClose()
@@ -669,13 +681,16 @@ private fun PosterEditorDialog(
                         modifier = Modifier.matchParentSize(),
                         contentScale = ContentScale.Fit,
                     )
-                    else -> AdminStandardPoster(event, Modifier.matchParentSize())
+                    else -> AdminStandardPoster(
+                        if (title.isNotBlank()) event.copy(titolo = title.trim()) else event,
+                        Modifier.matchParentSize(),
+                    )
                 }
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    event.titolo,
+                    title.ifBlank { event.titolo },
                     style = MaterialTheme.typography.titleMedium,
                     color = Ink,
                     maxLines = 3,
@@ -712,7 +727,27 @@ private fun PosterEditorDialog(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = title,
+            onValueChange = { title = it },
+            label = { Text("Titolo evento") },
+            supportingText = {
+                Text(
+                    if (item.events.size > 1) {
+                        "Il titolo cambia solo per questa data; la locandina resta condivisa con la serie."
+                    } else {
+                        "Puoi correggere il titolo anche senza cambiare locandina."
+                    },
+                    fontSize = 11.sp,
+                )
+            },
+            singleLine = true,
+            enabled = !saving,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Spacer(Modifier.height(6.dp))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -762,7 +797,7 @@ private fun PosterEditorDialog(
             }
             Button(
                 onClick = { save() },
-                enabled = !saving && !busy && writable && (prepared != null || willRemove),
+                enabled = !saving && !busy && writable && (prepared != null || willRemove || titleChanged),
                 shape = RoundedCornerShape(4.dp),
             ) {
                 Icon(Icons.Outlined.Save, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -771,7 +806,8 @@ private fun PosterEditorDialog(
                     when {
                         saving -> "Salvo…"
                         willRemove -> "Rimuovi locandina"
-                        else -> "Salva locandina"
+                        prepared != null -> "Salva locandina"
+                        else -> "Salva modifiche"
                     },
                     fontWeight = FontWeight.Bold,
                 )
