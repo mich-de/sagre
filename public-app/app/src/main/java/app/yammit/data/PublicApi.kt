@@ -67,6 +67,25 @@ object PublicApi {
         throw IOException("Impossibile leggere il changelog", lastError)
     }
 
+    /** Scarica i link "Offrimi un caffè" (Revolut, PayPal, Buy Me a Coffee). */
+    suspend fun fetchDonateLinks(): DonateLinks = withContext(Dispatchers.IO) {
+        val bust = System.currentTimeMillis()
+        val urls = listOf(
+            "https://raw.githubusercontent.com/mich-de/sagre/main/web/data/donate.json?t=$bust",
+            "${EventLinks.GITHUB_SITE}/data/donate.json?t=$bust",
+            "${EventLinks.SITE_ORIGIN}/data/donate.json?t=$bust",
+        )
+        for (url in urls) {
+            try {
+                val text = getText(url)
+                return@withContext DonateLinks.fromJson(JSONObject(text))
+            } catch (e: Exception) {
+                Log.d(TAG, "donate ${url.take(32)} assente: ${e.javaClass.simpleName}")
+            }
+        }
+        DonateLinks()
+    }
+
     /** Scarica i file traduzione dei mesi richiesti; null se il mese manca. */
     suspend fun fetchTranslationMonth(lang: String, month: String): JSONObject? = withContext(Dispatchers.IO) {
         val bust = System.currentTimeMillis()

@@ -29,10 +29,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -43,6 +48,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -313,6 +322,13 @@ fun SettingsScreen(
             }
         }
 
+        item(key = "coffee") {
+            CoffeeSupportCard(
+                vm = vm,
+                modifier = Modifier.padding(horizontal = 14.dp),
+            )
+        }
+
         item(key = "about") {
             ActionCard(
                 modifier = Modifier.padding(horizontal = 14.dp),
@@ -429,8 +445,207 @@ private fun rememberVersionName(context: Context): String {
 }
 
 private fun openWebsite(context: Context) {
+    openExternalUrl(context, EventLinks.SITE_ORIGIN)
+}
+
+fun openExternalUrl(context: Context, url: String) {
     try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(EventLinks.SITE_ORIGIN)))
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     } catch (_: Exception) {
+    }
+}
+
+private data class CoffeeMethod(
+    val label: String,
+    val subtitleKey: String,
+    val url: String,
+    val icon: ImageVector,
+    val iconBg: Color,
+    val iconFg: Color,
+)
+
+@Composable
+fun CoffeeSupportCard(
+    vm: PublicViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val lang = vm.lang
+    val links = vm.donateLinks
+    var pendingMethod by remember { mutableStateOf<String?>(null) }
+
+    val methods = listOf(
+        CoffeeMethod(
+            label = "Revolut",
+            subtitleKey = "coffee_revolut_sub",
+            url = links.revolut,
+            icon = Icons.Outlined.CreditCard,
+            iconBg = Ink,
+            iconFg = Limone,
+        ),
+        CoffeeMethod(
+            label = "PayPal",
+            subtitleKey = "coffee_paypal_sub",
+            url = links.paypal,
+            icon = Icons.Outlined.AccountBalanceWallet,
+            iconBg = Vermiglio,
+            iconFg = PaperHi,
+        ),
+        CoffeeMethod(
+            label = "Buy Me a Coffee",
+            subtitleKey = "coffee_bmc_sub",
+            url = links.buyMeACoffee,
+            icon = Icons.Outlined.LocalCafe,
+            iconBg = Limone,
+            iconFg = Ink,
+        ),
+    )
+
+    ActionCard(
+        modifier = modifier,
+        background = PaperHi,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconBubble(icon = Icons.Outlined.LocalCafe, background = Limone)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = UiStrings.t(lang, "coffee_kicker").uppercase(),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 0.7.sp,
+                    color = Vermiglio,
+                )
+                Text(
+                    text = UiStrings.t(lang, "coffee_title"),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontSize = 18.sp,
+                    color = Ink,
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Paper,
+                border = BorderStroke(1.dp, Ink.copy(alpha = 0.35f)),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        Icons.Filled.Favorite,
+                        contentDescription = null,
+                        tint = Vermiglio,
+                        modifier = Modifier.size(11.dp),
+                    )
+                    Text(
+                        text = UiStrings.t(lang, "coffee_badge"),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = InkSoft,
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = UiStrings.t(lang, "coffee_body"),
+            fontSize = 12.5.sp,
+            lineHeight = 17.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = InkSoft,
+        )
+
+        Spacer(Modifier.height(12.dp))
+        val rowShape = RoundedCornerShape(14.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (method in methods) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(rowShape)
+                        .background(Paper)
+                        .border(1.4.dp, Ink, rowShape)
+                        .clickable {
+                            if (method.url.isNotBlank()) {
+                                pendingMethod = null
+                                openExternalUrl(context, method.url)
+                            } else {
+                                pendingMethod = method.label
+                                vm.loadDonateLinks()
+                            }
+                        }
+                        .padding(horizontal = 11.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(method.iconBg)
+                            .border(1.2.dp, Ink, RoundedCornerShape(10.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = method.icon,
+                            contentDescription = null,
+                            tint = method.iconFg,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = method.label,
+                            fontFamily = YammDisplay,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = UiStrings.t(lang, method.subtitleKey),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = InkSoft,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                        contentDescription = null,
+                        tint = Vermiglio,
+                        modifier = Modifier.size(17.dp),
+                    )
+                }
+            }
+        }
+
+        pendingMethod?.let { name ->
+            Spacer(Modifier.height(10.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Limone.copy(alpha = 0.4f))
+                    .border(1.2.dp, Ink.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 11.dp, vertical = 9.dp),
+            ) {
+                Text(
+                    text = UiStrings.t(lang, "coffee_pending", "name" to name),
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Ink,
+                )
+            }
+        }
     }
 }

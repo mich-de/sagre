@@ -212,6 +212,31 @@ object UiStrings {
         "notif_reminder_body" to listOf("{when}{where}", "{when}{where}", "{when}{where}", "{when}{where}"),
         "notif_reminder_where" to listOf(" · {place}", " · {place}", " · {place}", " · {place}"),
         "not_available" to listOf("Non disponibile", "Not available", "No disponible", "Indisponível"),
+        // sostieni il progetto / offrimi un caffè
+        "coffee_kicker" to listOf("Sostieni il progetto", "Support the project", "Apoya el proyecto", "Apoia o projeto"),
+        "coffee_title" to listOf("Offrimi un caffè", "Buy me a coffee", "Invítame a un café", "Paga-me um café"),
+        "coffee_badge" to listOf("Zero pubblicità", "Zero ads", "Cero publicidad", "Zero publicidade"),
+        "coffee_body" to listOf(
+            "YammIT! è gratuita, senza pubblicità e fuori dal Play Store per questione di budget. Se ti ha fatto scoprire una bella festa, puoi offrire un caffè al progetto:",
+            "YammIT! is free, ad-free and outside the Play Store for budget reasons. If it helped you find a great festival, you can buy the project a coffee:",
+            "YammIT! es gratis, sin publicidad y fuera de Play Store por presupuesto. Si te ayudó a descubrir una buena fiesta, puedes invitar a un café al proyecto:",
+            "O YammIT! é gratuito, sem publicidade e fora da Play Store por orçamento. Se te ajudou a descobrir uma boa festa, podes pagar um café ao projeto:",
+        ),
+        "coffee_banner_sub" to listOf(
+            "Revolut, PayPal o Buy Me a Coffee · progetto gratuito e senza pubblicità",
+            "Revolut, PayPal or Buy Me a Coffee · free and ad-free project",
+            "Revolut, PayPal o Buy Me a Coffee · proyecto gratis y sin publicidad",
+            "Revolut, PayPal ou Buy Me a Coffee · projeto gratuito e sem publicidade",
+        ),
+        "coffee_revolut_sub" to listOf("Carta, Google Pay o Revolut", "Card, Google Pay or Revolut", "Tarjeta, Google Pay o Revolut", "Cartão, Google Pay ou Revolut"),
+        "coffee_paypal_sub" to listOf("Conto PayPal in un tocco", "PayPal account in one tap", "Cuenta PayPal en un toque", "Conta PayPal num toque"),
+        "coffee_bmc_sub" to listOf("Offri un caffè veloce", "Send a quick coffee", "Invita a un café rápido", "Oferece um café rápido"),
+        "coffee_pending" to listOf(
+            "Il link diretto per {name} è in attivazione e comparirà qui automaticamente. Grazie di cuore!",
+            "The direct link for {name} is being activated and will appear here automatically. Thank you!",
+            "El enlace directo de {name} se está activando y aparecerá aquí automáticamente. ¡Muchas gracias!",
+            "A ligação direta para {name} está a ser ativada e aparecerá aqui automaticamente. Muito obrigado!",
+        ),
     )
 
     fun t(lang: String, key: String): String {

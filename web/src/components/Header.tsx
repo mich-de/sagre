@@ -19,6 +19,7 @@ import {
   Globe,
   History,
   Plus,
+  Smartphone,
   X,
 } from 'lucide-react'
 import { SITE_PAYOFF, SITE_WHERE_SHORT, SITE_WHERE_REST } from '../lib/site'
@@ -32,6 +33,7 @@ const NAV_MAIN = [
   { to: '/meteo', label: 'Meteo', icon: CloudSun },
   { to: '/fonti', label: 'Fonti', icon: AtSign },
   { to: '/statistiche', label: 'Statistiche', icon: BarChart3 },
+  { to: '/app', label: 'App Android', icon: Smartphone },
   { to: '/aggiornamenti', label: 'Ultimi aggiornamenti', icon: History },
   { to: '/cosa-e', label: 'Cos’è', icon: Info },
 ] as const

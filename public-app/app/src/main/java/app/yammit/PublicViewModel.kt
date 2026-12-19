@@ -12,6 +12,7 @@ import app.yammit.data.AppPrefs
 import app.yammit.data.AppUpdateInfo
 import app.yammit.data.Categorize
 import app.yammit.data.ChangelogEntry
+import app.yammit.data.DonateLinks
 import app.yammit.data.Event
 import app.yammit.data.EventDates
 import app.yammit.data.EventTranslation
@@ -120,8 +121,20 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
     private var updateApk: File? = null
     private var updateCheckedAt = 0L
 
+    var donateLinks by mutableStateOf(DonateLinks())
+        private set
+    private var donateJob: Job? = null
+
     init {
         loadEvents()
+        loadDonateLinks()
+    }
+
+    fun loadDonateLinks() {
+        if (donateJob?.isActive == true) return
+        donateJob = viewModelScope.launch {
+            donateLinks = PublicApi.fetchDonateLinks()
+        }
     }
 
     // ------------------------------------------------------------- ciclo app --
@@ -132,6 +145,7 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
         refreshLocalState()
         if (newEventsEnabled) EventCheckWorker.schedule(appContext) else EventCheckWorker.cancel(appContext)
         checkUpdate()
+        loadDonateLinks()
     }
 
     fun onResume() {

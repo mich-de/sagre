@@ -97,6 +97,27 @@ data class AppUpdateInfo(
     val notes: String,
 )
 
+data class DonateLinks(
+    val revolut: String = "https://revolut.me/micdeangelis",
+    val paypal: String = "",
+    val buyMeACoffee: String = "",
+) {
+    companion object {
+        private const val DEFAULT_REVOLUT = "https://revolut.me/micdeangelis"
+
+        private fun cleanHttps(raw: String): String {
+            val trimmed = raw.trim()
+            return if (trimmed.startsWith("https://", ignoreCase = true) && trimmed.length > 10) trimmed else ""
+        }
+
+        fun fromJson(o: JSONObject): DonateLinks = DonateLinks(
+            revolut = cleanHttps(o.optString("revolut", "")).ifBlank { DEFAULT_REVOLUT },
+            paypal = cleanHttps(o.optString("paypal", "")),
+            buyMeACoffee = cleanHttps(o.optString("buymeacoffee", "")),
+        )
+    }
+}
+
 fun JSONArray.toEventList(): List<Event> {
     val out = ArrayList<Event>(length())
     for (i in 0 until length()) {

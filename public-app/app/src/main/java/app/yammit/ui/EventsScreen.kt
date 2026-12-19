@@ -42,6 +42,7 @@ import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
@@ -102,6 +103,7 @@ import java.time.ZoneOffset
 @Composable
 fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
     var showFilters by remember { mutableStateOf(false) }
+    var showCoffee by remember { mutableStateOf(false) }
     val lang = vm.lang
     val listState = rememberLazyListState()
 
@@ -274,7 +276,34 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
                             )
                         }
                     }
+                    item(key = "coffee_footer") {
+                        CoffeeFooterBanner(
+                            lang = lang,
+                            onClick = { showCoffee = true },
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                        )
+                    }
                 }
+            }
+        }
+    }
+
+    if (showCoffee) {
+        val coffeeSheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showCoffee = false },
+            sheetState = coffeeSheet,
+            containerColor = Paper,
+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp)
+                    .navigationBarsPadding(),
+            ) {
+                CoffeeSupportCard(vm = vm)
             }
         }
     }
@@ -289,6 +318,69 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
         ) {
             FilterSheetContent(vm, onClose = { showFilters = false })
         }
+    }
+}
+
+@Composable
+private fun CoffeeFooterBanner(
+    lang: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .hardShadow(radius = 18.dp, offset = 3.dp)
+            .clip(shape)
+            .background(PaperHi)
+            .border(1.5.dp, Ink, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 13.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Limone)
+                .border(1.3.dp, Ink, RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.LocalCafe,
+                contentDescription = null,
+                tint = Ink,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = UiStrings.t(lang, "coffee_title"),
+                fontFamily = YammDisplay,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Black,
+                color = Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = UiStrings.t(lang, "coffee_banner_sub"),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = InkSoft,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+            contentDescription = null,
+            tint = Vermiglio,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }
 

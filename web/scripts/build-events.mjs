@@ -361,4 +361,9 @@ const fontiPath = join(dataDir, 'fonti.json')
 if (existsSync(fontiPath)) {
   writeFileSync(join(root, 'public', 'data', 'fonti.json'), readFileSync(fontiPath))
 }
+// Link donazioni "Offrimi un caffè" (Revolut, PayPal, Buy Me a Coffee), letti a runtime da sito e app Android.
+const donatePath = join(dataDir, 'donate.json')
+if (existsSync(donatePath)) {
+  writeFileSync(join(root, 'public', 'data', 'donate.json'), readFileSync(donatePath))
+}
 console.log(`events.json + eventi.ics: ${events.length} eventi, ${events.filter((e) => e.photoUrl).length} con locandina`)

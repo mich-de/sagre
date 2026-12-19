@@ -104,3 +104,27 @@ export function fontiJsonUrls(
   const local = `${baseUrl}data/fonti.json`
   return readsGithubData(hostname) ? [`${GITHUB_SITE}data/fonti.json`, local] : [local]
 }
+
+const RAW_GITHUB = 'https://raw.githubusercontent.com/mich-de/sagre/main/'
+
+/** Link donazioni "Offrimi un caffè" (Revolut, PayPal, Buy Me a Coffee). */
+export function donateJsonUrls(
+  baseUrl: string = import.meta.env.BASE_URL,
+  hostname: string = window.location.hostname,
+): string[] {
+  const local = `${baseUrl}data/donate.json`
+  return readsGithubData(hostname)
+    ? [`${RAW_GITHUB}web/data/donate.json`, `${GITHUB_SITE}data/donate.json`, local]
+    : [local, `${RAW_GITHUB}web/data/donate.json`]
+}
+
+/** Manifest dell'ultima versione dell'app Android utente (YammIT!). */
+export function userAppLatestUrls(
+  baseUrl: string = import.meta.env.BASE_URL,
+  hostname: string = window.location.hostname,
+): string[] {
+  const local = `${baseUrl}app/yammit/latest.json`
+  return readsGithubData(hostname)
+    ? [`${RAW_GITHUB}web/public/app/yammit/latest.json`, `${GITHUB_SITE}app/yammit/latest.json`, local]
+    : [local, `${RAW_GITHUB}web/public/app/yammit/latest.json`]
+}

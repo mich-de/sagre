@@ -9,6 +9,8 @@ import {
   Printer,
   CalendarArrowDown,
   CloudSun,
+  Coffee,
+  Smartphone,
 } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useEventExtras } from '../hooks/useEventExtras'
@@ -397,6 +399,37 @@ export function Home() {
 
       <SegnalaFesta />
 
+      <section className="no-print mt-6 flex flex-wrap items-center justify-between gap-4 border-2 border-ink bg-paper-hi p-4 shadow-[3px_3px_0_#1b2340] sm:p-5">
+        <div className="min-w-0 flex-1">
+          <p className="text-[0.68rem] font-black tracking-[0.14em] text-vermiglio uppercase">
+            Solo per Android · gratuita e senza pubblicità
+          </p>
+          <p className="mt-0.5 font-display text-lg leading-snug font-black text-ink sm:text-xl">
+            C’è anche l’app YammIT! per Android
+          </p>
+          <p className="mt-1 text-[0.84rem] leading-relaxed text-ink-soft">
+            Con schermate, muro locandine, Swipe night e promemoria sagre. Fuori dal Play Store per questione di budget:
+            si scarica gratis da qui.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/app"
+            className="stamp-btn tap inline-flex items-center gap-2 border-2 border-ink bg-vermiglio px-4 py-2.5 text-[0.85rem] font-black text-white shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:bg-ink hover:text-limone"
+          >
+            <Smartphone size={16} strokeWidth={2.5} aria-hidden />
+            <span>Schermate e download APK</span>
+          </Link>
+          <Link
+            to="/app?sezione=caffe"
+            className="stamp-btn tap inline-flex items-center gap-1.5 border-2 border-ink bg-limone px-3.5 py-2.5 text-[0.84rem] font-extrabold text-ink shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:bg-paper"
+          >
+            <Coffee size={15} strokeWidth={2.5} aria-hidden />
+            <span>Offrimi un caffè</span>
+          </Link>
+        </div>
+      </section>
+
       <footer className="mt-10 pt-2 pb-2">
         <div className="tile-strip mb-5" aria-hidden />
         <div className="mb-3 flex items-center gap-2.5">
@@ -421,15 +454,15 @@ export function Home() {
             <ArrowRight size={12} className="transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
-        <p className="no-print mt-3 text-[0.85rem] font-bold">
-          <a
-            href="https://yammit.app/app/yammit-v1.2.apk"
+        <p className="no-print mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.85rem] font-bold">
+          <Link
+            to="/app"
             className="text-ink-soft transition-colors hover:text-vermiglio"
           >
-            📲 Scarica l’app Android YammIT! gratuita
-          </a>{' '}
-          <Link to="/cosa-e" className="text-ink-faint transition-colors hover:text-vermiglio">
-            · come si installa
+            📲 App Android YammIT! (schermate e APK gratuito)
+          </Link>
+          <Link to="/app?sezione=caffe" className="text-vermiglio transition-colors hover:underline">
+            · ☕ Offrimi un caffè
           </Link>
         </p>
         <p className="no-print mt-3 text-[0.85rem] font-bold">

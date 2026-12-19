@@ -23,6 +23,7 @@ import { SITE_PAYOFF } from '../lib/site'
 import { CreatorCredit } from '../components/CreatorCredit'
 import { SocialLinks } from '../components/SocialLinks'
 import { BrandMark, Wordmark } from '../components/BrandMark'
+import { DonateCoffeeCard } from '../components/DonateCoffeeCard'
 
 /** La pagina che spiega il sito: cos'è, come si usa, come far mettere la
  *  propria festa e da dove arrivano i dati.
@@ -199,45 +200,36 @@ export function About() {
       </Block>
 
       {/* ------------------------------------------------------ app -- */}
-      <Block eyebrow="L’app" title="Scarica l’app Android">
+      <Block eyebrow="L’app" title="L’app per Android (e perché non è sul Play Store)">
         <p>
-          YammIT! c’è anche come <strong className="font-semibold text-ink">app Android
-          gratuita e open source</strong>, senza pubblicità e senza account. Non sta sul Play
-          Store: si scarica da qui, e il codice è pubblico su GitHub.
+          YammIT! c’è anche come <strong className="font-semibold text-ink">app nativa gratuita
+          esclusivamente per Android</strong>, senza pubblicità e senza account.{' '}
+          <strong className="font-semibold text-ink">Non è caricata sul Google Play Store per una
+          questione di budget</strong>: essendo un progetto locale indipendente e a zero pubblicità,
+          viene distribuita direttamente da qui e da GitHub Releases, con aggiornamenti automatici
+          verificati dentro l’app.
         </p>
         <p>
-          <a
-            href="https://yammit.app/app/yammit-v1.2.apk"
+          <Link
+            to="/app"
             className="stamp-btn tap tap-grow inline-flex items-center gap-2 border-vermiglio bg-vermiglio px-5 py-3 text-[0.9rem] font-bold text-white"
           >
-            📲 Scarica l’app YammIT! APK
-          </a>
-        </p>
-        <ol className="mt-1 list-decimal space-y-2 pl-5">
-          <li>Tocca il pulsante qui sopra e scarica il file <code className="font-mono text-[0.8em]">yammit-v1.2.apk</code>.</li>
-          <li>Apri il file scaricato e tocca <strong className="font-semibold text-ink">Installa</strong>.</li>
-          <li>
-            Android potrebbe chiedere di consentire l’installazione da questa origine
-            («origini sconosciute»): è normale per le app fuori dal Play Store, concedi il
-            permesso solo per il browser che stai usando.
-          </li>
-          <li>
-            Se compare un avviso di sicurezza, è l’avviso standard per le app installate fuori
-            dallo store: l’app è gratuita, open source e il codice è pubblico su GitHub.
-          </li>
-        </ol>
-        <p>
-          <strong className="font-semibold text-ink">Notifiche:</strong> apri la scheda di un
-          evento nell’app e tocca «Avvisami»: ti avvisa la mattina del giorno stesso (ore 9:00)
-          e 30 e 15 minuti prima. Concedi il permesso notifiche quando Android lo chiede.
-          L’app controlla anche GitHub Releases e ti avvisa quando esce una nuova versione.
+            📲 Vedi le schermate e scarica l’app Android
+          </Link>
         </p>
         <p>
-          <strong className="font-semibold text-ink">Alternativa senza scaricare niente:</strong>{' '}
-          apri il sito in Chrome sul telefono e tocca «Installa app» (o menu ⋮ → «Aggiungi a
-          schermata Home»): ottieni la stessa icona sul telefono, e si aggiorna da sola.
+          Nella pagina dedicata trovi le <strong className="font-semibold text-ink">schermate
+          dell’app utente</strong> (Cartellone, Muro Locandine, Swipe night, Preferiti e promemoria),
+          il file APK sempre aggiornato e i 3 passaggi per installarla in un minuto.
+        </p>
+        <p>
+          <strong className="font-semibold text-ink">Hai un iPhone o non vuoi installare APK?</strong>{' '}
+          Apri il sito in Safari o Chrome sul telefono e scegli «Aggiungi a schermata Home»: ottieni
+          l’icona sul telefono e il cartellone sempre aggiornato.
         </p>
       </Block>
+
+      <DonateCoffeeCard compact className="mt-8" />
 
       {/* ------------------------------------------- la tua sagra qui -- */}
       <Block eyebrow="Per chi organizza" title="Far mettere la propria festa">
