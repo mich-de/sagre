@@ -401,6 +401,46 @@ interface EventRowWithFile {
 }
 
 type EventSort = 'data-asc' | 'data-desc'
+type DateFilter = 'oggi' | 'domani' | 'weekend' | '7giorni' | 'tutti' | 'data'
+
+function romeDay(date: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
+}
+function shiftDay(day: string, n: number): string {
+  const d = new Date(`${day}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+function eventDayRange(event: CsvEvent): { from: string; to: string } | null {
+  if (!event.inizio) return null
+  const allDay = event.tutto_giorno === 'si' || !event.inizio.includes('T')
+  const from = allDay ? event.inizio.slice(0, 10) : romeDay(new Date(event.inizio))
+  let to = from
+  if (event.fine) {
+    if (allDay || !event.fine.includes('T')) to = shiftDay(event.fine.slice(0, 10), -1)
+    else to = romeDay(new Date(event.fine))
+    if (to < from) to = from
+  }
+  return { from, to }
+}
+function dateFilterRange(filter: DateFilter, singleDay: string): { from: string; to: string } | null {
+  const today = romeDay(new Date())
+  if (filter === 'tutti') return null
+  if (filter === 'oggi') return { from: today, to: today }
+  if (filter === 'domani') { const d = shiftDay(today, 1); return { from: d, to: d } }
+  if (filter === '7giorni') return { from: today, to: shiftDay(today, 6) }
+  if (filter === 'data') return singleDay ? { from: singleDay, to: singleDay } : null
+  const dow = new Date(`${today}T12:00:00Z`).getUTCDay() // 0 dom, 6 sab
+  const sat = dow === 6 ? today : dow === 0 ? shiftDay(today, -1) : shiftDay(today, 6 - dow)
+  return { from: sat, to: shiftDay(sat, 1) }
+}
+function matchesDateFilter(event: CsvEvent, filter: DateFilter, singleDay: string): boolean {
+  const range = dateFilterRange(filter, singleDay)
+  if (!range) return true
+  const ev = eventDayRange(event)
+  if (!ev) return false
+  return ev.from <= range.to && ev.to >= range.from
+}
 
 function monthLabel(monthKey: string): string {
   const [year, month] = monthKey.split('-').map(Number)
@@ -435,6 +475,8 @@ function EventsTab({
   const [month, setMonth] = useState('all')
   const [visibility, setVisibility] = useState<'all' | 'visibili' | 'nascosti'>('all')
   const [sort, setSort] = useState<EventSort>('data-asc')
+  const [dateFilter, setDateFilter] = useState<DateFilter>('oggi')
+  const [singleDay, setSingleDay] = useState('')
   const [page, setPage] = useState(1)
   const [editing, setEditing] = useState<{ event: CsvEvent; original: { id: string; inizio: string } | null } | null>(
     null,
@@ -478,6 +520,7 @@ function EventsTab({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return allRows.filter(({ event }) => {
+      if (!matchesDateFilter(event, dateFilter, singleDay)) return false
       if (month !== 'all' && !(event.inizio || '').startsWith(month)) return false
       const isVisible = event.visibile === 'si'
       if (visibility === 'visibili' && !isVisible) return false
@@ -488,11 +531,11 @@ function EventsTab({
         .toLowerCase()
         .includes(q)
     })
-  }, [allRows, query, month, visibility])
+  }, [allRows, query, month, visibility, dateFilter, singleDay])
 
   useEffect(() => {
     setPage(1)
-  }, [query, month, visibility, sort])
+  }, [query, month, visibility, sort, dateFilter, singleDay])
 
   /* Link «Modifica post» dalle pagine pubbliche: ?evento=<id> apre subito
      la scheda nell'editor, poi toglie il parametro dall'indirizzo. */
@@ -513,12 +556,22 @@ function EventsTab({
     onFocusHandled?.()
   }, [focusId, files, allRows, writable, onNotice, onFocusHandled])
 
-  const filtersActive = query.trim() !== '' || month !== 'all' || visibility !== 'all'
+  const filtersActive = query.trim() !== '' || month !== 'all' || visibility !== 'all' || dateFilter !== 'tutti'
   const resetFilters = () => {
     setQuery('')
     setMonth('all')
     setVisibility('all')
+    setDateFilter('tutti')
+    setSingleDay('')
   }
+  const dateChips: { key: DateFilter; label: string }[] = [
+    { key: 'oggi', label: 'Oggi' },
+    { key: 'domani', label: 'Domani' },
+    { key: 'weekend', label: 'Weekend' },
+    { key: '7giorni', label: 'Prossimi 7 giorni' },
+    { key: 'tutti', label: 'Tutti' },
+  ]
+  const chipCount = (key: DateFilter) => allRows.filter(({ event }) => matchesDateFilter(event, key, singleDay)).length
 
   const pageSize = 20
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
@@ -572,6 +625,36 @@ function EventsTab({
             </button>
           )}
         </label>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtro per data">
+          {dateChips.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={dateFilter === key}
+              onClick={() => setDateFilter(key)}
+              className={`min-h-10 border px-3 py-1.5 text-[0.8rem] font-extrabold ${
+                dateFilter === key
+                  ? 'border-ink bg-ink text-paper'
+                  : 'border-ink/25 bg-paper text-ink hover:border-ink'
+              }`}
+            >
+              {label} <span className="opacity-70">{chipCount(key)}</span>
+            </button>
+          ))}
+          <label className="inline-flex min-h-10 items-center gap-1.5 border border-ink/25 bg-paper px-2 py-1 text-[0.8rem] font-bold text-ink">
+            <span className="sr-only">Data precisa</span>
+            <input
+              type="date"
+              value={singleDay}
+              onChange={(e) => { setSingleDay(e.target.value); if (e.target.value) setDateFilter('data') }}
+              className="bg-transparent font-bold outline-none"
+              aria-label="Scegli una data precisa"
+            />
+          </label>
+          {dateFilter === 'data' && singleDay && (
+            <span className="text-[0.78rem] font-bold text-ink-soft">{chipCount('data')} eventi il {singleDay}</span>
+          )}
+        </div>
         <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)_auto] sm:items-end">
           <label className="block min-w-0">
             <span className="mb-1 block text-[0.62rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">
@@ -714,6 +797,11 @@ function EventsTab({
                         {isVisible ? 'Visibile' : 'Nascosto'}
                       </span>
                       <span className="text-[0.7rem] font-bold text-ink-faint">{file.replace(/^eventi-|\.csv$/g, '')}</span>
+                      {(event.locandine_extra || '').split('|').filter(Boolean).length > 0 && (
+                        <span className="inline-block border border-limone bg-limone/20 px-1.5 py-0.5 text-[0.6rem] font-extrabold tracking-[0.08em] text-ink uppercase">
+                          {1 + (event.locandine_extra || '').split('|').filter(Boolean).length} locandine
+                        </span>
+                      )}
                     </div>
                     <button
                       type="button"
@@ -896,6 +984,14 @@ function EventEditorModal({
   const [posterError, setPosterError] = useState<string | null>(null)
   const [imgFailed, setImgFailed] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  const initialExtra = (initial.locandine_extra || '').split('|').map((x) => x.trim()).filter(Boolean)
+  const [extraValue, setExtraValue] = useState(initialExtra[0] || '')
+  const [extraRest] = useState(initialExtra.slice(1))
+  const [posterExtra, setPosterExtra] = useState<PreparedPoster | null>(null)
+  const [posterExtraBusy, setPosterExtraBusy] = useState(false)
+  const [posterExtraError, setPosterExtraError] = useState<string | null>(null)
+  const [extraImgFailed, setExtraImgFailed] = useState(false)
+  const fileExtraRef = useRef<HTMLInputElement>(null)
 
   const set = <K extends keyof CsvEvent>(key: K, value: CsvEvent[K]) =>
     setRow((prev) => ({ ...prev, [key]: value }))
@@ -934,6 +1030,8 @@ function EventEditorModal({
   const movesMonth = Boolean(isEdit && targetMonth && originalMonth && targetMonth !== originalMonth)
   const previewSrc = poster?.dataUrl || (row.locandina ? posterUrl(row.locandina) : '')
   const hasPoster = Boolean(poster || row.locandina)
+  const extraPreviewSrc = posterExtra?.dataUrl || (extraValue ? posterUrl(extraValue) : '')
+  const hasExtraPoster = Boolean(posterExtra || extraValue)
 
   async function handlePosterFile(file: File | null | undefined) {
     if (!file) return
@@ -950,10 +1048,32 @@ function EventEditorModal({
     }
   }
 
+  async function handlePosterExtraFile(file: File | null | undefined) {
+    if (!file) return
+    setPosterExtraError(null)
+    setPosterExtraBusy(true)
+    try {
+      setPosterExtra(await preparePoster(file))
+      setExtraImgFailed(false)
+    } catch (err) {
+      setPosterExtraError(err instanceof Error ? err.message : 'Seconda locandina non valida.')
+    } finally {
+      setPosterExtraBusy(false)
+      if (fileExtraRef.current) fileExtraRef.current.value = ''
+    }
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setServerError(null)
-    const next = normalizeEvent({ ...row, inizio, fine, tutto_giorno: allDay ? 'si' : '' })
+    const next = normalizeEvent({
+      ...row,
+      inizio,
+      fine,
+      tutto_giorno: allDay ? 'si' : '',
+      // Con upload seconda locandina il server antepone il nuovo file a queste extra restanti.
+      locandine_extra: posterExtra ? extraRest.join('|') : [extraValue, ...extraRest].filter(Boolean).join('|'),
+    })
     if (!next.visibile) next.visibile = 'no'
     if (!next.id) next.id = generateEventId()
     const clientErrors = validateEvent(next)
@@ -965,6 +1085,7 @@ function EventEditorModal({
         event: next,
         original: original ? { id: original.id, inizio: original.inizio } : null,
         ...(poster ? { poster: poster.base64 } : {}),
+        ...(posterExtra ? { posterExtra: posterExtra.base64 } : {}),
       })
       onSaved(res, isEdit)
     } catch (err) {
@@ -1199,6 +1320,41 @@ function EventEditorModal({
             </div>
           </div>
 
+          <div className="sm:col-span-2 rounded-none border border-ink/10 bg-paper/60 p-3">
+            <div className="flex flex-wrap items-start gap-3">
+              {extraPreviewSrc && !extraImgFailed ? (
+                <img src={extraPreviewSrc} alt="Seconda locandina" className="h-36 w-24 shrink-0 border border-ink/15 object-cover" onError={() => setExtraImgFailed(true)} />
+              ) : (
+                <div className="flex h-36 w-24 shrink-0 items-center justify-center border border-dashed border-ink/25 text-center text-[0.68rem] font-bold text-ink-faint">2ª locandina</div>
+              )}
+              <div className="min-w-0 flex-1 space-y-2">
+                <p className="text-[0.68rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">Seconda locandina (carosello)</p>
+                <p className="text-[0.78rem] leading-snug text-ink-soft">
+                  {posterExtra ? <>Nuova seconda locandina pronta: {posterExtra.width}×{posterExtra.height}, {formatBytes(posterExtra.bytes)}. In scheda e nel post Instagram si sfoglia dopo la copertina.</>
+                  : extraValue ? <>Seconda locandina attuale: <code className="break-all text-[0.72rem]">{extraValue}</code></>
+                  : 'Opzionale: programma, menu o premi. Con due locandine il post Instagram diventa carosello con testo unico.'}
+                  {extraRest.length > 0 && <> Altre {extraRest.length} locandine extra restano dopo questa.</>}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <input ref={fileExtraRef} type="file" accept="image/*" className="sr-only" onChange={(e) => void handlePosterExtraFile(e.target.files?.[0])} />
+                  <button type="button" disabled={posterExtraBusy || saving} onClick={() => fileExtraRef.current?.click()} className={btnGhost}>
+                    {posterExtraBusy ? <RefreshCw size={14} className="animate-spin" aria-hidden /> : hasExtraPoster ? <Upload size={14} aria-hidden /> : <ImagePlus size={14} aria-hidden />}
+                    {posterExtraBusy ? 'Preparo…' : hasExtraPoster ? 'Cambia seconda locandina' : 'Carica seconda locandina'}
+                  </button>
+                  {hasExtraPoster && (
+                    <button type="button" disabled={saving} onClick={() => { setPosterExtra(null); setPosterExtraError(null); setExtraValue('') }} className={btnDanger}>
+                      <Trash2 size={14} aria-hidden /> Rimuovi seconda
+                    </button>
+                  )}
+                </div>
+                {posterExtraError && <Notice kind="error">{posterExtraError}</Notice>}
+                <Field label="Oppure percorso o URL manuale" hint="Avanzato: di norma si usa il caricamento qui sopra.">
+                  <input type="text" value={extraValue} onChange={(e) => { setPosterExtra(null); setExtraValue(e.target.value) }} className={inputCls} placeholder="posters/nome-2.webp oppure https://…" />
+                </Field>
+              </div>
+            </div>
+          </div>
+
           <Field label="ID evento" hint={isEdit ? "L'ID resta stabile per non rompere gli URL." : 'Generato in automatico se vuoto.'}>
             <input
               type="text"
@@ -1229,7 +1385,7 @@ function EventEditorModal({
               {movesMonth && originalMonth && (
                 <> (spostato da {originalMonth}).</>
               )}
-              {poster && <> · locandina in <code>posters-src/</code> nello stesso commit.</>}
+              {(poster || posterExtra) && <> · locandine in <code>posters-src/</code> nello stesso commit.</>}
             </>
           ) : (
             'Scegli una data di inizio valida per il file mensile.'
@@ -1252,7 +1408,7 @@ function EventEditorModal({
           <button type="button" onClick={onClose} disabled={saving} className={btnGhost}>
             Annulla
           </button>
-          <button type="submit" disabled={saving || posterBusy} className={btnPrimary}>
+          <button type="submit" disabled={saving || posterBusy || posterExtraBusy} className={btnPrimary}>
             <Save size={15} aria-hidden />
             {saving ? 'Salvo…' : isEdit ? 'Salva modifiche' : 'Crea evento'}
           </button>

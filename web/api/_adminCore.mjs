@@ -284,24 +284,26 @@ export function createAdminActions({ storage, mode = 'github', writable = true }
     }
     allRows.push(row)
 
-    // Locandina nuova: il file posters-src/<nome>.webp.b64 e la colonna
-    // locandina finiscono nello stesso commit dell'evento.
+    // Locandine nuove (copertina e/o seconda): file posters-src/<nome>.webp.b64
+    // e colonne locandina/locandine_extra nello stesso commit dell'evento.
     const posterChanges = {}
     let posterUploaded = null
-    if (payload?.poster != null && payload.poster !== '') {
+    const taken = new Set()
+    for (const r of allRows) {
+      if (r === row) continue
+      for (const value of [r.locandina, ...String(r.locandine_extra || '').split('|')]) {
+        const m = String(value || '').match(/(?:^|\/)posters\/([^/?#]+)\.webp/i)
+        if (m) taken.add(m[1].toLowerCase())
+      }
+    }
+    const uploadPoster = (raw, suffix) => {
       let poster
       try {
-        poster = validatePosterBase64(typeof payload.poster === 'string' ? payload.poster : payload.poster?.base64)
+        poster = validatePosterBase64(typeof raw === 'string' ? raw : raw?.base64)
       } catch (err) {
         throw new AdminError(err instanceof Error ? err.message : 'Locandina non valida.')
       }
-      const base = posterBaseName(row.titolo, row.inizio)
-      const taken = new Set()
-      for (const r of allRows) {
-        if (r === row) continue
-        const m = String(r.locandina || '').match(/(?:^|\/)posters\/([^/?#]+)\.webp/i)
-        if (m) taken.add(m[1].toLowerCase())
-      }
+      const base = posterBaseName(row.titolo, row.inizio) + suffix
       let name = base
       if (taken.has(name)) {
         const idSuffix = slugifyPoster(row.id).slice(-6)
@@ -309,9 +311,19 @@ export function createAdminActions({ storage, mode = 'github', writable = true }
         let n = 2
         while (taken.has(name)) name = `${base}-${idSuffix || 'v'}-${n++}`
       }
-      row.locandina = `posters/${name}.webp?v=${posterVersion()}`
+      taken.add(name)
       posterChanges[`posters-src/${name}.webp.b64`] = poster.base64
-      posterUploaded = { name, path: row.locandina, width: poster.width, height: poster.height, bytes: poster.bytes }
+      return { name, path: `posters/${name}.webp?v=${posterVersion()}`, width: poster.width, height: poster.height, bytes: poster.bytes }
+    }
+    if (payload?.poster != null && payload.poster !== '') {
+      posterUploaded = uploadPoster(payload.poster, '')
+      row.locandina = posterUploaded.path
+    }
+    let posterExtraUploaded = null
+    if (payload?.posterExtra != null && payload.posterExtra !== '') {
+      posterExtraUploaded = uploadPoster(payload.posterExtra, '-2')
+      const rest = String(row.locandine_extra || '').split('|').map((x) => x.trim()).filter(Boolean)
+      row.locandine_extra = [posterExtraUploaded.path, ...rest].slice(0, 3).join('|')
     }
 
     const changes = {}
@@ -356,6 +368,7 @@ export function createAdminActions({ storage, mode = 'github', writable = true }
       event: row,
       replaced: existing ? { id: existing.id, inizio: existing.inizio } : null,
       ...(posterUploaded ? { poster: posterUploaded } : {}),
+      ...(posterExtraUploaded ? { posterExtra: posterExtraUploaded } : {}),
       commit: commitResult,
     }
   }

@@ -76,6 +76,7 @@ export interface SaveEventResponse {
   event: CsvEvent
   replaced: { id: string; inizio: string } | null
   poster?: { name: string; path: string; width: number; height: number; bytes: number }
+  posterExtra?: { name: string; path: string; width: number; height: number; bytes: number }
   commit: CommitInfo
 }
 
