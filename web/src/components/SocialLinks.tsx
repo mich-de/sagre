@@ -1,6 +1,6 @@
-import { AtSign, Coffee, MessageCircle } from 'lucide-react'
+import { AtSign, Coffee, HeartHandshake, MessageCircle } from 'lucide-react'
 
-/** Contatti ufficiali YammIT!: profilo Instagram, community WhatsApp e sostegno su Revolut.
+/** Contatti ufficiali YammIT!: profilo Instagram, community WhatsApp e sostegno su Revolut/PayPal.
  *  Stessa riga in footer home e pagina Cos'è, senza affollare la hero. */
 export function SocialLinks({ className = '' }: { className?: string }) {
   return (
@@ -31,6 +31,15 @@ export function SocialLinks({ className = '' }: { className?: string }) {
       >
         <Coffee size={14} aria-hidden />
         Offrimi un caffè e sostieni YammIT! su Revolut
+      </a>
+      <a
+        href="https://www.paypal.me/ziomicdeangelis"
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-1.5 text-ink-soft transition-colors hover:text-vermiglio"
+      >
+        <HeartHandshake size={14} aria-hidden />
+        oppure sostieni YammIT! su PayPal
       </a>
     </p>
   )
