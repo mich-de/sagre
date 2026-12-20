@@ -62,7 +62,7 @@ fun buildInstagramCaption(event: CsvEvent): String {
     var desc = event.descrizione.replace("\r\n", "\n").trim()
     if (handle != null) {
         desc = desc.lines()
-            .filter { !Regex("""(?i)^\s*Fonte\s*:""").containsMatchIn(it) }
+            .filter { !Regex("""(?i)^\s*(Fonte|Post Instagram)\s*:""").containsMatchIn(it) }
             .joinToString("\n")
             .replace(Regex("""\n{3,}"""), "\n\n")
             .trim()
@@ -83,4 +83,59 @@ fun buildInstagramCaption(event: CsvEvent): String {
     if (room < 40) return "$safeHead\n\n$footer"
     val text = if (desc.length > room) desc.take(maxOf(0, room - 1)).trimEnd() + "…" else desc
     return "$safeHead\n\n$text\n\n$footer"
+}
+
+private fun cleanInstagramDescription(description: String): String =
+    description.replace("\r\n", "\n").lines()
+        .filter { !Regex("""(?i)^\s*(Fonte|Post Instagram)\s*:""").containsMatchIn(it) }
+        .joinToString("\n")
+        .replace(Regex("""\n{3,}"""), "\n\n")
+        .trim()
+
+private fun instagramSentences(text: String): List<String> =
+    cleanInstagramDescription(text)
+        .replace(Regex("""\s+"""), " ")
+        .split(Regex("""(?<=[.!?])\s+"""))
+        .map { it.trim() }
+        .filter { it.length >= 24 }
+
+/** Testo unico per una serie con le stesse locandine: tutte le date, dettagli condivisi una volta. */
+fun buildInstagramSeriesCaption(events: List<CsvEvent>): String {
+    if (events.size < 2) return events.firstOrNull()?.let { buildInstagramCaption(it) }.orEmpty()
+    val sorted = events.sortedBy { it.inizio }
+    fun splitTitle(title: String): Pair<String, String> {
+        val m = Regex("""^(.{3,80}?)\s*[:\-–—]\s+(.+)$""").find(title)
+        return if (m != null) m.groupValues[1].trim() to m.groupValues[2].trim() else title.trim() to ""
+    }
+    val parts = sorted.map { splitTitle(it.titolo.trim().ifEmpty { "Evento" }) }
+    val commonHead = if (parts.all { it.first.equals(parts[0].first, ignoreCase = true) && it.second.isNotEmpty() }) {
+        parts[0].first
+    } else {
+        ""
+    }
+    val title = commonHead.ifEmpty { parts[0].first }
+    val place = sorted[0].luogo.replace(Regex("""\s+"""), " ").trim()
+    val lines = sorted.mapIndexed { i, event ->
+        val allDay = event.tuttoGiorno == "si" || (event.inizio.isNotEmpty() && !event.inizio.contains('T'))
+        val whenLabel = RomeTime.formatEventWhenIt(event.inizio, event.fine, allDay)
+        val label = if (commonHead.isNotEmpty()) parts[i].second else event.titolo.trim()
+        "📅 $whenLabel — $label"
+    }
+    val handle = sorted.firstNotNullOfOrNull { instagramHandle(it.descrizione) }
+    val footer = listOfNotNull(
+        handle?.let { "Fonte: @$it" },
+        "Schede complete su @yammit.app — link in bio.",
+    ).joinToString("\n")
+    val head = listOf(title, if (place.isNotEmpty()) "📍 $place" else "", lines.joinToString("\n"))
+        .filter { it.isNotEmpty() }
+        .joinToString("\n\n")
+    val firstSentences = instagramSentences(sorted[0].descrizione)
+    val otherSets = sorted.drop(1).map { e -> instagramSentences(e.descrizione).map { it.lowercase() }.toSet() }
+    val shared = firstSentences.filter { x -> otherSets.all { it.contains(x.lowercase()) } }.distinct()
+    val sharedText = shared.joinToString(" ")
+    if (sharedText.isEmpty()) return "$head\n\n$footer".take(INSTAGRAM_CAPTION_MAX)
+    val room = INSTAGRAM_CAPTION_MAX - head.length - footer.length - 4
+    if (room < 40) return "$head\n\n$footer".take(INSTAGRAM_CAPTION_MAX)
+    val text = if (sharedText.length > room) sharedText.take(maxOf(0, room - 1)).trimEnd() + "…" else sharedText
+    return "$head\n\n$text\n\n$footer"
 }

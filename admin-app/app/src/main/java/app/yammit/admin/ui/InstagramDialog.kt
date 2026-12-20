@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Send
@@ -44,6 +46,7 @@ import app.yammit.admin.data.InstagramPublishResponse
 import app.yammit.admin.data.InstagramStatus
 import app.yammit.admin.data.RomeTime
 import app.yammit.admin.data.buildInstagramCaption
+import app.yammit.admin.data.buildInstagramSeriesCaption
 import app.yammit.admin.data.eventCanonicalUrl
 import kotlinx.coroutines.launch
 
@@ -61,6 +64,11 @@ fun InstagramDialog(event: CsvEvent, vm: AdminViewModel, onClose: () -> Unit) {
     var publishing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<InstagramPublishResponse?>(null) }
+    val posterCount = maxOf(1, event.posterCount)
+    var mode by remember(event.id, event.inizio) { mutableStateOf(if (posterCount > 1) "carousel" else "card") }
+    var posterOrder by remember(event.id, event.inizio) { mutableStateOf((0 until posterCount).toList()) }
+    var slide by remember(event.id, event.inizio) { mutableStateOf(0) }
+    var captionEdited by remember(event.id, event.inizio) { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         vm.instagramStatus()
@@ -68,13 +76,16 @@ fun InstagramDialog(event: CsvEvent, vm: AdminViewModel, onClose: () -> Unit) {
             .onFailure { statusError = it.message ?: "Stato Instagram non disponibile." }
     }
 
-    LaunchedEffect(event.id, event.inizio) {
+    LaunchedEffect(event.id, event.inizio, mode, posterOrder) {
         previewLoading = true
         previewError = null
-        vm.instagramPreview(event)
+        vm.instagramPreview(event, mode, posterOrder)
             .onSuccess {
                 preview = it
                 previewLoading = false
+                if (!captionEdited && it.series.size > 1) {
+                    caption = buildInstagramSeriesCaption(it.series)
+                }
             }
             .onFailure {
                 previewError = it.message ?: "Anteprima non disponibile."
@@ -87,7 +98,8 @@ fun InstagramDialog(event: CsvEvent, vm: AdminViewModel, onClose: () -> Unit) {
     val allDay = event.tuttoGiorno == "si" || (event.inizio.isNotEmpty() && !event.inizio.contains('T'))
     val whenLabel = RomeTime.formatEventWhenIt(event.inizio, event.fine, allDay)
     val canonicalUrl = eventCanonicalUrl(event.id, event.titolo, event.luogo)
-    val canPublish = hasPoster && configured && caption.trim().isNotEmpty() &&
+    val existingPostUrl = preview?.existingPostUrl.orEmpty()
+    val canPublish = hasPoster && configured && existingPostUrl.isBlank() && caption.trim().isNotEmpty() &&
         caption.length <= INSTAGRAM_CAPTION_MAX && !publishing && result == null
 
     fun publish() {
@@ -95,7 +107,7 @@ fun InstagramDialog(event: CsvEvent, vm: AdminViewModel, onClose: () -> Unit) {
         publishing = true
         error = null
         scope.launch {
-            vm.instagramPublish(event, caption)
+            vm.instagramPublish(event, caption, mode, posterOrder)
                 .onSuccess {
                     result = it
                     confirming = false
@@ -111,20 +123,123 @@ fun InstagramDialog(event: CsvEvent, vm: AdminViewModel, onClose: () -> Unit) {
         wide = true,
         dismissEnabled = !publishing,
     ) {
-        val fallbackUrl = if (previewError != null) event.locandina.takeIf { it.isNotBlank() } else null
+        if (posterCount > 1) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                ChoiceChip("Carosello locandine ($posterCount)", mode == "carousel", onClick = {
+                    mode = "carousel"
+                    slide = 0
+                    confirming = false
+                })
+                ChoiceChip("Card singola", mode == "card", onClick = {
+                    mode = "card"
+                    slide = 0
+                    confirming = false
+                })
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        val previewImages = preview?.images.orEmpty()
+        val safeSlide = slide.coerceIn(0, maxOf(0, previewImages.size - 1))
+        val fallbackUrl = if (previewError != null) {
+            val posters = listOf(event.locandina) + event.extraPosters
+            posters.getOrNull(posterOrder.getOrElse(safeSlide) { 0 })?.takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             PosterPreview(
-                base64 = preview?.dataUrl,
+                base64 = previewImages.getOrNull(safeSlide)?.dataUrl ?: preview?.dataUrl,
                 url = fallbackUrl,
                 modifier = Modifier.width(240.dp).height(300.dp),
             )
+            if (mode == "carousel" && previewImages.size > 1) {
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { slide = (safeSlide - 1 + previewImages.size) % previewImages.size },
+                        shape = RoundedCornerShape(4.dp),
+                    ) {
+                        Icon(Icons.Outlined.ChevronLeft, contentDescription = "Locandina precedente", modifier = Modifier.size(16.dp))
+                    }
+                    Text("${safeSlide + 1} di ${previewImages.size} · scorri", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = InkSoft)
+                    OutlinedButton(
+                        onClick = { slide = (safeSlide + 1) % previewImages.size },
+                        shape = RoundedCornerShape(4.dp),
+                    ) {
+                        Icon(Icons.Outlined.ChevronRight, contentDescription = "Locandina successiva", modifier = Modifier.size(16.dp))
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            val next = posterOrder.toMutableList()
+                            val tmp = next[safeSlide]
+                            next[safeSlide] = next[safeSlide - 1]
+                            next[safeSlide - 1] = tmp
+                            posterOrder = next
+                            slide = safeSlide - 1
+                            confirming = false
+                        },
+                        enabled = safeSlide > 0 && !publishing,
+                        shape = RoundedCornerShape(4.dp),
+                    ) { Text("← Sposta", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                    OutlinedButton(
+                        onClick = {
+                            val next = posterOrder.toMutableList()
+                            val tmp = next[safeSlide]
+                            next[safeSlide] = next[safeSlide + 1]
+                            next[safeSlide + 1] = tmp
+                            posterOrder = next
+                            slide = safeSlide + 1
+                            confirming = false
+                        },
+                        enabled = safeSlide < posterCount - 1 && !publishing,
+                        shape = RoundedCornerShape(4.dp),
+                    ) { Text("Sposta →", fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                }
+            }
             Spacer(Modifier.height(6.dp))
             Text(
-                if (previewLoading) "Anteprima post 1080×1350 in formato Banditore…"
-                else "Anteprima post 1080×1350 in formato Banditore, con indirizzo e fonte Instagram.",
+                when {
+                    previewLoading -> "Anteprima post 1080×1350…"
+                    mode == "carousel" -> "Carosello con $posterCount locandine intere, senza tagli."
+                    else -> "Anteprima post 1080×1350 in formato Banditore, con indirizzo e fonte Instagram."
+                },
                 fontSize = 11.sp,
                 color = InkSoft,
             )
+            val seriesCount = preview?.series?.size ?: 1
+            if (seriesCount > 1) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Serie con $seriesCount date: testo unico con tutte le date.",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = InkSoft,
+                )
+            }
+        }
+        if (existingPostUrl.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            NoticeBox(
+                NoticeData(
+                    "warn",
+                    "Post Instagram già pubblicato per questa serie: niente doppione.",
+                ),
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clickable { runCatching { uriHandler.openUri(existingPostUrl) } },
+            ) {
+                Text("Apri il post già pubblicato", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Vermiglio)
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Outlined.OpenInNew, contentDescription = null, tint = Vermiglio, modifier = Modifier.size(14.dp))
+            }
         }
 
         Spacer(Modifier.height(12.dp))
@@ -159,6 +274,7 @@ fun InstagramDialog(event: CsvEvent, vm: AdminViewModel, onClose: () -> Unit) {
         OutlinedTextField(
             value = caption,
             onValueChange = {
+                captionEdited = true
                 caption = it.take(INSTAGRAM_CAPTION_MAX)
                 if (confirming) confirming = false
             },
@@ -236,7 +352,7 @@ fun InstagramDialog(event: CsvEvent, vm: AdminViewModel, onClose: () -> Unit) {
                 NoticeBox(
                     NoticeData(
                         "ok",
-                        "Post pubblicato su ${res.account.ifBlank { "@yammit.app" }}.\nID media: ${res.mediaId}",
+                        "Post pubblicato su ${res.account.ifBlank { "@yammit.app" }}${if (res.mode == "carousel") " · carosello ${res.posterCount} locandine" else ""}.\nID media: ${res.mediaId}",
                     ),
                 )
                 val link = res.permalink

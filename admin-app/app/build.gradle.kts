@@ -1,10 +1,33 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Chiave di firma stabile YammIT Admin (fuori dal repo, mai committarla).
+// Sorgenti: variabili YAMMIT_ADMIN_* oppure signing.properties puntato da
+// YAMMIT_ADMIN_SIGNING_PROPERTIES / ~/workspace/private/yammit-admin-signing/.
+// Se assente, fallback debug: gli aggiornamenti in-app richiedono la stessa firma.
+val yammitAdminSigning: Map<String, String> = run {
+    val fromEnv = listOf(
+        "YAMMIT_ADMIN_KEYSTORE", "YAMMIT_ADMIN_KEYSTORE_PASSWORD",
+        "YAMMIT_ADMIN_KEY_ALIAS", "YAMMIT_ADMIN_KEY_PASSWORD",
+    ).mapNotNull { k -> System.getenv(k)?.takeIf { it.isNotBlank() }?.let { k to it } }.toMap()
+    if (fromEnv.size == 4) return@run fromEnv
+    val candidates = listOfNotNull(
+        System.getenv("YAMMIT_ADMIN_SIGNING_PROPERTIES")?.let { file(it) },
+        file("${System.getProperty("user.home")}/workspace/private/yammit-admin-signing/signing.properties"),
+    )
+    val propsFile = candidates.firstOrNull { it.isFile } ?: return@run emptyMap()
+    val props = Properties()
+    propsFile.inputStream().use { props.load(it) }
+    props.stringPropertyNames().associateWith { props.getProperty(it).trim() }
+}
+val yammitAdminKeystore = yammitAdminSigning["YAMMIT_ADMIN_KEYSTORE"]?.let { file(it) }
+    ?.takeIf { it.isFile }
 
 android {
     namespace = "app.yammit.admin"
@@ -14,17 +37,28 @@ android {
         applicationId = "app.yammit.admin"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.1.1"
+        versionCode = 7
+        versionName = "1.2.0"
+    }
+
+    signingConfigs {
+        if (yammitAdminKeystore != null) {
+            create("yammitAdmin") {
+                storeFile = yammitAdminKeystore
+                storePassword = yammitAdminSigning["YAMMIT_ADMIN_KEYSTORE_PASSWORD"]
+                keyAlias = yammitAdminSigning["YAMMIT_ADMIN_KEY_ALIAS"] ?: "yammit-admin"
+                keyPassword = yammitAdminSigning["YAMMIT_ADMIN_KEY_PASSWORD"]
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            // Firma con la stessa chiave debug dell'installazione diretta:
-            // gli aggiornamenti in-app mantengono la stessa firma.
-            signingConfig = signingConfigs.getByName("debug")
+            // Firma stabile se presente: gli aggiornamenti in-app la mantengono.
+            signingConfig = signingConfigs.findByName("yammitAdmin")
+                ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

@@ -255,8 +255,9 @@ fun buildPosterWall(events: List<CsvEvent>, now: Instant = Instant.now()): List<
 
     val grouped = LinkedHashMap<String, MutableList<Row>>()
     for (row in rows) {
+        val extraKey = row.event.extraPosters.joinToString("|") { it.substringBefore('?') }
         val key = if (row.poster != null) {
-            "${row.poster.substringBefore('?')}|${row.category}"
+            "${row.poster.substringBefore('?')}|$extraKey|${row.category}"
         } else {
             val identity = row.event.id.ifBlank { "${row.event.titolo}|${row.event.inizio}" }
             "standard|$identity|${row.category}"

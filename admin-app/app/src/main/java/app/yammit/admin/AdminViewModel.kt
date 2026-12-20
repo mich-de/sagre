@@ -243,6 +243,7 @@ class AdminViewModel : ViewModel() {
         event: CsvEvent,
         original: CsvEvent?,
         posterBase64: String?,
+        posterExtraBase64: String? = null,
     ): Result<SaveEventResponse> = safe("save-event") {
         val payload = JSONObject().put("event", event.toJson())
         if (original != null) {
@@ -251,6 +252,7 @@ class AdminViewModel : ViewModel() {
             payload.put("original", JSONObject.NULL)
         }
         if (!posterBase64.isNullOrBlank()) payload.put("poster", posterBase64)
+        if (!posterExtraBase64.isNullOrBlank()) payload.put("posterExtra", posterExtraBase64)
         val res = SaveEventResponse.fromJson(AdminApi.call("save-event", payload))
         if (res.files.isNotEmpty()) data = data?.copy(files = res.files)
         res
@@ -315,16 +317,29 @@ class AdminViewModel : ViewModel() {
         InstagramStatus.fromJson(AdminApi.call("instagram-status"))
     }
 
-    suspend fun instagramPreview(event: CsvEvent): Result<InstagramPreviewResponse> = safe("instagram-preview") {
+    suspend fun instagramPreview(
+        event: CsvEvent,
+        mode: String = if (event.posterCount > 1) "carousel" else "card",
+        posterOrder: List<Int> = (0 until maxOf(1, event.posterCount)).toList(),
+    ): Result<InstagramPreviewResponse> = safe("instagram-preview") {
         InstagramPreviewResponse.fromJson(
             AdminApi.call(
                 "instagram-preview",
-                JSONObject().put("id", event.id).put("inizio", event.inizio),
+                JSONObject()
+                    .put("id", event.id)
+                    .put("inizio", event.inizio)
+                    .put("mode", mode)
+                    .put("posterOrder", org.json.JSONArray(posterOrder)),
             ),
         )
     }
 
-    suspend fun instagramPublish(event: CsvEvent, caption: String): Result<InstagramPublishResponse> =
+    suspend fun instagramPublish(
+        event: CsvEvent,
+        caption: String,
+        mode: String = if (event.posterCount > 1) "carousel" else "card",
+        posterOrder: List<Int> = (0 until maxOf(1, event.posterCount)).toList(),
+    ): Result<InstagramPublishResponse> =
         safe("instagram-publish") {
             InstagramPublishResponse.fromJson(
                 AdminApi.call(
@@ -333,6 +348,8 @@ class AdminViewModel : ViewModel() {
                         .put("id", event.id)
                         .put("inizio", event.inizio)
                         .put("caption", caption)
+                        .put("mode", mode)
+                        .put("posterOrder", org.json.JSONArray(posterOrder))
                         .put("confirmed", true),
                 ),
             )

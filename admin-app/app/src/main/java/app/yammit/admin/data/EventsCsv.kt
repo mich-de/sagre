@@ -5,7 +5,7 @@ import java.time.Instant
 import java.time.temporal.ChronoUnit
 import kotlin.random.Random
 
-const val CSV_EVENT_HEADERS = "id;titolo;inizio;fine;tutto_giorno;luogo;descrizione;locandina;creato;aggiornato;visibile;auto_ai"
+const val CSV_EVENT_HEADERS = "id;titolo;inizio;fine;tutto_giorno;luogo;descrizione;locandina;creato;aggiornato;visibile;auto_ai;locandine_extra"
 
 val CSV_FILE_RE = Regex("""^eventi-(\d{4})-(\d{2})\.csv$""")
 val EVENT_ID_RE = Regex("""^[A-Za-z0-9][A-Za-z0-9._-]*$""")
@@ -25,7 +25,12 @@ data class CsvEvent(
     val aggiornato: String = "",
     val visibile: String = "si",
     val autoAi: String = "",
+    val locandineExtra: String = "",
 ) {
+    val extraPosters: List<String>
+        get() = locandineExtra.split('|').map { it.trim() }.filter { it.isNotEmpty() }
+    val posterCount: Int get() = (if (locandina.isBlank()) 0 else 1) + extraPosters.size
+
     fun toJson(): JSONObject = JSONObject()
         .put("id", id)
         .put("titolo", titolo)
@@ -39,6 +44,7 @@ data class CsvEvent(
         .put("aggiornato", aggiornato)
         .put("visibile", visibile)
         .put("auto_ai", autoAi)
+        .put("locandine_extra", locandineExtra)
 
     companion object {
         fun empty() = CsvEvent(
@@ -54,6 +60,7 @@ data class CsvEvent(
             aggiornato = "",
             visibile = "si",
             autoAi = "",
+            locandineExtra = "",
         )
 
         fun fromJson(o: JSONObject) = CsvEvent(
@@ -69,6 +76,7 @@ data class CsvEvent(
             aggiornato = o.stringOrEmpty("aggiornato"),
             visibile = o.stringOrEmpty("visibile"),
             autoAi = o.stringOrEmpty("auto_ai"),
+            locandineExtra = o.stringOrEmpty("locandine_extra"),
         )
     }
 }
@@ -144,7 +152,7 @@ fun serializeEventRows(rows: List<CsvEvent>): String {
     for (r in rows) {
         matrix.add(listOf(
             r.id, r.titolo, r.inizio, r.fine, r.tuttoGiorno, r.luogo,
-            r.descrizione, r.locandina, r.creato, r.aggiornato, r.visibile, r.autoAi,
+            r.descrizione, r.locandina, r.creato, r.aggiornato, r.visibile, r.autoAi, r.locandineExtra,
         ))
     }
     return serializeCsv(matrix)
@@ -155,7 +163,9 @@ fun parseEventsCsv(text: String): ParsedEvents {
     if (matrix.isEmpty()) return ParsedEvents(emptyList(), emptyList(), false)
     val headers = matrix[0].map { it.trim() }
     val expected = CSV_EVENT_HEADERS.split(';')
-    val headerOk = headers.size == expected.size && expected.indices.all { headers[it] == expected[it] }
+    // Compatibilità: i CSV vecchi senza locandine_extra restano validi.
+    val headerOk = (headers.size == expected.size || headers.size == expected.size - 1) &&
+        headers.indices.all { headers[it] == expected[it] }
     val rows = matrix.drop(1).map { r ->
         CsvEvent(
             id = r.getOrElse(0) { "" },
@@ -170,6 +180,7 @@ fun parseEventsCsv(text: String): ParsedEvents {
             aggiornato = r.getOrElse(9) { "" },
             visibile = r.getOrElse(10) { "" },
             autoAi = r.getOrElse(11) { "" },
+            locandineExtra = r.getOrElse(12) { "" },
         )
     }
     return ParsedEvents(headers, rows, headerOk)
@@ -211,6 +222,7 @@ fun normalizeEvent(input: CsvEvent): CsvEvent {
         aggiornato = input.aggiornato.trim(),
         visibile = visibile,
         autoAi = input.autoAi.trim(),
+        locandineExtra = input.extraPosters.joinToString("|"),
     )
 }
 
@@ -247,6 +259,7 @@ fun validateEvent(row: CsvEvent, allowEmptyId: Boolean = false): List<String> {
     if (row.autoAi.isNotEmpty() && RomeTime.parseCsvDateMillis(row.autoAi) == null) {
         errors += "auto_ai non e' una data ISO valida."
     }
+    if (row.extraPosters.size > 3) errors += "Massimo 3 locandine extra (4 in totale)."
     return errors
 }
 

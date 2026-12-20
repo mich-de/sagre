@@ -405,10 +405,13 @@ private fun PosterCard(
                 if (ongoing) Pill("IN CORSO", Limone, Ink)
                 if (hidden) Pill("NASCOSTO", Ink, PaperHi)
             }
-            if (item.events.size > 1) {
-                Box(Modifier.align(Alignment.TopEnd).padding(5.dp)) {
-                    Pill("${item.events.size} date", PaperHi, Ink)
-                }
+            Column(
+                modifier = Modifier.align(Alignment.TopEnd).padding(5.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                if (item.events.size > 1) Pill("${item.events.size} date", PaperHi, Ink)
+                if (event.posterCount > 1) Pill("${event.posterCount} locandine", Limone, Ink)
             }
         }
         Spacer(Modifier.height(5.dp))
@@ -569,6 +572,10 @@ private fun PosterEditorDialog(
     val scope = rememberCoroutineScope()
     var prepared by remember { mutableStateOf<PreparedPoster?>(null) }
     var remove by remember { mutableStateOf(false) }
+    val initialExtra = remember { item.event.extraPosters }
+    var preparedExtra by remember { mutableStateOf<PreparedPoster?>(null) }
+    var removeExtra by remember { mutableStateOf(false) }
+    var busyExtra by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -578,7 +585,12 @@ private fun PosterEditorDialog(
     val hasPoster = item.poster != null && !remove
     val willRemove = item.poster != null && remove && prepared == null
     val titleChanged = title.trim() != event.titolo
-    val posterChanged = prepared != null || willRemove
+    val extraValue = initialExtra.firstOrNull().orEmpty()
+    val extraRest = initialExtra.drop(1)
+    val hasExtra = extraValue.isNotBlank() && !removeExtra
+    val willRemoveExtra = extraValue.isNotBlank() && removeExtra && preparedExtra == null
+    val extraChanged = preparedExtra != null || willRemoveExtra
+    val posterChanged = prepared != null || willRemove || extraChanged
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -592,6 +604,22 @@ private fun PosterEditorDialog(
                     }
                     .onFailure { error = it.message ?: "Locandina non valida." }
                 busy = false
+            }
+        }
+    }
+
+    val pickerExtra = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            busyExtra = true
+            error = null
+            scope.launch {
+                runCatching { withContext(Dispatchers.IO) { preparePoster(context, uri) } }
+                    .onSuccess {
+                        preparedExtra = it
+                        removeExtra = false
+                    }
+                    .onFailure { error = it.message ?: "Seconda locandina non valida." }
+                busyExtra = false
             }
         }
     }
@@ -610,24 +638,37 @@ private fun PosterEditorDialog(
             val target = first.copy(
                 titolo = cleanTitle,
                 locandina = if (willRemove) "" else first.locandina,
+                locandineExtra = when {
+                    preparedExtra != null -> extraRest.joinToString("|")
+                    willRemoveExtra -> extraRest.joinToString("|")
+                    else -> first.locandineExtra
+                },
             )
             val result = vm.saveEvent(
                 event = target,
                 original = first,
                 posterBase64 = prepared?.base64,
+                posterExtraBase64 = preparedExtra?.base64,
             )
             result.onFailure {
                 error = it.message ?: "Salvataggio non riuscito."
                 saving = false
             }.onSuccess { res ->
                 val nextPath = if (willRemove) "" else res.event.locandina
+                val nextExtra = res.event.locandineExtra
                 var failed: String? = null
                 for (other in item.events.drop(1)) {
-                    if (willRemove) {
-                        val r = vm.saveEvent(other.copy(locandina = ""), other, null)
-                        if (r.isFailure) failed = r.exceptionOrNull()?.message
-                    } else if (nextPath.isNotBlank() && other.locandina != nextPath) {
-                        val r = vm.saveEvent(other.copy(locandina = nextPath), other, null)
+                    val coverDiff = if (willRemove) other.locandina.isNotBlank() else nextPath.isNotBlank() && other.locandina != nextPath
+                    val extraDiff = extraChanged && other.locandineExtra != nextExtra
+                    if (coverDiff || extraDiff) {
+                        val r = vm.saveEvent(
+                            other.copy(
+                                locandina = if (coverDiff) nextPath else other.locandina,
+                                locandineExtra = if (extraDiff) nextExtra else other.locandineExtra,
+                            ),
+                            other,
+                            null,
+                        )
                         if (r.isFailure) failed = r.exceptionOrNull()?.message
                     }
                 }
@@ -636,7 +677,11 @@ private fun PosterEditorDialog(
                     error = "Alcune date della serie non sono state aggiornate: $failed"
                 } else {
                     val action = when {
+                        willRemove && willRemoveExtra -> "Locandine rimosse"
                         willRemove -> "Locandina rimossa (torna quella standard)"
+                        willRemoveExtra -> "Seconda locandina rimossa"
+                        prepared != null && preparedExtra != null -> "Due locandine aggiornate"
+                        preparedExtra != null -> "Seconda locandina aggiornata"
                         prepared != null -> "Locandina aggiornata"
                         else -> "Evento aggiornato"
                     }
@@ -747,6 +792,90 @@ private fun PosterEditorDialog(
             modifier = Modifier.fillMaxWidth(),
         )
 
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.Top) {
+            val shape2 = RoundedCornerShape(6.dp)
+            Box(
+                modifier = Modifier
+                    .width(84.dp)
+                    .height(105.dp)
+                    .clip(shape2)
+                    .background(Paper)
+                    .border(1.dp, Ink.copy(alpha = 0.25f), shape2),
+            ) {
+                when {
+                    preparedExtra != null -> PosterPreview(
+                        base64 = preparedExtra?.base64,
+                        url = null,
+                        modifier = Modifier.matchParentSize(),
+                        contentScale = ContentScale.Fit,
+                    )
+                    hasExtra -> PosterPreview(
+                        base64 = null,
+                        url = extraValue,
+                        modifier = Modifier.matchParentSize(),
+                        contentScale = ContentScale.Fit,
+                    )
+                    else -> Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
+                        Text("2", fontSize = 22.sp, fontWeight = FontWeight.Black, color = InkFaint)
+                    }
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Seconda locandina (carosello)", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    when {
+                        preparedExtra != null -> "Nuova seconda pronta: ${preparedExtra!!.width}×${preparedExtra!!.height}. Si sfoglia dopo la copertina."
+                        willRemoveExtra -> "La seconda locandina verrà rimossa al salvataggio."
+                        hasExtra -> "Seconda locandina attuale presente."
+                        else -> "Aggiungi la seconda immagine per scheda e post Instagram carosello."
+                    },
+                    fontSize = 12.sp,
+                    color = InkSoft,
+                    lineHeight = 16.sp,
+                )
+                Spacer(Modifier.height(6.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    SmallButton(
+                        label = when {
+                            busyExtra -> "Preparo…"
+                            hasExtra || preparedExtra != null -> "Cambia seconda"
+                            else -> "Carica seconda"
+                        },
+                        icon = if (hasExtra || preparedExtra != null) Icons.Outlined.Upload else Icons.Outlined.Image,
+                        enabled = !busyExtra && !saving && writable,
+                        onClick = { pickerExtra.launch(arrayOf("image/*")) },
+                    )
+                    if ((hasExtra || preparedExtra != null) && !willRemoveExtra) {
+                        SmallButton(
+                            label = "Rimuovi seconda",
+                            icon = Icons.Outlined.Delete,
+                            danger = true,
+                            enabled = !busyExtra && !saving && writable,
+                            onClick = {
+                                preparedExtra = null
+                                removeExtra = true
+                                error = null
+                            },
+                        )
+                    }
+                    if (willRemoveExtra) {
+                        SmallButton(
+                            label = "Ripristina seconda",
+                            icon = Icons.Outlined.Image,
+                            enabled = !busyExtra && !saving && writable,
+                            onClick = { removeExtra = false },
+                        )
+                    }
+                }
+            }
+        }
+
         Spacer(Modifier.height(6.dp))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -797,7 +926,7 @@ private fun PosterEditorDialog(
             }
             Button(
                 onClick = { save() },
-                enabled = !saving && !busy && writable && (prepared != null || willRemove || titleChanged),
+                enabled = !saving && !busy && !busyExtra && writable && (posterChanged || titleChanged),
                 shape = RoundedCornerShape(4.dp),
             ) {
                 Icon(Icons.Outlined.Save, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -805,8 +934,8 @@ private fun PosterEditorDialog(
                 Text(
                     when {
                         saving -> "Salvo…"
-                        willRemove -> "Rimuovi locandina"
-                        prepared != null -> "Salva locandina"
+                        willRemove && !extraChanged -> "Rimuovi locandina"
+                        posterChanged -> "Salva locandine"
                         else -> "Salva modifiche"
                     },
                     fontWeight = FontWeight.Bold,

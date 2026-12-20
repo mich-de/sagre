@@ -85,6 +85,7 @@ import app.yammit.admin.data.validateEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
@@ -134,6 +135,45 @@ private fun dateBadge(inizio: String): DateBadge? {
     }
 }
 
+private enum class AdminDateFilter(val label: String) {
+    OGGI("Oggi"), DOMANI("Domani"), WEEKEND("Weekend"), SETTE("Prossimi 7 giorni"), TUTTI("Tutti")
+}
+
+/** Intervallo [primo, ultimo] giorni inclusi, Europe/Rome; null = tutti. */
+private fun adminDateRange(filter: AdminDateFilter, today: LocalDate): Pair<LocalDate, LocalDate>? = when (filter) {
+    AdminDateFilter.OGGI -> today to today
+    AdminDateFilter.DOMANI -> today.plusDays(1) to today.plusDays(1)
+    AdminDateFilter.WEEKEND -> when (today.dayOfWeek) {
+        DayOfWeek.SATURDAY -> today to today.plusDays(1)
+        DayOfWeek.SUNDAY -> today to today
+        else -> {
+            val sat = today.plusDays((DayOfWeek.SATURDAY.value - today.dayOfWeek.value).toLong())
+            sat to sat.plusDays(1)
+        }
+    }
+    AdminDateFilter.SETTE -> today to today.plusDays(6)
+    AdminDateFilter.TUTTI -> null
+}
+
+/** L'evento tocca l'intervallo? Include gli in corso (fine esclusiva se tutto-giorno). */
+private fun eventInRange(event: CsvEvent, range: Pair<LocalDate, LocalDate>?): Boolean {
+    if (range == null) return true
+    val startDay = RomeTime.isoToRomeInput(event.inizio).first
+    if (!RomeTime.isValidDateInput(startDay)) return false
+    val start = LocalDate.parse(startDay)
+    val allDay = event.tuttoGiorno == "si" || !event.inizio.contains('T')
+    var end = start
+    if (event.fine.isNotBlank()) {
+        val endDay = RomeTime.isoToRomeInput(event.fine).first
+        if (RomeTime.isValidDateInput(endDay)) {
+            end = LocalDate.parse(endDay)
+            if (allDay && end > start) end = end.minusDays(1)
+        }
+    }
+    if (end < start) end = start
+    return start <= range.second && end >= range.first
+}
+
 @Composable
 fun EventsScreen(vm: AdminViewModel, writable: Boolean, contentPadding: PaddingValues) {
     val files = vm.data?.files.orEmpty()
@@ -162,16 +202,26 @@ fun EventsScreen(vm: AdminViewModel, writable: Boolean, contentPadding: PaddingV
     var query by remember { mutableStateOf("") }
     var month by remember { mutableStateOf("all") }
     var visibility by remember { mutableStateOf("all") }
-    var sortDesc by remember { mutableStateOf(false) }
+    var dateFilter by remember { mutableStateOf(AdminDateFilter.OGGI) }
+    var sortAsc by remember { mutableStateOf(true) }
     var page by remember { mutableStateOf(1) }
     var editing by remember { mutableStateOf<EditTarget?>(null) }
     var deleting by remember { mutableStateOf<CsvEvent?>(null) }
     var instagramFor by remember { mutableStateOf<CsvEvent?>(null) }
 
-    val filtered = remember(allRows, query, month, visibility, sortDesc) {
+    val today = remember { LocalDate.now(RomeTime.ROME) }
+    val dateCounts = remember(allRows, today) {
+        AdminDateFilter.entries.associateWith { f ->
+            val range = adminDateRange(f, today)
+            allRows.count { eventInRange(it.event, range) }
+        }
+    }
+    val filtered = remember(allRows, query, month, visibility, dateFilter, sortAsc, today) {
         val q = query.trim().lowercase()
+        val range = adminDateRange(dateFilter, today)
         val list = allRows.filter { row ->
             val e = row.event
+            if (!eventInRange(e, range)) return@filter false
             if (month != "all" && !e.inizio.startsWith(month)) return@filter false
             val visible = e.visibile == "si"
             if (visibility == "visibili" && !visible) return@filter false
@@ -188,7 +238,7 @@ fun EventsScreen(vm: AdminViewModel, writable: Boolean, contentPadding: PaddingV
                 tb == null -> -1
                 else -> ta.compareTo(tb)
             }
-            if (!sortDesc) cmp = -cmp
+            if (!sortAsc) cmp = -cmp
             if (cmp != 0) return@sortedWith cmp
             val title = a.event.titolo.compareTo(b.event.titolo, ignoreCase = true)
             if (title != 0) title else a.event.id.compareTo(b.event.id)
@@ -196,17 +246,18 @@ fun EventsScreen(vm: AdminViewModel, writable: Boolean, contentPadding: PaddingV
         sorted
     }
 
-    LaunchedEffect(query, month, visibility, sortDesc) { page = 1 }
+    LaunchedEffect(query, month, visibility, dateFilter, sortAsc) { page = 1 }
 
     val pageSize = 20
     val pages = max(1, ceil(filtered.size / pageSize.toDouble()).toInt())
     val currentPage = min(page, pages)
     val visibleRows = filtered.drop((currentPage - 1) * pageSize).take(pageSize)
-    val filtersActive = query.isNotBlank() || month != "all" || visibility != "all"
+    val filtersActive = query.isNotBlank() || month != "all" || visibility != "all" || dateFilter != AdminDateFilter.OGGI
     val resetFilters = {
         query = ""
         month = "all"
         visibility = "all"
+        dateFilter = AdminDateFilter.OGGI
     }
 
     Column(
@@ -229,9 +280,24 @@ fun EventsScreen(vm: AdminViewModel, writable: Boolean, contentPadding: PaddingV
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                for (f in AdminDateFilter.entries) {
+                    ChoiceChip("${f.label} ${dateCounts[f] ?: 0}", dateFilter == f, onClick = {
+                        dateFilter = f
+                        if (f != AdminDateFilter.TUTTI) month = "all"
+                    })
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 ChoiceChip("Tutti i mesi", month == "all", onClick = { month = "all" })
                 for (m in months) {
-                    ChoiceChip(monthLabel(m), month == m, onClick = { month = m })
+                    ChoiceChip(monthLabel(m), month == m, onClick = {
+                        month = m
+                        dateFilter = AdminDateFilter.TUTTI
+                    })
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -242,7 +308,7 @@ fun EventsScreen(vm: AdminViewModel, writable: Boolean, contentPadding: PaddingV
                 ChoiceChip("Tutti", visibility == "all", onClick = { visibility = "all" })
                 ChoiceChip("Visibili", visibility == "visibili", onClick = { visibility = "visibili" })
                 ChoiceChip("Nascosti", visibility == "nascosti", onClick = { visibility = "nascosti" })
-                ChoiceChip(if (sortDesc) "Data ↓" else "Data ↑", selected = false, onClick = { sortDesc = !sortDesc })
+                ChoiceChip(if (sortAsc) "Data ↑" else "Data ↓", selected = false, onClick = { sortAsc = !sortAsc })
             }
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -376,7 +442,7 @@ fun EventsScreen(vm: AdminViewModel, writable: Boolean, contentPadding: PaddingV
             onClose = { editing = null },
             onSaved = { res, wasEdit ->
                 editing = null
-                val suffix = if (res.poster != null) " · locandina caricata" else ""
+                val suffix = when { res.poster != null && res.posterExtra != null -> " · 2 locandine caricate"; res.posterExtra != null -> " · seconda locandina caricata"; res.poster != null -> " · locandina caricata"; else -> "" }
                 vm.showNotice(
                     "ok",
                     "${if (wasEdit) "Evento aggiornato" else "Evento creato"}: ${res.event.titolo} (${monthFileOf(res.event.inizio) ?: "file mensile"})$suffix.",
@@ -441,6 +507,9 @@ private fun EventCard(
                             background = if (isVisible) Paper2 else Paper,
                             foreground = if (isVisible) Ink else InkFaint,
                         )
+                        if (event.posterCount > 1) {
+                            Pill("${event.posterCount} locandine", background = Limone, foreground = Ink)
+                        }
                         Text(
                             row.file.removePrefix("eventi-").removeSuffix(".csv"),
                             fontSize = 11.sp,
@@ -592,6 +661,12 @@ fun EventEditorDialog(
     var poster by remember { mutableStateOf<PreparedPoster?>(null) }
     var posterBusy by remember { mutableStateOf(false) }
     var posterError by remember { mutableStateOf<String?>(null) }
+    val initialExtra = remember { initial.extraPosters }
+    var extraValue by remember { mutableStateOf(initialExtra.firstOrNull().orEmpty()) }
+    val extraRest = remember { initialExtra.drop(1) }
+    var posterExtra by remember { mutableStateOf<PreparedPoster?>(null) }
+    var posterExtraBusy by remember { mutableStateOf(false) }
+    var posterExtraError by remember { mutableStateOf<String?>(null) }
     var errors by remember { mutableStateOf<List<String>>(emptyList()) }
     var serverError by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
@@ -611,6 +686,19 @@ fun EventEditorDialog(
         }
     }
 
+    val pickerExtra = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            posterExtraBusy = true
+            posterExtraError = null
+            scope.launch {
+                runCatching { withContext(Dispatchers.IO) { preparePoster(context, uri) } }
+                    .onSuccess { posterExtra = it }
+                    .onFailure { posterExtraError = it.message ?: "Seconda locandina non valida." }
+                posterExtraBusy = false
+            }
+        }
+    }
+
     val composed = composeEventDates(startDate, startTime, endDate, endTime, allDay)
     val inizio = composed.first
     val fine = composed.second
@@ -619,6 +707,7 @@ fun EventEditorDialog(
     val originalMonth = original?.let { monthFileOf(it.inizio) }
     val movesMonth = isEdit && targetMonth != null && originalMonth != null && targetMonth != originalMonth
     val hasPoster = poster != null || row.locandina.isNotBlank()
+    val hasExtraPoster = posterExtra != null || extraValue.isNotBlank()
 
     fun submit() {
         if (!writable) return
@@ -628,6 +717,12 @@ fun EventEditorDialog(
                 inizio = inizio,
                 fine = fine,
                 tuttoGiorno = if (allDay) "si" else "",
+                // Con upload seconda locandina il server antepone il nuovo file a queste extra restanti.
+                locandineExtra = if (posterExtra != null) {
+                    extraRest.joinToString("|")
+                } else {
+                    (listOf(extraValue.trim()) + extraRest).filter { it.isNotEmpty() }.joinToString("|")
+                },
             ),
         )
         if (next.visibile.isEmpty()) next = next.copy(visibile = "no")
@@ -641,6 +736,7 @@ fun EventEditorDialog(
                 event = next,
                 original = original?.copy(id = original.id, inizio = original.inizio),
                 posterBase64 = poster?.base64,
+                posterExtraBase64 = posterExtra?.base64,
             ).onSuccess { res -> onSaved(res, isEdit) }
                 .onFailure { serverError = it.message ?: "Salvataggio non riuscito." }
             saving = false
@@ -669,6 +765,14 @@ fun EventEditorDialog(
                         url = if (poster == null) row.locandina.takeIf { it.isNotBlank() } else null,
                         modifier = Modifier.width(60.dp).height(90.dp),
                     )
+                    if (hasExtraPoster) {
+                        Spacer(Modifier.width(6.dp))
+                        PosterPreview(
+                            base64 = posterExtra?.base64,
+                            url = if (posterExtra == null) extraValue.takeIf { it.isNotBlank() } else null,
+                            modifier = Modifier.width(60.dp).height(90.dp),
+                        )
+                    }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -825,7 +929,7 @@ fun EventEditorDialog(
                     )
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        FieldLabel("Locandina")
+                        FieldLabel("1 · Copertina")
                         Spacer(Modifier.height(4.dp))
                         val prepared = poster
                         HelperText(
@@ -890,6 +994,90 @@ fun EventEditorDialog(
 
         Spacer(Modifier.height(10.dp))
 
+        Surface(
+            color = Paper.copy(alpha = 0.7f),
+            shape = RoundedCornerShape(4.dp),
+            border = BorderStroke(1.dp, Ink.copy(alpha = 0.12f)),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(10.dp)) {
+                Row(verticalAlignment = Alignment.Top) {
+                    PosterPreview(
+                        base64 = posterExtra?.base64,
+                        url = if (posterExtra == null) extraValue.takeIf { it.isNotBlank() } else null,
+                        modifier = Modifier.width(84.dp).height(126.dp),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        FieldLabel("2 · Seconda locandina (carosello)")
+                        Spacer(Modifier.height(4.dp))
+                        val preparedExtra = posterExtra
+                        HelperText(
+                            when {
+                                preparedExtra != null -> "Nuova seconda locandina pronta: ${preparedExtra.width}×${preparedExtra.height}, ${formatBytes(preparedExtra.bytes)}. In scheda e nel post Instagram si sfoglia dopo la copertina."
+                                extraValue.isNotBlank() -> "Seconda locandina attuale: $extraValue"
+                                else -> "Nessuna seconda locandina. Aggiungila per il carosello sfogliabile e il post Instagram con due immagini."
+                            },
+                            fontSize = 12.sp,
+                        )
+                        if (extraRest.isNotEmpty()) {
+                            Spacer(Modifier.height(4.dp))
+                            HelperText("Altre ${extraRest.size} locandine extra già presenti restano dopo la seconda.", fontSize = 11.sp)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            SmallButton(
+                                label = when {
+                                    posterExtraBusy -> "Preparo…"
+                                    hasExtraPoster -> "Cambia seconda"
+                                    else -> "Carica seconda"
+                                },
+                                icon = if (hasExtraPoster) Icons.Outlined.Upload else Icons.Outlined.Image,
+                                enabled = !posterExtraBusy && !saving && writable,
+                                onClick = { pickerExtra.launch(arrayOf("image/*")) },
+                            )
+                            if (hasExtraPoster) {
+                                SmallButton(
+                                    label = "Rimuovi seconda",
+                                    icon = Icons.Outlined.Delete,
+                                    danger = true,
+                                    enabled = !saving && writable,
+                                    onClick = {
+                                        posterExtra = null
+                                        posterExtraError = null
+                                        extraValue = ""
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+                if (posterExtraError != null) {
+                    Spacer(Modifier.height(8.dp))
+                    NoticeBox(NoticeData("error", posterExtraError ?: ""))
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = extraValue,
+                    onValueChange = {
+                        posterExtra = null
+                        extraValue = it
+                    },
+                    label = { Text("Oppure percorso o URL seconda locandina") },
+                    placeholder = { Text("posters/nome-2.webp oppure https://…") },
+                    singleLine = true,
+                    enabled = !saving,
+                    supportingText = { Text("Avanzato: di norma si usa il caricamento qui sopra.", fontSize = 11.sp) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+
         OutlinedTextField(
             value = row.id,
             onValueChange = { if (!isEdit) row = row.copy(id = it) },
@@ -924,7 +1112,7 @@ fun EventEditorDialog(
                 if (targetMonth != null) {
                     append("Verrà salvato in $targetMonth")
                     if (movesMonth && originalMonth != null) append(" (spostato da $originalMonth).") else append(".")
-                    if (poster != null) append(" Locandina in posters-src/ nello stesso commit.")
+                    if (poster != null || posterExtra != null) append(" Locandine in posters-src/ nello stesso commit.")
                 } else {
                     append("Scegli una data di inizio valida per il file mensile.")
                 }
@@ -948,7 +1136,7 @@ fun EventEditorDialog(
             }
             Button(
                 onClick = { submit() },
-                enabled = !saving && !posterBusy && writable,
+                enabled = !saving && !posterBusy && !posterExtraBusy && writable,
                 shape = RoundedCornerShape(4.dp),
             ) {
                 Icon(Icons.Outlined.Save, contentDescription = null, modifier = Modifier.size(15.dp))

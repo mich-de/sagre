@@ -47,7 +47,7 @@ private fun analyzeCsv(fileName: String, content: String): CsvAnalysis {
     val parsed = parseEventsCsv(content)
     val rows = parsed.rows.map { normalizeEvent(it) }
     val errors = mutableListOf<String>()
-    if (!parsed.headerOk) errors += "Intestazione non valida: attesa l'intestazione standard a 12 colonne."
+    if (!parsed.headerOk) errors += "Intestazione non valida: attesa l'intestazione standard a 13 colonne (vecchi CSV a 12 accettati)."
     val seenKeys = mutableSetOf<String>()
     val seenIds = mutableSetOf<String>()
     val monthKey = fileName.removePrefix("eventi-").removeSuffix(".csv")

@@ -134,6 +134,7 @@ data class SaveEventResponse(
     val files: List<AdminFile>,
     val event: CsvEvent,
     val poster: PosterUploaded?,
+    val posterExtra: PosterUploaded? = null,
     val commit: CommitInfo?,
 ) {
     companion object {
@@ -144,7 +145,8 @@ data class SaveEventResponse(
             }
             val event = o.optJSONObject("event")?.let { CsvEvent.fromJson(it) } ?: CsvEvent()
             val poster = o.optJSONObject("poster")?.let { PosterUploaded.fromJson(it) }
-            return SaveEventResponse(files, event, poster, CommitInfo.fromJson(o.optJSONObject("commit")))
+            val posterExtra = o.optJSONObject("posterExtra")?.let { PosterUploaded.fromJson(it) }
+            return SaveEventResponse(files, event, poster, posterExtra, CommitInfo.fromJson(o.optJSONObject("commit")))
         }
     }
 }
@@ -292,6 +294,12 @@ data class InstagramStatus(
     }
 }
 
+data class InstagramPreviewImage(
+    val dataUrl: String,
+    val width: Int,
+    val height: Int,
+)
+
 data class InstagramPreviewResponse(
     val dataUrl: String,
     val width: Int,
@@ -300,17 +308,45 @@ data class InstagramPreviewResponse(
     val banner: String?,
     val address: String?,
     val source: String?,
+    val mode: String = "card",
+    val posterCount: Int = 1,
+    val images: List<InstagramPreviewImage> = emptyList(),
+    val series: List<CsvEvent> = emptyList(),
+    val existingPostUrl: String = "",
 ) {
     companion object {
-        fun fromJson(o: JSONObject) = InstagramPreviewResponse(
-            dataUrl = o.stringOrEmpty("dataUrl"),
-            width = o.optInt("width"),
-            height = o.optInt("height"),
-            kicker = o.nullableString("kicker")?.takeIf { it.isNotBlank() },
-            banner = o.nullableString("banner")?.takeIf { it.isNotBlank() },
-            address = o.nullableString("address")?.takeIf { it.isNotBlank() },
-            source = o.nullableString("source")?.takeIf { it.isNotBlank() },
-        )
+        fun fromJson(o: JSONObject): InstagramPreviewResponse {
+            val images = mutableListOf<InstagramPreviewImage>()
+            o.optJSONArray("images")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    arr.optJSONObject(i)?.let {
+                        images += InstagramPreviewImage(
+                            dataUrl = it.stringOrEmpty("dataUrl"),
+                            width = it.optInt("width"),
+                            height = it.optInt("height"),
+                        )
+                    }
+                }
+            }
+            val series = mutableListOf<CsvEvent>()
+            o.optJSONArray("series")?.let { arr ->
+                for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { series += CsvEvent.fromJson(it) }
+            }
+            return InstagramPreviewResponse(
+                dataUrl = o.stringOrEmpty("dataUrl"),
+                width = o.optInt("width"),
+                height = o.optInt("height"),
+                kicker = o.nullableString("kicker")?.takeIf { it.isNotBlank() },
+                banner = o.nullableString("banner")?.takeIf { it.isNotBlank() },
+                address = o.nullableString("address")?.takeIf { it.isNotBlank() },
+                source = o.nullableString("source")?.takeIf { it.isNotBlank() },
+                mode = o.stringOrEmpty("mode").ifEmpty { "card" },
+                posterCount = o.optInt("posterCount", maxOf(1, images.size)),
+                images = images,
+                series = series,
+                existingPostUrl = o.stringOrEmpty("existingPostUrl"),
+            )
+        }
     }
 }
 
@@ -320,6 +356,8 @@ data class InstagramPublishResponse(
     val permalink: String?,
     val imageUrl: String?,
     val publishedAt: String?,
+    val mode: String = "card",
+    val posterCount: Int = 1,
 ) {
     companion object {
         fun fromJson(o: JSONObject) = InstagramPublishResponse(
@@ -328,6 +366,8 @@ data class InstagramPublishResponse(
             permalink = o.nullableString("permalink")?.takeIf { it.isNotBlank() },
             imageUrl = o.nullableString("imageUrl")?.takeIf { it.isNotBlank() },
             publishedAt = o.nullableString("publishedAt")?.takeIf { it.isNotBlank() },
+            mode = o.stringOrEmpty("mode").ifEmpty { "card" },
+            posterCount = o.optInt("posterCount", 1),
         )
     }
 }
