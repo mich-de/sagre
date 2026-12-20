@@ -5,7 +5,7 @@
 
 import { AdminError } from './_adminCore.mjs'
 import { validatePosterBase64 } from './_poster.mjs'
-import { composeInstagramCard, CARD_HEIGHT, CARD_WIDTH } from './_instagramCard.mjs'
+import { composeInstagramCard, composeInstagramPosterSlide, CARD_HEIGHT, CARD_WIDTH } from './_instagramCard.mjs'
 
 const ACCOUNT_USERNAME = 'yammit.app'
 const DEFAULT_VERSION = 'v27.0'
@@ -120,8 +120,8 @@ async function checkPublicJpeg(raw, fetchImpl) {
   if (length > 8 * 1024 * 1024) throw new AdminError('Immagine JPEG oltre 8 MB: Instagram non la accetta.', 502)
 }
 
-async function loadPosterBuffer(event, readTextFile, fetchImpl) {
-  const loc = String(event?.locandina || '').trim()
+async function loadPosterBuffer(event, readTextFile, fetchImpl, posterValue) {
+  const loc = String(posterValue ?? event?.locandina ?? '').trim()
   if (!loc) throw new AdminError('Evento senza locandina: caricane una prima di creare il post Instagram.', 400)
   const local = loc.match(/(?:^|\/)posters\/([A-Za-z0-9][A-Za-z0-9._-]*)\.(?:webp|svg)(?:[?#].*)?$/i)
   if (local && !local[1].includes('..')) {
@@ -166,6 +166,47 @@ async function renderCard(event, readTextFile, fetchImpl) {
   if (typeof readTextFile !== 'function') throw new AdminError('Archivio eventi non disponibile.', 503)
   const posterBuffer = await loadPosterBuffer(event, readTextFile, fetchImpl)
   return composeInstagramCard(posterBuffer, event)
+}
+
+/** Copertina + locandine extra dell'evento, deduplicate, massimo 4. */
+export function eventPosters(event) {
+  const extra = String(event?.locandine_extra || '').split('|').map((x) => x.trim()).filter(Boolean)
+  return [...new Set([String(event?.locandina || '').trim(), ...extra].filter(Boolean))].slice(0, 4)
+}
+
+function resolveMode(event, mode, posterOrder) {
+  const posters = eventPosters(event)
+  if (!posters.length) throw new AdminError('Evento senza locandina: caricane una prima di creare il post Instagram.', 400)
+  const wanted = mode === 'carousel' || (mode == null && posters.length > 1) ? 'carousel' : 'card'
+  if (wanted === 'carousel' && posters.length < 2) {
+    throw new AdminError('Carosello non disponibile: serve almeno una locandina extra.', 400)
+  }
+  let order = posters.map((_, i) => i)
+  if (posterOrder != null) {
+    if (!Array.isArray(posterOrder) || posterOrder.length !== posters.length) {
+      throw new AdminError('Ordine locandine non valido.', 400)
+    }
+    order = posterOrder.map((n) => Number(n))
+    if (new Set(order).size !== posters.length || order.some((n) => !Number.isInteger(n) || n < 0 || n >= posters.length)) {
+      throw new AdminError('Ordine locandine non valido.', 400)
+    }
+  }
+  return { mode: wanted, posters: order.map((i) => posters[i]), posterOrder: order }
+}
+
+async function renderSlides(event, readTextFile, fetchImpl, mode, posterOrder) {
+  if (typeof readTextFile !== 'function') throw new AdminError('Archivio eventi non disponibile.', 503)
+  const resolved = resolveMode(event, mode, posterOrder)
+  if (resolved.mode === 'card') {
+    const card = await renderCard(event, readTextFile, fetchImpl)
+    return { ...resolved, slides: [card], card }
+  }
+  const slides = []
+  for (const poster of resolved.posters) {
+    const buffer = await loadPosterBuffer(event, readTextFile, fetchImpl, poster)
+    slides.push(await composeInstagramPosterSlide(buffer))
+  }
+  return { ...resolved, slides, card: null }
 }
 
 export function createInstagramService({
@@ -264,22 +305,32 @@ export function createInstagramService({
       return { configured: missing.length === 0, missing: [...missing], account: `@${ACCOUNT_USERNAME}` }
     },
 
-    async previewEvent({ event, readTextFile }) {
+    async previewEvent({ event, readTextFile, mode, posterOrder }) {
       if (!event?.id) throw new AdminError('Evento mancante per l\'anteprima Instagram.', 400)
-      const card = await renderCard(event, readTextFile, fetchImpl)
+      const rendered = await renderSlides(event, readTextFile, fetchImpl, mode, posterOrder)
+      const images = rendered.slides.map((slide) => ({
+        dataUrl: `data:image/jpeg;base64,${slide.buffer.toString('base64')}`,
+        width: slide.width,
+        height: slide.height,
+      }))
+      const card = rendered.card
       return {
         ok: true,
-        dataUrl: `data:image/jpeg;base64,${card.buffer.toString('base64')}`,
-        width: card.width,
-        height: card.height,
-        kicker: card.kicker,
-        banner: card.banner,
-        address: card.address,
-        source: card.source,
+        mode: rendered.mode,
+        posterCount: eventPosters(event).length,
+        posterOrder: rendered.posterOrder,
+        images,
+        dataUrl: images[0].dataUrl,
+        width: images[0].width,
+        height: images[0].height,
+        kicker: card?.kicker || '',
+        banner: card?.banner || '',
+        address: card?.address || String(event.luogo || ''),
+        source: card?.source || '',
       }
     },
 
-    async publishEvent({ event, caption, readTextFile }) {
+    async publishEvent({ event, caption, readTextFile, mode, posterOrder }) {
       requireConfigured()
       const eventId = String(event?.id || '').trim()
       if (!eventId) throw new AdminError('Evento mancante per il post Instagram.', 400)
@@ -290,39 +341,69 @@ export function createInstagramService({
       }
       if (typeof readTextFile !== 'function') throw new AdminError('Archivio eventi non disponibile.', 503)
 
-      const card = await renderCard(event, readTextFile, fetchImpl)
-      const jpeg = card.buffer
+      const rendered = await renderSlides(event, readTextFile, fetchImpl, mode, posterOrder)
+      const card = rendered.card
       await verifyAccount()
       await checkQuota()
 
-      const name = `${slugify(event.titolo || event.id) || 'evento'}-${slugify(eventId).slice(-12) || 'post'}-${Date.now()}`
-      let imageUrl
-      try {
-        imageUrl = await uploadImage(jpeg, { name, eventId })
-      } catch (err) {
-        throw new AdminError(
-          `Caricamento dell'immagine pubblica non riuscito: ${err instanceof Error ? err.message : 'errore archivio'}.`,
-          502,
-        )
+      const stamp = Date.now()
+      const baseName = `${slugify(event.titolo || event.id) || 'evento'}-${slugify(eventId).slice(-12) || 'post'}-${stamp}`
+      const imageUrls = []
+      for (let i = 0; i < rendered.slides.length; i += 1) {
+        let imageUrl
+        try {
+          imageUrl = await uploadImage(rendered.slides[i].buffer, {
+            name: rendered.slides.length > 1 ? `${baseName}-${i + 1}` : baseName,
+            eventId,
+          })
+        } catch (err) {
+          throw new AdminError(
+            `Caricamento dell'immagine pubblica non riuscito: ${err instanceof Error ? err.message : 'errore archivio'}.`,
+            502,
+          )
+        }
+        if (!imageUrl || typeof imageUrl !== 'string') {
+          throw new AdminError('Archivio pubblico non ha restituito l\'URL dell\'immagine.', 502)
+        }
+        await checkPublicJpeg(imageUrl, fetchImpl)
+        imageUrls.push(imageUrl)
       }
-      if (!imageUrl || typeof imageUrl !== 'string') {
-        throw new AdminError('Archivio pubblico non ha restituito l\'URL dell\'immagine.', 502)
-      }
-      await checkPublicJpeg(imageUrl, fetchImpl)
 
       const altText = String(event.titolo || '').trim().slice(0, ALT_MAX)
-      const form = { image_url: imageUrl, caption: cleanCaption }
-      if (altText) form.alt_text = altText
-      const created = await graph(`/${version}/${encodeURIComponent(userIdClean)}/media`, {
-        method: 'POST',
-        form,
-      })
-      if (!created?.id) throw new AdminError('Instagram non ha creato il contenitore del post.', 502)
-      await waitFinished(created.id)
+      let containerId
+      if (rendered.mode === 'carousel') {
+        const childIds = []
+        for (const imageUrl of imageUrls) {
+          const child = await graph(`/${version}/${encodeURIComponent(userIdClean)}/media`, {
+            method: 'POST',
+            form: { image_url: imageUrl, is_carousel_item: 'true' },
+          })
+          if (!child?.id) throw new AdminError('Instagram non ha creato una slide del carosello.', 502)
+          await waitFinished(child.id)
+          childIds.push(String(child.id))
+        }
+        const form = { media_type: 'CAROUSEL', children: childIds.join(','), caption: cleanCaption }
+        const created = await graph(`/${version}/${encodeURIComponent(userIdClean)}/media`, {
+          method: 'POST',
+          form,
+        })
+        if (!created?.id) throw new AdminError('Instagram non ha creato il contenitore del carosello.', 502)
+        containerId = created.id
+      } else {
+        const form = { image_url: imageUrls[0], caption: cleanCaption }
+        if (altText) form.alt_text = altText
+        const created = await graph(`/${version}/${encodeURIComponent(userIdClean)}/media`, {
+          method: 'POST',
+          form,
+        })
+        if (!created?.id) throw new AdminError('Instagram non ha creato il contenitore del post.', 502)
+        containerId = created.id
+      }
+      await waitFinished(containerId)
 
       const published = await graph(`/${version}/${encodeURIComponent(userIdClean)}/media_publish`, {
         method: 'POST',
-        form: { creation_id: created.id },
+        form: { creation_id: containerId },
       })
       if (!published?.id) throw new AdminError('Instagram non ha restituito l\'ID del post pubblicato.', 502)
 
@@ -341,9 +422,12 @@ export function createInstagramService({
         account: `@${ACCOUNT_USERNAME}`,
         mediaId: String(published.id),
         ...(permalink ? { permalink } : {}),
-        imageUrl,
+        imageUrl: imageUrls[0],
+        imageUrls,
+        mode: rendered.mode,
+        posterCount: rendered.slides.length,
         publishedAt: new Date().toISOString(),
-        card: { width: CARD_WIDTH, height: CARD_HEIGHT, kicker: card.kicker, banner: card.banner },
+        card: { width: CARD_WIDTH, height: CARD_HEIGHT, kicker: card?.kicker || '', banner: card?.banner || '' },
       }
     },
   }

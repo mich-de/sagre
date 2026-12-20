@@ -173,6 +173,24 @@ export function sanitizeChangelogEntry(input) {
   return { date, text, title, type: 'novita' }
 }
 
+
+const INSTAGRAM_POST_RE = /https:\/\/(?:www\.)?instagram\.com\/(?:p|reel)\/[A-Za-z0-9_-]+\/?/i
+
+export function instagramPostUrl(row) {
+  return String(row?.descrizione || '').match(INSTAGRAM_POST_RE)?.[0] || ''
+}
+
+function posterSetKey(row) {
+  const posters = [row.locandina, ...String(row.locandine_extra || '').split('|')]
+    .map((x) => String(x || '').trim().split(/[?#]/)[0])
+    .filter(Boolean)
+  return [...new Set(posters)].sort().join('|')
+}
+
+function placeKey(row) {
+  return String(row.luogo || '').toLowerCase().replace(/\s+/g, ' ').trim()
+}
+
 export function createAdminActions({ storage, mode = 'github', writable = true }) {
   const guardWrite = () => {
     if (!writable) throw new AdminError('Archivio in sola lettura: manca il token GitHub sul server.', 503)
@@ -444,23 +462,89 @@ export function createAdminActions({ storage, mode = 'github', writable = true }
     return { ok: true, entry, entries: nextEntries, commit: commitResult }
   }
 
+  async function loadRows() {
+    const files = await loadFiles()
+    const rows = []
+    for (const f of files) {
+      const parsed = parseEventsCsv(f.content)
+      if (!parsed.headerOk) continue
+      for (const raw of parsed.rows) rows.push(normalizeEvent(raw))
+    }
+    return rows
+  }
+
   async function findEvent(payload) {
     const id = String(payload?.id || '').trim()
     if (!id) throw new AdminError('ID evento mancante.')
     const inizio = String(payload?.inizio || '').trim()
+    const rows = await loadRows()
+    const row = rows.find((r) => r.id === id && (!inizio || r.inizio === inizio))
+    if (!row) throw new AdminError('Evento non trovato: ricarica i dati e riprova.', 404)
+    return row
+  }
+
+  /** Schede sorelle: stesse locandine e stesso luogo (serie con più date). */
+  async function findEventSeries(payload) {
+    const event = await findEvent(payload)
+    const key = posterSetKey(event)
+    if (!key) return { event, series: [event], existingPostUrl: instagramPostUrl(event) }
+    const rows = await loadRows()
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000
+    const notPast = (r) => {
+      const end = Date.parse(r.fine || r.inizio)
+      return Number.isNaN(end) || end >= cutoff
+    }
+    const allSeries = rows
+      .filter((r) => r.visibile === 'si' && posterSetKey(r) === key && placeKey(r) === placeKey(event))
+      .sort((a, b) => `${a.inizio}|${a.id}`.localeCompare(`${b.inizio}|${b.id}`))
+    const upcoming = allSeries.filter(notPast)
+    const series = upcoming.length ? upcoming : allSeries
+    const safeSeries = series.some((r) => rowKey(r) === rowKey(event)) ? series : [event, ...series]
+    const existingPostUrl = safeSeries.map(instagramPostUrl).find(Boolean) || ''
+    return { event, series: safeSeries, existingPostUrl }
+  }
+
+  /** Registra il permalink sulle schede della serie: niente post doppioni. */
+  async function recordInstagramPost(payload) {
+    guardWrite()
+    const permalink = String(payload?.permalink || '').trim()
+    if (!INSTAGRAM_POST_RE.test(permalink)) return { recorded: false, reason: 'permalink-mancante' }
+    const { series } = await findEventSeries(payload)
+    const keys = new Set(series.map(rowKey))
     const files = await loadFiles()
+    const changes = {}
+    let updated = 0
     for (const f of files) {
       const parsed = parseEventsCsv(f.content)
       if (!parsed.headerOk) continue
-      for (const raw of parsed.rows) {
-        const row = normalizeEvent(raw)
-        if (row.id === id && (!inizio || row.inizio === inizio)) return row
-      }
+      let changed = false
+      const rows = parsed.rows.map(normalizeEvent).map((row) => {
+        if (!keys.has(rowKey(row)) || instagramPostUrl(row)) return row
+        changed = true
+        updated += 1
+        return {
+          ...row,
+          descrizione: `${row.descrizione.trim()}\nPost Instagram: ${permalink}`.trim(),
+        }
+      })
+      if (changed) changes[`data/${f.name}`] = (f.bom ? '\uFEFF' : '') + serializeEventRows(rows)
     }
-    throw new AdminError('Evento non trovato: ricarica i dati e riprova.', 404)
+    if (!updated) return { recorded: true, updated: 0 }
+    const commitResult = await commit('YammIT! Instagram: registra permalink post sulle schede', changes)
+    return { recorded: true, updated, commit: commitResult }
   }
 
-  return { getData, saveEvent, deleteEvent, saveCsvFile, saveFonti, saveChangelogEntry, findEvent }
+  return {
+    getData,
+    saveEvent,
+    deleteEvent,
+    saveCsvFile,
+    saveFonti,
+    saveChangelogEntry,
+    findEvent,
+    findEventSeries,
+    recordInstagramPost,
+  }
 }
 
 export { AdminError }

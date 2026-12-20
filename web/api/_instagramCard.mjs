@@ -359,3 +359,21 @@ export async function composeInstagramCard(posterBuffer, event) {
     )
   }
 }
+
+/** Slide carosello: locandina autentica intera, riempita a 4:5 senza tagli. */
+export async function composeInstagramPosterSlide(posterBuffer) {
+  try {
+    const buffer = await sharp(posterBuffer)
+      .rotate()
+      .flatten({ background: COLORS.paper })
+      .resize(CARD_WIDTH, CARD_HEIGHT, { fit: 'contain', background: COLORS.paper })
+      .jpeg({ quality: 92, mozjpeg: true })
+      .toBuffer()
+    return { buffer, width: CARD_WIDTH, height: CARD_HEIGHT }
+  } catch (err) {
+    throw new AdminError(
+      `Impossibile preparare la locandina JPEG: ${err instanceof Error ? err.message : 'immagine non valida'}.`,
+      400,
+    )
+  }
+}

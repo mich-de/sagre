@@ -114,8 +114,24 @@ export interface InstagramStatus {
   account: string
 }
 
+export interface InstagramSeriesEvent {
+  id: string
+  titolo: string
+  inizio: string
+  fine: string
+  tutto_giorno: string
+  luogo: string
+  descrizione: string
+}
+
 export interface InstagramPreviewResponse {
   ok: true
+  mode?: 'card' | 'carousel'
+  posterCount?: number
+  posterOrder?: number[]
+  images?: Array<{ dataUrl: string; width: number; height: number }>
+  series?: InstagramSeriesEvent[]
+  existingPostUrl?: string
   dataUrl: string
   width: number
   height: number
@@ -131,6 +147,12 @@ export interface InstagramPublishResponse {
   mediaId: string
   permalink?: string
   imageUrl?: string
+  imageUrls?: string[]
+  mode?: 'card' | 'carousel'
+  posterCount?: number
+  recorded?: boolean
+  recordedCount?: number
+  recordWarning?: string
   publishedAt?: string
 }
 

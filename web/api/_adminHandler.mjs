@@ -419,11 +419,28 @@ export function createAdminHandler({
           if (!instagram) {
             return send(res, 503, { error: 'Anteprima Instagram non disponibile sul server.' })
           }
-          const event = await actions.findEvent(body)
-          result = await instagram.previewEvent({
-            event,
+          const found = actions.findEventSeries
+            ? await actions.findEventSeries(body)
+            : { event: await actions.findEvent(body), series: [], existingPostUrl: '' }
+          const preview = await instagram.previewEvent({
+            event: found.event,
+            mode: body.mode,
+            posterOrder: body.posterOrder,
             readTextFile: (rel) => storage.readTextFile(rel),
           })
+          result = {
+            ...preview,
+            series: (found.series || []).map((row) => ({
+              id: row.id,
+              titolo: row.titolo,
+              inizio: row.inizio,
+              fine: row.fine,
+              tutto_giorno: row.tutto_giorno,
+              luogo: row.luogo,
+              descrizione: row.descrizione,
+            })),
+            existingPostUrl: found.existingPostUrl || '',
+          }
           break
         }
         case 'instagram-publish': {
@@ -433,13 +450,35 @@ export function createAdminHandler({
           if (body.confirmed !== true) {
             return send(res, 400, { error: 'Serve conferma esplicita prima di pubblicare su Instagram.' })
           }
-          const event = await actions.findEvent(body)
+          const found = actions.findEventSeries
+            ? await actions.findEventSeries(body)
+            : { event: await actions.findEvent(body), series: [], existingPostUrl: '' }
+          if (found.existingPostUrl) {
+            return send(res, 409, {
+              error: `Post Instagram già pubblicato per questa serie: ${found.existingPostUrl}`,
+              existingPostUrl: found.existingPostUrl,
+            })
+          }
           const caption = String(body.caption ?? '').replace(/\r\n/g, '\n').trim()
           result = await instagram.publishEvent({
-            event,
+            event: found.event,
             caption,
+            mode: body.mode,
+            posterOrder: body.posterOrder,
             readTextFile: (rel) => storage.readTextFile(rel),
           })
+          if (result?.permalink && actions.recordInstagramPost) {
+            try {
+              const recorded = await actions.recordInstagramPost({ ...body, permalink: result.permalink })
+              result = { ...result, recorded: Boolean(recorded?.recorded), recordedCount: recorded?.updated || 0 }
+            } catch (err) {
+              result = {
+                ...result,
+                recorded: false,
+                recordWarning: err instanceof Error ? err.message : 'Permalink non registrato sulle schede.',
+              }
+            }
+          }
           break
         }
         case 'security': {

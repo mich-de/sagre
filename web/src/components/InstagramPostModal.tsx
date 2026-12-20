@@ -2,8 +2,8 @@
 // Il pulsante compare solo con sessione admin attiva; il modale è condiviso
 // tra ufficio CSV e pagine pubbliche (aggiornamenti, locandine, scheda evento).
 
-import { useEffect, useState } from 'react'
-import { Camera, ExternalLink, FileImage, RefreshCw, Send } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Camera, ChevronLeft, ChevronRight, ExternalLink, FileImage, Images, RefreshCw, Send } from 'lucide-react'
 import {
   adminApi,
   type InstagramPreviewResponse,
@@ -12,7 +12,7 @@ import {
 } from '../lib/adminApi'
 import type { CsvEvent } from '../lib/eventsCsv'
 import { eventCanonicalUrl } from '../lib/eventUrl'
-import { buildInstagramCaption, INSTAGRAM_CAPTION_MAX } from '../lib/instagramCaption'
+import { buildInstagramCaption, buildInstagramSeriesCaption, INSTAGRAM_CAPTION_MAX } from '../lib/instagramCaption'
 import { posterUrl } from '../lib/dataSource'
 import { formatEventWhenIt } from '../lib/romeTime'
 import { useAdminSession } from '../hooks/useAdminSession'
@@ -75,6 +75,12 @@ export function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClos
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<InstagramPublishResponse | null>(null)
   const [imgFailed, setImgFailed] = useState(false)
+  const posterCount = 1 + (event.locandine_extra || '').split('|').filter(Boolean).length
+  const [mode, setMode] = useState<'card' | 'carousel'>(posterCount > 1 ? 'carousel' : 'card')
+  const [posterOrder, setPosterOrder] = useState<number[]>(() => Array.from({ length: posterCount }, (_, i) => i))
+  const [slide, setSlide] = useState(0)
+  const captionEdited = useRef(false)
+  const touchX = useRef<number | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -98,11 +104,14 @@ export function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClos
     setPreviewError(null)
     setPreviewLoading(true)
     setImgFailed(false)
-    adminApi<InstagramPreviewResponse>('instagram-preview', { id: event.id, inizio: event.inizio })
+    adminApi<InstagramPreviewResponse>('instagram-preview', { id: event.id, inizio: event.inizio, mode, posterOrder })
       .then((next) => {
         if (!cancelled) {
           setPreview(next)
           setPreviewLoading(false)
+          if (!captionEdited.current && next.series && next.series.length > 1) {
+            setCaption(buildInstagramSeriesCaption(next.series))
+          }
         }
       })
       .catch((err) => {
@@ -114,15 +123,42 @@ export function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClos
     return () => {
       cancelled = true
     }
-  }, [event.id, event.inizio])
+  }, [event.id, event.inizio, mode, posterOrder])
 
-  const previewSrc = preview?.dataUrl || (previewError ? (event.locandina ? posterUrl(event.locandina) : '') : '')
+  const previewImages = preview?.images?.length ? preview.images : preview?.dataUrl ? [{ dataUrl: preview.dataUrl, width: preview.width, height: preview.height }] : []
+  const safeSlide = Math.min(slide, Math.max(0, previewImages.length - 1))
+  const previewSrc = previewImages[safeSlide]?.dataUrl || (previewError ? (event.locandina ? posterUrl(event.locandina) : '') : '')
+  const seriesCount = preview?.series?.length || 1
+  const existingPostUrl = preview?.existingPostUrl || ''
   const hasPoster = Boolean(event.locandina)
   const configured = Boolean(status?.configured)
   const allDay = event.tutto_giorno === 'si' || (Boolean(event.inizio) && !event.inizio.includes('T'))
   const whenLabel = formatEventWhenIt(event.inizio, event.fine || '', allDay)
   const canPublish =
-    hasPoster && configured && caption.trim().length > 0 && caption.length <= INSTAGRAM_CAPTION_MAX && !publishing && !result
+    hasPoster &&
+    configured &&
+    !existingPostUrl &&
+    caption.trim().length > 0 &&
+    caption.length <= INSTAGRAM_CAPTION_MAX &&
+    !publishing &&
+    !result
+
+  function moveSlide(delta: number) {
+    if (previewImages.length < 2) return
+    setSlide((current) => (current + delta + previewImages.length) % previewImages.length)
+    setImgFailed(false)
+  }
+
+  function movePoster(delta: number) {
+    const from = safeSlide
+    const to = from + delta
+    if (to < 0 || to >= posterOrder.length) return
+    const next = [...posterOrder]
+    ;[next[from], next[to]] = [next[to], next[from]]
+    setPosterOrder(next)
+    setSlide(to)
+    setConfirming(false)
+  }
 
   async function publish() {
     if (!canPublish) return
@@ -133,6 +169,8 @@ export function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClos
         id: event.id,
         inizio: event.inizio,
         caption,
+        mode,
+        posterOrder,
         confirmed: true,
       })
       setResult(res)
@@ -149,12 +187,24 @@ export function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClos
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-[240px_minmax(0,1fr)]">
           <div>
-            <div className="relative mx-auto aspect-[4/5] w-full max-w-[240px] overflow-hidden border-2 border-ink bg-paper">
+            <div
+              className="relative mx-auto aspect-[4/5] w-full max-w-[240px] touch-pan-y overflow-hidden border-2 border-ink bg-paper"
+              onTouchStart={(e) => {
+                touchX.current = e.touches[0]?.clientX ?? null
+              }}
+              onTouchEnd={(e) => {
+                const start = touchX.current
+                const end = e.changedTouches[0]?.clientX
+                touchX.current = null
+                if (start == null || end == null || Math.abs(end - start) < 36) return
+                moveSlide(end < start ? 1 : -1)
+              }}
+            >
               {previewSrc && !imgFailed ? (
                 <img
                   src={previewSrc}
-                  alt={`Anteprima card Instagram di ${event.titolo || 'evento'}`}
-                  className="h-full w-full object-cover"
+                  alt={`Anteprima ${mode === 'carousel' ? `locandina ${safeSlide + 1} di ${previewImages.length}` : 'card'} Instagram di ${event.titolo || 'evento'}`}
+                  className="h-full w-full object-contain"
                   onError={() => setImgFailed(true)}
                 />
               ) : previewLoading ? (
@@ -168,10 +218,35 @@ export function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClos
                 </span>
               )}
             </div>
+            {mode === 'carousel' && previewImages.length > 1 && (
+              <div className="mx-auto mt-2 flex max-w-[240px] items-center justify-between gap-2">
+                <button type="button" onClick={() => moveSlide(-1)} className="tap border border-ink/40 bg-paper-hi p-1.5" aria-label="Locandina precedente">
+                  <ChevronLeft size={16} aria-hidden />
+                </button>
+                <span className="text-[0.72rem] font-bold text-ink-soft">
+                  {safeSlide + 1} di {previewImages.length} · scorri
+                </span>
+                <button type="button" onClick={() => moveSlide(1)} className="tap border border-ink/40 bg-paper-hi p-1.5" aria-label="Locandina successiva">
+                  <ChevronRight size={16} aria-hidden />
+                </button>
+              </div>
+            )}
+            {mode === 'carousel' && posterCount > 1 && (
+              <div className="mx-auto mt-2 flex max-w-[240px] justify-center gap-2">
+                <button type="button" disabled={safeSlide === 0 || publishing} onClick={() => movePoster(-1)} className="tap border border-ink/40 bg-paper-hi px-2 py-1 text-[0.68rem] font-bold disabled:opacity-40">
+                  ← Sposta
+                </button>
+                <button type="button" disabled={safeSlide >= posterCount - 1 || publishing} onClick={() => movePoster(1)} className="tap border border-ink/40 bg-paper-hi px-2 py-1 text-[0.68rem] font-bold disabled:opacity-40">
+                  Sposta →
+                </button>
+              </div>
+            )}
             <p className="mt-2 text-center text-[0.72rem] leading-snug text-ink-soft">
               {previewLoading
-                ? 'Anteprima post 1080×1350 in formato Banditore…'
-                : 'Anteprima post 1080×1350 in formato Banditore, con indirizzo e fonte Instagram.'}
+                ? 'Anteprima post 1080×1350…'
+                : mode === 'carousel'
+                  ? `Carosello con ${posterCount} locandine intere, senza tagli.`
+                  : 'Anteprima post 1080×1350 in formato Banditore, con indirizzo e fonte Instagram.'}
             </p>
           </div>
 
@@ -189,6 +264,48 @@ export function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClos
                 {eventCanonicalUrl({ id: event.id, title: event.titolo, location: event.luogo })}
               </p>
             </div>
+            {posterCount > 1 && (
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Formato post Instagram">
+                <button
+                  type="button"
+                  disabled={publishing || Boolean(result)}
+                  onClick={() => {
+                    setMode('carousel')
+                    setSlide(0)
+                    setConfirming(false)
+                  }}
+                  className={`tap inline-flex items-center gap-1.5 border px-3 py-2 text-[0.78rem] font-bold ${mode === 'carousel' ? 'border-ink bg-limone text-ink' : 'border-ink/40 bg-paper-hi text-ink'}`}
+                >
+                  <Images size={15} aria-hidden /> Carosello locandine ({posterCount})
+                </button>
+                <button
+                  type="button"
+                  disabled={publishing || Boolean(result)}
+                  onClick={() => {
+                    setMode('card')
+                    setSlide(0)
+                    setConfirming(false)
+                  }}
+                  className={`tap inline-flex items-center gap-1.5 border px-3 py-2 text-[0.78rem] font-bold ${mode === 'card' ? 'border-ink bg-limone text-ink' : 'border-ink/40 bg-paper-hi text-ink'}`}
+                >
+                  <Camera size={15} aria-hidden /> Card singola
+                </button>
+              </div>
+            )}
+            {seriesCount > 1 && (
+              <Notice kind="ok">
+                Serie di {seriesCount} date con le stesse locandine: didascalia unica con tutto il programma.
+              </Notice>
+            )}
+            {existingPostUrl && (
+              <Notice kind="warn">
+                Post già pubblicato per questa serie:{' '}
+                <a href={existingPostUrl} target="_blank" rel="noreferrer" className="font-bold underline underline-offset-2">
+                  apri su Instagram
+                </a>
+                . Pubblicazione bloccata per non fare doppioni.
+              </Notice>
+            )}
             <Field
               label="Didascalia"
               hint={`${caption.length}/${INSTAGRAM_CAPTION_MAX} caratteri · modificabile prima di pubblicare`}
@@ -199,6 +316,7 @@ export function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClos
                 maxLength={INSTAGRAM_CAPTION_MAX}
                 disabled={publishing || Boolean(result)}
                 onChange={(e) => {
+                  captionEdited.current = true
                   setCaption(e.target.value)
                   if (confirming) setConfirming(false)
                 }}
@@ -251,6 +369,7 @@ export function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClos
             <p className="mt-1 text-[0.8rem] text-ink-soft">
               ID media: <code>{result.mediaId}</code>
             </p>
+            {result.recordWarning && <p className="mt-1 text-[0.8rem] text-ink-soft">{result.recordWarning}</p>}
             {result.permalink && (
               <a
                 href={result.permalink}
