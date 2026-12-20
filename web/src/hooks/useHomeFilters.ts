@@ -32,7 +32,7 @@ export interface HomeFilters {
   page: number
 }
 
-const RANGE_KEYS: TimeRange[] = ['futuri', 'weekend', 'settimana', 'intervallo']
+const RANGE_KEYS: TimeRange[] = ['futuri', 'stasera', 'domani-sera', 'weekend', 'settimana', 'intervallo']
 const SORT_KEYS: SortKey[] = ['prossimi', 'recenti', 'alfabetico']
 const VIEW_KEYS: CalendarViewMode[] = ['grid', 'list', 'map']
 

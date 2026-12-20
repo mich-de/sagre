@@ -1,6 +1,7 @@
 import type { CalendarEvent } from './googleCalendar'
 import {
   addDays,
+  eventEndExclusive,
   eventEndInclusive,
   eventStart,
   isOngoing,
@@ -17,7 +18,7 @@ import {
  * ------------------------------------------------------------------------- */
 
 export type CalendarViewMode = 'grid' | 'list' | 'map'
-export type TimeRange = 'futuri' | 'weekend' | 'settimana' | 'intervallo'
+export type TimeRange = 'futuri' | 'stasera' | 'domani-sera' | 'weekend' | 'settimana' | 'intervallo'
 export type SortKey = 'prossimi' | 'recenti' | 'alfabetico'
 
 /** Righe per pagina nell'elenco: abbastanza da vedere una giornata intera,
@@ -26,6 +27,8 @@ export const LIST_PAGE_SIZE = 24
 
 export const RANGES: Array<{ key: TimeRange; label: string }> = [
   { key: 'futuri', label: 'In arrivo' },
+  { key: 'stasera', label: 'Stasera' },
+  { key: 'domani-sera', label: 'Domani sera' },
   { key: 'weekend', label: 'Questo fine settimana' },
   { key: 'settimana', label: 'Prossimi 7 giorni' },
   { key: 'intervallo', label: 'Data o periodo' },
@@ -50,6 +53,8 @@ export function inTimeRange(
   /* Vista pubblica: solo in corso e futuri, in ogni filtro. Lo storico
      resta nel calendario sorgente, non sul cartellone. */
   if (isOver(event, now)) return false
+  if (range === 'stasera') return isEveningOn(event, now)
+  if (range === 'domani-sera') return isEveningOn(event, addDays(now, 1))
   if (range === 'intervallo') {
     if (from && startOfDay(eventEndInclusive(event)) < parseEventDate(from)) return false
     if (to && startOfDay(eventStart(event)) > parseEventDate(to)) return false
@@ -64,6 +69,25 @@ export function inTimeRange(
     if (startOfDay(eventStart(event)) > sunday) return false
   }
   return true
+}
+
+
+/** «Stasera» / «Domani sera» (richiesta Michele 20/12): una sola regola per
+ *  chip e Banditore. Vale chi parte dalle 18 in poi quel giorno (veglioni
+ *  23:00+ inclusi) o chi è già iniziato ed è ancora in corso alle 18
+ *  (es. Pizza a Vico 10–22). Fuori: tutto-il-giorno/mostre senza orario
+ *  serale, finiti prima delle 18, inizi 00:00–05:59 (coda della notte
+ *  precedente). */
+export function isEveningOn(event: CalendarEvent, day: Date): boolean {
+  if (event.allDay) return false
+  const evening = startOfDay(day)
+  evening.setHours(18, 0, 0, 0)
+  const start = eventStart(event)
+  if (start >= evening) return startOfDay(start).getTime() === startOfDay(day).getTime()
+  /* Già iniziato quel giorno e ancora in corso alle 18. Chi è iniziato
+     giorni prima (mostre lunghe con orario di comodo) non è «stasera». */
+  if (startOfDay(start).getTime() !== startOfDay(day).getTime() || start.getHours() < 6) return false
+  return eventEndExclusive(event) > evening
 }
 
 /** Una sola categoria alla volta: ogni evento ha una classificazione,

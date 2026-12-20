@@ -152,7 +152,9 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
         <div className="relative min-w-0 flex-1">
         <nav aria-label="Scelte rapide" className="no-scrollbar -my-1 flex items-center gap-1.5 overflow-x-auto py-1 pr-9 md:my-0 md:flex-wrap md:overflow-visible md:py-0 md:pr-0">
           <QuickChip active={isToday} onClick={() => quickDay(todayIso, isToday)}>Oggi</QuickChip>
+          <QuickChip active={range === 'stasera'} onClick={() => onChange({ range: range === 'stasera' ? 'futuri' : 'stasera', view: view === 'grid' ? 'list' : view })}>Stasera</QuickChip>
           <QuickChip active={isTomorrow} onClick={() => quickDay(tomorrowIso, isTomorrow)}>Domani</QuickChip>
+          <QuickChip active={range === 'domani-sera'} onClick={() => onChange({ range: range === 'domani-sera' ? 'futuri' : 'domani-sera', view: view === 'grid' ? 'list' : view })}>Domani sera</QuickChip>
           <QuickChip
             active={range === 'weekend'}
             onClick={() => onChange({ range: range === 'weekend' ? 'futuri' : 'weekend', view: view === 'grid' ? 'list' : view })}
@@ -249,8 +251,10 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
               <Section title="Periodo">
                 <div className="flex flex-wrap gap-1.5">
                   <PanelChip active={isToday} onClick={() => quickDay(todayIso, isToday)}>Oggi</PanelChip>
+                  <PanelChip active={range === 'stasera'} onClick={() => onChange({ range: range === 'stasera' ? 'futuri' : 'stasera', view: view === 'grid' ? 'list' : view })}>Stasera</PanelChip>
                   <PanelChip active={isTomorrow} onClick={() => quickDay(tomorrowIso, isTomorrow)}>Domani</PanelChip>
-                  {RANGES.map((r) => (
+                  <PanelChip active={range === 'domani-sera'} onClick={() => onChange({ range: range === 'domani-sera' ? 'futuri' : 'domani-sera', view: view === 'grid' ? 'list' : view })}>Domani sera</PanelChip>
+                  {RANGES.filter((r) => r.key !== 'stasera' && r.key !== 'domani-sera').map((r) => (
                     <PanelChip
                       key={r.key}
                       active={!isToday && !isTomorrow && range === r.key}

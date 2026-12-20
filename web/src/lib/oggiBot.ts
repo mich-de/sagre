@@ -3,6 +3,7 @@ import { currentLocale } from './i18n'
 import { addDays, eventStart, eventTimeLabel, isOngoing, isOver, occursOn, startOfDay, weekendWindow } from './dates'
 import { dayPartOf, DAY_PARTS, type DayPartId } from './dayparts'
 import { categorize } from './categorize'
+import { isEveningOn } from './filters'
 import { localizedLocation, localizedTitle } from './eventI18n'
 
 /* ---------------------------------------------------------------------------
@@ -144,8 +145,11 @@ export function answerQuery(all: CalendarEvent[], rawQuery: string, now = new Da
     if (re.test(q)) {
       /* Solo chi parte in quella fascia: le mostre tutto-il-giorno non
          diventano "stasera" solo perché a quell'ora sono ancora aperte. */
-      found = found.filter((e) => dayPartOf(e, day) === part)
+      /* «Stasera»/«domani sera»: stessa regola dei chip (dalle 18 in poi o
+         già in corso alle 18), non solo fascia 18–23. */
+      found = part === 'sera' ? found.filter((e) => isEveningOn(e, day)) : found.filter((e) => dayPartOf(e, day) === part)
       if (!weekend && label === 'oggi') label = partLabel
+      else if (!weekend && label === 'domani' && part === 'sera') label = 'domani sera'
       break
     }
   }

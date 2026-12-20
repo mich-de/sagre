@@ -33,6 +33,7 @@ export const TRANSLATIONS: Record<string, TranslationEntry> = {
   "Vai a": { en: "Go to", es: "Ir a", pt: "Ir para" },
   "Oggi": { en: "Today", es: "Hoy", pt: "Hoje" },
   "Domani": { en: "Tomorrow", es: "Mañana", pt: "Amanhã" },
+  "Domani sera": { en: "Tomorrow night", es: "Mañana por la noche", pt: "Amanhã à noite" },
   "Weekend": { en: "Weekend", es: "Fin de semana", pt: "Fim de semana" },
   "Settimana": { en: "Week", es: "Semana", pt: "Semana" },
   "Sto aprendo la mappa…": { en: "Opening the map…", es: "Abriendo el mapa…", pt: "A abrir o mapa…" },

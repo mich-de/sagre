@@ -6,7 +6,7 @@ import { Check, ChevronDown, ChevronUp, Megaphone, Send, Share2, X } from 'lucid
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { answerQuery, eventsOnDay, todayCount, todayShareText, type BotAnswer } from '../lib/oggiBot'
 import { addDays, eventStart, eventTimeLabel, isOngoing, startOfDay } from '../lib/dates'
-import { dayPartOf } from '../lib/dayparts'
+import { isEveningOn } from '../lib/filters'
 import { categorize } from '../lib/categorize'
 import { eventCanonicalUrl } from '../lib/eventUrl'
 import type { CalendarEvent } from '../lib/googleCalendar'
@@ -57,7 +57,7 @@ export function OggiBot() {
   )
   const count = loading ? null : todayCount(events, now)
   const live = today.filter((e) => isOngoing(e, now))
-  const tonight = today.filter((e) => dayPartOf(e, now) === 'sera' || dayPartOf(e, now) === 'notte')
+  const tonight = today.filter((e) => isEveningOn(e, now))
   const next = today.find((e) => !e.allDay && eventStart(e) > now)
   const picks = (today.length ? today : tomorrow).slice(0, 3)
   const picksDay = today.length ? now : addDays(now, 1)
