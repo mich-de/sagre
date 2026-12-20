@@ -36,9 +36,6 @@ public/og-image.jpg
 
 # Generato da scripts/copy-apk.mjs (i manifest aggiornamento restano versionati)
 public/app/*
-!public/app/admin/
-public/app/admin/*
-!public/app/admin/latest.json
 !public/app/yammit/
 public/app/yammit/*
 !public/app/yammit/latest.json

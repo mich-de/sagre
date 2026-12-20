@@ -29,14 +29,12 @@ data class AppUpdateInfo(
 object UpdateChecker {
     private const val TAG = "YammitUpdate"
     private const val MANIFEST_API =
-        "https://api.github.com/repos/mich-de/sagre/contents/web/public/app/admin/latest.json?ref=main"
-    private const val MANIFEST_SITE = "https://yammit.app/app/admin/latest.json"
+        "https://api.github.com/repos/mich-de/sagre/contents/admin-app/latest.json?ref=main"
     private val ALLOWED_HOSTS = setOf(
         "github.com",
         "objects.githubusercontent.com",
         "release-assets.githubusercontent.com",
         "raw.githubusercontent.com",
-        "yammit.app",
     )
     private val SHA256_RE = Regex("^[a-fA-F0-9]{64}$")
 
@@ -56,7 +54,7 @@ object UpdateChecker {
             ""
         }
         var lastError: Exception? = null
-        for (url in listOf(MANIFEST_API, MANIFEST_SITE)) {
+        for (url in listOf(MANIFEST_API)) {
             try {
                 val text = getText(url)
                 val json = JSONObject(text)

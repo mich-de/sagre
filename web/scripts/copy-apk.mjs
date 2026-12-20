@@ -1,7 +1,8 @@
 // Copia gli APK Android firmati nel sito, cosi' si scaricano da yammit.app/app/.
 // Nel repo gli APK stanno in base64 (android-app/release/*.apk.b64):
-// qui si decodifica la versione piu' recente di ciascuna app (utenti e admin)
-// in public/app/ prima della build.
+// qui si decodifica la versione piu' recente dell'app utenti
+// in public/app/ prima della build. L'app admin resta solo su GitHub
+// (scelta Michele 20/12/2026): niente APK/link admin sul portale.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,7 +14,6 @@ mkdirSync(outDir, { recursive: true })
 
 const patterns = [
   /^yammit-v\d+\.\d+\.apk\.b64$/,
-  /^yammit-admin-\d+\.\d+\.\d+\.apk\.b64$/,
 ]
 for (const pattern of patterns) {
   const candidates = readdirSync(releaseDir)
