@@ -8,7 +8,7 @@ export interface DonateLinks {
 
 export const EMPTY_DONATE_LINKS: DonateLinks = {
   revolut: 'https://revolut.me/micdeangelis',
-  paypal: '',
+  paypal: 'https://www.paypal.me/ziomicdeangelis',
   buymeacoffee: '',
 }
 

@@ -99,11 +99,12 @@ data class AppUpdateInfo(
 
 data class DonateLinks(
     val revolut: String = "https://revolut.me/micdeangelis",
-    val paypal: String = "",
+    val paypal: String = "https://www.paypal.me/ziomicdeangelis",
     val buyMeACoffee: String = "",
 ) {
     companion object {
         private const val DEFAULT_REVOLUT = "https://revolut.me/micdeangelis"
+        private const val DEFAULT_PAYPAL = "https://www.paypal.me/ziomicdeangelis"
 
         private fun cleanHttps(raw: String): String {
             val trimmed = raw.trim()
@@ -112,7 +113,7 @@ data class DonateLinks(
 
         fun fromJson(o: JSONObject): DonateLinks = DonateLinks(
             revolut = cleanHttps(o.optString("revolut", "")).ifBlank { DEFAULT_REVOLUT },
-            paypal = cleanHttps(o.optString("paypal", "")),
+            paypal = cleanHttps(o.optString("paypal", "")).ifBlank { DEFAULT_PAYPAL },
             buyMeACoffee = cleanHttps(o.optString("buymeacoffee", "")),
         )
     }
