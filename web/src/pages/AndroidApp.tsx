@@ -65,10 +65,11 @@ export function AndroidApp() {
         </h1>
 
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft sm:text-[1.06rem]">
-          Tutto il cartellone di <strong className="font-bold text-ink">YammIT!</strong> in tasca: sagre, feste di
-          paese, muro delle locandine, <em className="font-semibold text-ink">Swipe night</em> per scegliere dove
-          uscire stasera, preferiti salvati sul telefono e promemoria prima che inizi la festa. Gratuita, leggera,
-          senza account e senza pubblicità.
+          Tutto il cartellone di <strong className="font-bold text-ink">YammIT!</strong> in tasca: filtri rapidi{' '}
+          <strong className="text-ink">Penisola Sorrentina</strong> e <strong className="text-ink">Costiera Amalfitana</strong>,
+          schermata nativa <strong className="text-ink">Meteo &amp; Satellite EUMETSAT</strong> con animazione nuvole,
+          muro delle locandine con zoom, <em className="font-semibold text-ink">Swipe night</em>, preferiti e promemoria.
+          Gratuita, leggera (2,3 MB), senza account e senza pubblicità.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -147,19 +148,16 @@ export function AndroidApp() {
           {/* Schermata 1: Cartellone Eventi */}
           <PhoneMockup
             activeTab="eventi"
-            captionTitle="1. Cartellone & filtri rapidi"
-            captionText="Oggi, Stasera, Weekend, ricerca per paese o categoria ed eventi in evidenza appena apri l’app."
+            captionTitle="1. Cartellone, zone & meteo"
+            captionText="4 contatori Oggi/Stasera/Domani/Weekend, tasti rapidi Penisola Sorrentina e Costiera Amalfitana e meteo live in testata."
           >
             <div className="space-y-2 p-2.5">
               <div className="flex gap-1 overflow-hidden">
-                <span className="rounded-full border border-ink bg-vermiglio px-2 py-0.5 text-[0.55rem] font-black text-white">
-                  Stasera
+                <span className="rounded-full border border-ink bg-vermiglio px-2 py-0.5 text-[0.52rem] font-black text-white">
+                  Penisola Sorrentina
                 </span>
-                <span className="rounded-full border border-ink/40 bg-paper-hi px-2 py-0.5 text-[0.55rem] font-bold text-ink">
-                  Weekend
-                </span>
-                <span className="rounded-full border border-ink bg-limone px-2 py-0.5 text-[0.55rem] font-black text-ink">
-                  Swipe
+                <span className="rounded-full border border-ink bg-limone px-2 py-0.5 text-[0.52rem] font-black text-ink">
+                  13° Meteo
                 </span>
               </div>
 
@@ -201,8 +199,8 @@ export function AndroidApp() {
           {/* Schermata 2: Muro Locandine */}
           <PhoneMockup
             activeTab="locandine"
-            captionTitle="2. Il muro delle Locandine"
-            captionText="Le locandine vere affisse in griglia, filtrabili per giorno, paese e categoria, più la locandina standard YammIT!."
+            captionTitle="2. Locandine, zoom & multi-foto"
+            captionText="Ricerca, filtro Solo originali, Penisola Sorrentina, galleria scorrevole per eventi con più locandine e pinch-to-zoom."
           >
             <div className="bg-ink px-2.5 py-2 text-paper-hi">
               <span className="inline-block rounded-full bg-limone px-1.5 py-0.5 text-[0.44rem] font-black text-ink uppercase">
@@ -274,11 +272,11 @@ export function AndroidApp() {
             </div>
           </PhoneMockup>
 
-          {/* Schermata 4: Preferiti, Promemoria & Caffè */}
+          {/* Schermata 4: Meteo, Satellite & Caffè */}
           <PhoneMockup
             activeTab="preferiti"
-            captionTitle="4. Preferiti, avvisi & caffè"
-            captionText="Salva le feste che non vuoi perdere, ricevi i promemoria automatici e aggiorna l’app con un tocco."
+            captionTitle="4. Meteo Satellite, Novità & caffè"
+            captionText="Satellite EUMETSAT live con animazione nuvole, bollettino paese per paese, cronologia Novità completa e promemoria."
           >
             <div className="space-y-2 p-2.5">
               <div className="rounded-[10px] border-[1.5px] border-ink bg-limone p-2">

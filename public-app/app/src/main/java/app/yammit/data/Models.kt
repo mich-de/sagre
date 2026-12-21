@@ -23,6 +23,7 @@ data class Event(
     val end: String,
     val allDay: Boolean,
     val photoUrl: String?,
+    val photoUrls: List<String> = emptyList(),
     val created: String = "",
     val updated: String = "",
     val autoAi: String = "",
@@ -31,19 +32,34 @@ data class Event(
     val timed: Boolean get() = !allDay && start.contains('T')
 
     companion object {
-        fun fromJson(o: JSONObject) = Event(
-            id = o.optString("id"),
-            title = o.optString("title"),
-            description = o.optString("description"),
-            location = o.optString("location"),
-            start = o.optString("start"),
-            end = o.optString("end").ifBlank { o.optString("start") },
-            allDay = o.optBoolean("allDay", false),
-            photoUrl = o.optString("photoUrl").takeIf { it.isNotBlank() && !o.isNull("photoUrl") },
-            created = o.optString("created"),
-            updated = o.optString("updated"),
-            autoAi = o.optString("autoAi"),
-        )
+        fun fromJson(o: JSONObject): Event {
+            val single = o.optString("photoUrl").takeIf { it.isNotBlank() && !o.isNull("photoUrl") }
+            val multiArr = o.optJSONArray("photoUrls")
+            val multi = if (multiArr != null && multiArr.length() > 0) {
+                buildList {
+                    for (i in 0 until multiArr.length()) {
+                        val s = multiArr.optString(i).trim()
+                        if (s.isNotBlank()) add(s)
+                    }
+                }
+            } else {
+                listOfNotNull(single)
+            }
+            return Event(
+                id = o.optString("id"),
+                title = o.optString("title"),
+                description = o.optString("description"),
+                location = o.optString("location"),
+                start = o.optString("start"),
+                end = o.optString("end").ifBlank { o.optString("start") },
+                allDay = o.optBoolean("allDay", false),
+                photoUrl = single,
+                photoUrls = multi,
+                created = o.optString("created"),
+                updated = o.optString("updated"),
+                autoAi = o.optString("autoAi"),
+            )
+        }
     }
 }
 
@@ -56,6 +72,7 @@ fun Event.toJson(): JSONObject = JSONObject().apply {
     put("end", end)
     put("allDay", allDay)
     put("photoUrl", photoUrl ?: JSONObject.NULL)
+    if (photoUrls.isNotEmpty()) put("photoUrls", JSONArray(photoUrls))
     put("created", created)
     put("updated", updated)
     put("autoAi", autoAi)

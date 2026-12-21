@@ -148,28 +148,41 @@ fun PosterImage(
     contentDescription: String? = null,
     contentScale: ContentScale = ContentScale.Crop,
     maxSize: Int = 480,
+    fallback: (@Composable () -> Unit)? = null,
 ) {
     var image by remember(url, maxSize) {
         mutableStateOf(if (url.isNullOrBlank()) null else PosterLoader.cached(url, maxSize))
     }
+    var failed by remember(url, maxSize) {
+        mutableStateOf(url.isNullOrBlank())
+    }
     LaunchedEffect(url, maxSize) {
         if (url.isNullOrBlank()) {
             image = null
+            failed = true
             return@LaunchedEffect
         }
-        image = PosterLoader.cached(url, maxSize)
-        if (image == null) image = PosterLoader.load(url, maxSize)
+        val cached = PosterLoader.cached(url, maxSize)
+        if (cached != null) {
+            image = cached
+            failed = false
+        } else {
+            failed = false
+            val loaded = PosterLoader.load(url, maxSize)
+            image = loaded
+            failed = loaded == null
+        }
     }
     val current = image
-    if (current != null) {
-        Image(
+    when {
+        current != null -> Image(
             bitmap = current,
             contentDescription = contentDescription,
             contentScale = contentScale,
             modifier = modifier,
         )
-    } else {
-        PosterPlaceholder(modifier)
+        failed && fallback != null -> fallback()
+        else -> PosterPlaceholder(modifier)
     }
 }
 

@@ -19,20 +19,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import app.yammit.data.TimeRange
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -113,20 +126,35 @@ fun PostersScreen(vm: PublicViewModel) {
     val lang = vm.lang
     val listState = rememberLazyListState()
     var day by remember { mutableStateOf<LocalDate?>(null) }
+    var weekendOnly by remember { mutableStateOf(false) }
     var place by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    var onlyReal by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf<String?>(null) }
     var page by remember { mutableStateOf(0) }
     var pickingDay by remember { mutableStateOf(false) }
     var placeMenu by remember { mutableStateOf(false) }
 
     val items = remember(vm.events) { buildPosterWall(vm.events, Instant.now()) }
+    val realCount = remember(items) { items.count { it.posterUrl != null } }
     val places = remember(items) { Places.collectPlaces(items.flatMap { it.dates }) }
+    val today = EventDates.todayInRome()
 
-    val dayPlaceFiltered = remember(items, day, place) {
+    val dayPlaceFiltered = remember(items, day, weekendOnly, place, query, onlyReal) {
+        val tokens = Places.normalize(query).split(' ').filter { it.isNotBlank() }
+        val now = Instant.now()
         items.filter { item ->
+            if (onlyReal && item.posterUrl == null) return@filter false
             val dayOk = day == null || item.dates.any { EventDates.occursOn(it, day!!) }
+            val wkOk = !weekendOnly || item.dates.any { EventDates.inTimeRange(it, TimeRange.WEEKEND, null, null, now) }
             val placeOk = place.isBlank() || item.dates.any { Places.inPlace(it, place) }
-            dayOk && placeOk
+            val queryOk = tokens.isEmpty() || run {
+                val hay = Places.normalize(
+                    item.dates.joinToString(" ") { "${it.title} ${it.location} ${it.description}" },
+                )
+                tokens.all { hay.contains(it) }
+            }
+            dayOk && wkOk && placeOk && queryOk
         }
     }
     val counts = remember(dayPlaceFiltered) {
@@ -139,7 +167,7 @@ fun PostersScreen(vm: PublicViewModel) {
         if (category == null) dayPlaceFiltered else dayPlaceFiltered.filter { it.categoryKey == category }
     }
 
-    LaunchedEffect(day, place, category) {
+    LaunchedEffect(day, weekendOnly, place, query, onlyReal, category) {
         page = 0
     }
     LaunchedEffect(page) {
@@ -150,17 +178,22 @@ fun PostersScreen(vm: PublicViewModel) {
     val safePage = page.coerceIn(0, totalPages - 1)
     val paged = shown.drop(safePage * PAGE_SIZE).take(PAGE_SIZE)
     val rows = paged.chunked(2)
-    val filtersActive = day != null || place.isNotBlank() || category != null
+    val filtersActive = day != null || weekendOnly || place.isNotBlank() || query.isNotBlank() || onlyReal || category != null
 
-    LazyColumn(
-        state = listState,
+    PullToRefreshBox(
+        isRefreshing = vm.refreshing,
+        onRefresh = { vm.refresh() },
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(bottom = 28.dp),
     ) {
-        item(key = "posters_hero") {
-            PostersHero(lang, items.size)
-        }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(bottom = 28.dp),
+        ) {
+            item(key = "posters_hero") {
+                PostersHero(lang, items.size, realCount, onlyReal) { onlyReal = !onlyReal }
+            }
 
         if (vm.refreshing) {
             item(key = "posters_refreshing") {
@@ -205,27 +238,114 @@ fun PostersScreen(vm: PublicViewModel) {
             else -> {
                 item(key = "posters_filters") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Barra ricerca rapida locandine
+                        val searchShape = RoundedCornerShape(14.dp)
+                        Row(
+                            modifier = Modifier
+                                .padding(horizontal = 14.dp)
+                                .fillMaxWidth()
+                                .clip(searchShape)
+                                .background(PaperHi)
+                                .border(1.5.dp, Ink, searchShape)
+                                .padding(start = 11.dp, end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Outlined.Search, contentDescription = null, tint = Ink, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Box(Modifier.weight(1f).padding(vertical = 9.dp), contentAlignment = Alignment.CenterStart) {
+                                if (query.isEmpty()) {
+                                    Text(
+                                        text = UiStrings.t(lang, "search_hint"),
+                                        color = InkFaint,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                BasicTextField(
+                                    value = query,
+                                    onValueChange = { query = it },
+                                    singleLine = true,
+                                    textStyle = TextStyle(color = Ink, fontSize = 13.5.sp, fontWeight = FontWeight.Bold),
+                                    cursorBrush = SolidColor(Vermiglio),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            if (query.isNotBlank()) {
+                                IconButton(onClick = { query = "" }, modifier = Modifier.size(34.dp)) {
+                                    Icon(Icons.Outlined.Close, contentDescription = null, tint = Ink, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        }
+
+                        // Filtri rapidi data + zone (Penisola Sorrentina, Costiera Amalfitana) + paese
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState())
                                 .padding(horizontal = 14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             YammChip(
-                                text = day?.let { "${UiStrings.t(lang, "posters_day")}: ${EventDates.formatDay(it, lang)}" }
-                                    ?: UiStrings.t(lang, "posters_day"),
-                                selected = day != null,
-                                onClick = { pickingDay = true },
-                                dotColor = if (day != null) Vermiglio else null,
+                                text = UiStrings.t(lang, "range_today"),
+                                selected = day == today,
+                                onClick = {
+                                    weekendOnly = false
+                                    day = if (day == today) null else today
+                                },
+                                dotColor = if (day == today) Vermiglio else null,
                             )
+                            YammChip(
+                                text = UiStrings.t(lang, "weekend_short"),
+                                selected = weekendOnly,
+                                onClick = {
+                                    day = null
+                                    weekendOnly = !weekendOnly
+                                },
+                            )
+                            YammChip(
+                                text = day?.takeIf { it != today }?.let { "${UiStrings.t(lang, "posters_day")}: ${EventDates.formatDay(it, lang)}" }
+                                    ?: UiStrings.t(lang, "posters_day"),
+                                selected = day != null && day != today,
+                                onClick = { pickingDay = true },
+                                dotColor = if (day != null && day != today) Vermiglio else null,
+                            )
+                            for (area in Places.AREAS) {
+                                val on = place.isNotBlank() && Places.normalize(place) == Places.normalize(area.name)
+                                Surface(
+                                    modifier = Modifier.clickable { place = if (on) "" else area.name },
+                                    shape = RoundedCornerShape(50),
+                                    color = if (on) Vermiglio else Limone,
+                                    border = androidx.compose.foundation.BorderStroke(1.4.dp, Ink),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.Place,
+                                            contentDescription = null,
+                                            tint = if (on) Limone else Vermiglio,
+                                            modifier = Modifier.size(13.dp),
+                                        )
+                                        Text(
+                                            text = area.name,
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Black,
+                                            color = if (on) PaperHi else Ink,
+                                        )
+                                    }
+                                }
+                            }
                             Box {
                                 YammChip(
-                                    text = place.ifBlank { UiStrings.t(lang, "place") },
-                                    selected = place.isNotBlank(),
+                                    text = place.takeIf { it.isNotBlank() && !Places.isArea(it) } ?: UiStrings.t(lang, "place"),
+                                    selected = place.isNotBlank() && !Places.isArea(place),
                                     onClick = { placeMenu = true },
-                                    dotColor = if (place.isNotBlank()) Foglia else null,
+                                    dotColor = if (place.isNotBlank() && !Places.isArea(place)) Foglia else null,
                                 )
                                 DropdownMenu(
                                     expanded = placeMenu,
@@ -239,6 +359,15 @@ fun PostersScreen(vm: PublicViewModel) {
                                             placeMenu = false
                                         },
                                     )
+                                    for (area in Places.AREAS) {
+                                        DropdownMenuItem(
+                                            text = { Text(area.name, fontWeight = FontWeight.Black, color = Vermiglio) },
+                                            onClick = {
+                                                place = area.name
+                                                placeMenu = false
+                                            },
+                                        )
+                                    }
                                     for (p in places) {
                                         DropdownMenuItem(
                                             text = { Text(p) },
@@ -250,13 +379,17 @@ fun PostersScreen(vm: PublicViewModel) {
                                     }
                                 }
                             }
-                            if (day != null || place.isNotBlank()) {
+                            if (filtersActive) {
                                 YammChip(
-                                    text = UiStrings.t(lang, "posters_clear_day_place"),
+                                    text = UiStrings.t(lang, "clear_filters"),
                                     selected = false,
                                     onClick = {
                                         day = null
+                                        weekendOnly = false
                                         place = ""
+                                        query = ""
+                                        onlyReal = false
+                                        category = null
                                     },
                                 )
                             }
@@ -324,7 +457,10 @@ fun PostersScreen(vm: PublicViewModel) {
                             actionLabel = if (filtersActive) UiStrings.t(lang, "clear_filters") else null,
                             onAction = if (filtersActive) ({
                                 day = null
+                                weekendOnly = false
                                 place = ""
+                                query = ""
+                                onlyReal = false
                                 category = null
                             }) else null,
                         )
@@ -366,6 +502,7 @@ fun PostersScreen(vm: PublicViewModel) {
             }
         }
     }
+    }
 
     if (pickingDay) {
         val initial = day?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
@@ -374,6 +511,7 @@ fun PostersScreen(vm: PublicViewModel) {
             onDismissRequest = { pickingDay = false },
             confirmButton = {
                 TextButton(onClick = {
+                    weekendOnly = false
                     day = state.selectedDateMillis?.let {
                         Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
                     }
@@ -394,17 +532,24 @@ fun PostersScreen(vm: PublicViewModel) {
 }
 
 @Composable
-private fun PostersHero(lang: String, total: Int) {
+private fun PostersHero(
+    lang: String,
+    total: Int,
+    realCount: Int,
+    onlyReal: Boolean,
+    onToggleOnlyReal: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(Ink)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Surface(
                 shape = RoundedCornerShape(50),
@@ -417,32 +562,51 @@ private fun PostersHero(lang: String, total: Int) {
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 0.6.sp,
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                 )
             }
             Spacer(Modifier.weight(1f))
+            Surface(
+                modifier = Modifier.clickable(onClick = onToggleOnlyReal),
+                shape = RoundedCornerShape(50),
+                color = if (onlyReal) Vermiglio else PaperHi.copy(alpha = 0.14f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, if (onlyReal) Limone else PaperHi.copy(alpha = 0.35f)),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(Icons.Outlined.Image, contentDescription = null, tint = PaperHi, modifier = Modifier.size(13.dp))
+                    Text(
+                        text = "${UiStrings.t(lang, "posters_only_real")} · $realCount",
+                        color = PaperHi,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = UiStrings.t(lang, "posters_title"),
+                fontFamily = YammDisplay,
+                fontSize = 26.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.Black,
+                color = PaperHi,
+            )
             Text(
                 text = UiStrings.t(lang, "posters_count", "n" to total.toString()),
-                color = PaperHi.copy(alpha = 0.8f),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
+                color = Limone,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Black,
             )
         }
-        Text(
-            text = UiStrings.t(lang, "posters_title"),
-            fontFamily = YammDisplay,
-            fontSize = 32.sp,
-            lineHeight = 32.sp,
-            fontWeight = FontWeight.Black,
-            color = PaperHi,
-        )
-        Text(
-            text = UiStrings.t(lang, "posters_sub"),
-            fontSize = 12.5.sp,
-            lineHeight = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = PaperHi.copy(alpha = 0.82f),
-        )
     }
 }
 
@@ -482,6 +646,14 @@ private fun PosterWallCard(
                     contentDescription = display.title,
                     contentScale = ContentScale.Fit,
                     maxSize = 520,
+                    fallback = {
+                        StandardPoster(
+                            event = event,
+                            display = display,
+                            lang = lang,
+                            modifier = Modifier.matchParentSize(),
+                        )
+                    },
                 )
             } else {
                 StandardPoster(
@@ -498,6 +670,15 @@ private fun PosterWallCard(
                         text = badge.label,
                         background = badge.background,
                         foreground = badge.foreground,
+                    )
+                }
+            }
+            if (item.dates.size > 1) {
+                Box(Modifier.align(Alignment.BottomEnd).padding(6.dp)) {
+                    Pill(
+                        text = UiStrings.t(lang, "posters_dates_badge", "n" to item.dates.size.toString()),
+                        background = Ink,
+                        foreground = Limone,
                     )
                 }
             }

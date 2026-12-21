@@ -33,9 +33,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -74,6 +77,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.yammit.data.AppUpdateInfo
 import app.yammit.data.UiStrings
+import app.yammit.data.WeatherApi
 import app.yammit.notifications.EventNotifier
 import app.yammit.notifications.EXTRA_OPEN_EVENT_KEY
 import app.yammit.notifications.ReminderScheduler
@@ -91,9 +95,11 @@ import app.yammit.ui.Paper
 import app.yammit.ui.Paper2
 import app.yammit.ui.PaperHi
 import app.yammit.ui.PostersScreen
+import app.yammit.ui.SantaHatBadge
 import app.yammit.ui.SettingsScreen
 import app.yammit.ui.TileStrip
 import app.yammit.ui.Vermiglio
+import app.yammit.ui.WeatherScreen
 import app.yammit.ui.YammTheme
 import app.yammit.ui.YammWordmark
 import app.yammit.ui.hardShadow
@@ -210,6 +216,12 @@ private fun PublicApp(
         return
     }
 
+    if (vm.weatherOpen) {
+        BackHandler { vm.closeWeather() }
+        WeatherScreen(vm = vm, onBack = { vm.closeWeather() })
+        return
+    }
+
     val selected = vm.selectedEvent
     if (selected != null) {
         BackHandler { vm.closeEvent() }
@@ -247,26 +259,37 @@ private fun PublicApp(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             val logoShape = RoundedCornerShape(4.dp)
-                            Box(
-                                modifier = Modifier
-                                    .width(48.dp)
-                                    .height(42.dp)
-                                    .hardShadow(radius = 4.dp, offset = 2.5.dp)
-                                    .clip(logoShape)
-                                    .background(PaperHi)
-                                    .border(1.5.dp, Ink, logoShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                BanditoreMark(
+                            val christmas = WeatherApi.isChristmasHeaderActive()
+                            Box(modifier = Modifier.size(width = 52.dp, height = 46.dp)) {
+                                Box(
                                     modifier = Modifier
-                                        .height(31.dp)
-                                        .aspectRatio(132f / 112f),
-                                    contentDescription = "YammIT! — il Banditore",
-                                )
+                                        .align(Alignment.BottomStart)
+                                        .width(48.dp)
+                                        .height(42.dp)
+                                        .hardShadow(radius = 4.dp, offset = 2.5.dp)
+                                        .clip(logoShape)
+                                        .background(PaperHi)
+                                        .border(1.5.dp, Ink, logoShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    BanditoreMark(
+                                        modifier = Modifier
+                                            .height(31.dp)
+                                            .aspectRatio(132f / 112f),
+                                        contentDescription = "YammIT! — il Banditore",
+                                    )
+                                }
+                                if (christmas) {
+                                    SantaHatBadge(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .size(width = 24.dp, height = 20.dp),
+                                    )
+                                }
                             }
-                            Spacer(Modifier.width(10.dp))
+                            Spacer(Modifier.width(9.dp))
                             Column(Modifier.weight(1f)) {
-                                YammWordmark(light = true, fontSize = 25.sp)
+                                YammWordmark(light = true, fontSize = 24.sp)
                                 Text(
                                     text = UiStrings.t(lang, "app_tagline").uppercase(),
                                     fontSize = 8.5.sp,
@@ -278,7 +301,42 @@ private fun PublicApp(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(6.dp))
+                            // Pillola Meteo & Satellite sempre accessibile dalla testata
+                            val sorrentoSpot = vm.weatherSpots.firstOrNull()
+                            val meteoShape = RoundedCornerShape(8.dp)
+                            Row(
+                                modifier = Modifier
+                                    .height(42.dp)
+                                    .hardShadow(radius = 8.dp, offset = 2.dp)
+                                    .clip(meteoShape)
+                                    .background(Limone)
+                                    .border(1.5.dp, Ink, meteoShape)
+                                    .clickable { vm.openWeather() }
+                                    .padding(horizontal = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = when {
+                                        sorrentoSpot == null -> Icons.Outlined.Cloud
+                                        sorrentoSpot.rain > 0 || WeatherApi.isRainCode(sorrentoSpot.code) -> Icons.Outlined.WaterDrop
+                                        sorrentoSpot.code == 0 -> Icons.Outlined.WbSunny
+                                        else -> Icons.Outlined.Cloud
+                                    },
+                                    contentDescription = UiStrings.t(lang, "weather_title"),
+                                    tint = if (sorrentoSpot != null && sorrentoSpot.rain > 0) Vermiglio else Ink,
+                                    modifier = Modifier.size(17.dp),
+                                )
+                                Text(
+                                    text = sorrentoSpot?.let { "${it.temp}°" } ?: "Meteo",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Black,
+                                    color = Ink,
+                                    maxLines = 1,
+                                )
+                            }
+                            Spacer(Modifier.width(6.dp))
                             val busy = vm.refreshing || (vm.tab == MainTab.NEWS && vm.changelogLoading)
                             val refreshShape = RoundedCornerShape(8.dp)
                             Box(
@@ -290,6 +348,7 @@ private fun PublicApp(
                                     .border(1.5.dp, Ink, refreshShape)
                                     .clickable(enabled = !busy) {
                                         if (vm.tab == MainTab.NEWS) vm.reloadChangelog() else vm.refresh()
+                                        vm.loadWeather(force = true)
                                     },
                                 contentAlignment = Alignment.Center,
                             ) {

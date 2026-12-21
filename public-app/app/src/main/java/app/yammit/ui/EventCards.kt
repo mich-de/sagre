@@ -156,6 +156,7 @@ fun EventGridCard(
                     modifier = Modifier.matchParentSize(),
                     contentDescription = display.title,
                     maxSize = 420,
+                    fallback = { StandardPoster(event, display, lang, Modifier.matchParentSize()) },
                 )
             } else {
                 StandardPoster(event, display, lang, Modifier.matchParentSize())
@@ -291,6 +292,7 @@ fun EventWideCard(
                     modifier = Modifier.fillMaxWidth().fillMaxHeight(),
                     contentDescription = display.title,
                     maxSize = 480,
+                    fallback = { StandardPoster(event, display, lang, Modifier.fillMaxWidth().fillMaxHeight()) },
                 )
             } else {
                 StandardPoster(event, display, lang, Modifier.fillMaxWidth().fillMaxHeight())

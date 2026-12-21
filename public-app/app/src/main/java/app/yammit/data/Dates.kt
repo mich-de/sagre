@@ -125,6 +125,7 @@ object EventDates {
                 val nightEnd = today.plusDays(1).atTime(LocalTime.of(6, 0)).atZone(ROME).toInstant()
                 startInstant(event).isBefore(nightEnd) && endExclusiveInstant(event).isAfter(eveningStart)
             }
+            TimeRange.TOMORROW -> isTomorrow(event, now.atZone(ROME).toLocalDate())
             TimeRange.WEEKEND -> {
                 val (sat, sun) = weekendWindow(now.atZone(ROME).toLocalDate())
                 !endDay.isBefore(sat) && !startDay.isAfter(sun)

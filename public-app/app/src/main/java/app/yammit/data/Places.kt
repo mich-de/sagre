@@ -2,12 +2,64 @@ package app.yammit.data
 
 import java.text.Normalizer
 
-/** Il paese ricavato dal campo luogo, stessa logica del sito. */
+data class PlaceArea(val name: String, val towns: List<String>)
+
+/** Il paese e le macro-zone ricavati dal campo luogo, stessa logica del sito. */
 object Places {
     private val COUNTRY = Regex("^(italia|italy|it)$", RegexOption.IGNORE_CASE)
     private val CAP_TOWN = Regex("^(\\d{5})\\s+(.+?)(?:\\s+[A-Z]{2})?$")
     private val SIGLA = Regex("^[a-z]{2}$", RegexOption.IGNORE_CASE)
     private val HAS_LETTERS = Regex("[A-Za-zÀ-ÿ]")
+
+    val AREAS: List<PlaceArea> = listOf(
+        PlaceArea(
+            name = "Penisola Sorrentina",
+            towns = listOf(
+                "Sorrento",
+                "Sant'Agnello",
+                "Piano di Sorrento",
+                "Meta",
+                "Vico Equense",
+                "Massa Lubrense",
+            ),
+        ),
+        PlaceArea(
+            name = "Costiera Amalfitana",
+            towns = listOf(
+                "Positano",
+                "Praiano",
+                "Furore",
+                "Conca dei Marini",
+                "Amalfi",
+                "Atrani",
+                "Ravello",
+                "Scala",
+                "Minori",
+                "Maiori",
+                "Tramonti",
+                "Cetara",
+                "Vietri sul Mare",
+            ),
+        ),
+    )
+
+    val QUICK_TOWNS: List<String> = listOf(
+        "Sorrento",
+        "Piano di Sorrento",
+        "Vico Equense",
+        "Sant'Agnello",
+        "Meta",
+        "Massa Lubrense",
+        "Positano",
+        "Amalfi",
+        "Castellammare di Stabia",
+        "Pompei",
+        "Salerno",
+    )
+
+    private val AREA_BY_KEY: Map<String, Set<String>> = AREAS.associate { area ->
+        normalize(area.name) to area.towns.map { normalize(it) }.toSet()
+    }
 
     fun placeSegments(location: String): List<String> {
         val parts = location.replace('(', ',').replace(')', ',')
@@ -25,7 +77,7 @@ object Places {
     fun placeOf(location: String): String? = placeSegments(location).firstOrNull()
 
     fun normalize(value: String): String {
-        val nfd = Normalizer.normalize(value, Normalizer.Form.NFD)
+        val nfd = Normalizer.normalize(value.replace('’', '\''), Normalizer.Form.NFD)
         return nfd.replace(Regex("\\p{M}+"), "").lowercase().replace(Regex("\\s+"), " ").trim()
     }
 
@@ -39,11 +91,19 @@ object Places {
         return map.values.sortedWith { a, b -> a.lowercase().compareTo(b.lowercase()) }
     }
 
+    fun isArea(place: String): Boolean = normalize(place) in AREA_BY_KEY
+
     fun inPlace(event: Event, place: String): Boolean {
         if (place.isBlank()) return true
         val key = normalize(place)
-        val own = placeOf(event.location)
-        if (own != null && normalize(own) == key) return true
-        return normalize(event.location).contains(key)
+        val areaTowns = AREA_BY_KEY[key]
+        val own = placeOf(event.location)?.let { normalize(it) }
+        val full = normalize(event.location)
+        if (areaTowns != null) {
+            if (own != null && own in areaTowns) return true
+            return areaTowns.any { town -> full.contains(town) }
+        }
+        if (own != null && own == key) return true
+        return full.contains(key)
     }
 }

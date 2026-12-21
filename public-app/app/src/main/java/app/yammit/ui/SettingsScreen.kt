@@ -33,7 +33,9 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Language
@@ -316,6 +318,68 @@ fun SettingsScreen(
                             text = UiStrings.t(lang, "exact_alarm_enable"),
                             fontWeight = FontWeight.Black,
                             fontSize = 13.sp,
+                        )
+                    }
+                }
+            }
+        }
+
+        item(key = "quick_tools") {
+            ActionCard(modifier = Modifier.padding(horizontal = 14.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Limone.copy(alpha = 0.55f))
+                        .border(1.3.dp, Ink, RoundedCornerShape(14.dp))
+                        .clickable { vm.openWeather() }
+                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconBubble(icon = Icons.Outlined.Cloud, background = PaperHi)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = UiStrings.t(lang, "weather_title"),
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Ink,
+                        )
+                        Text(
+                            text = UiStrings.t(lang, "weather_sub"),
+                            fontSize = 11.5.sp,
+                            color = InkSoft,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Paper)
+                        .border(1.3.dp, Ink, RoundedCornerShape(14.dp))
+                        .clickable { openExternalUrl(context, "${EventLinks.SITE_ORIGIN}/#/segnala") }
+                        .padding(horizontal = 12.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconBubble(icon = Icons.Outlined.AddCircleOutline, background = Limone)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = UiStrings.t(lang, "report_event_title"),
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Ink,
+                        )
+                        Text(
+                            text = UiStrings.t(lang, "report_event_sub"),
+                            fontSize = 11.5.sp,
+                            color = InkSoft,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

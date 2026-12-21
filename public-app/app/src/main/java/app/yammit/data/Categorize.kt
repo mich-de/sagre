@@ -26,7 +26,8 @@ object Categorize {
 
     private val RULES = listOf(
         Rule(Regex("\\bbrunch\\b|\\bbranch\\b|christmas breakfast|babbo natale a colazione", RegexOption.IGNORE_CASE), "brunch-natalizi", true),
-        Rule(Regex("tombol(?:a|ata|ate|e)\\s+scostumat", RegexOption.IGNORE_CASE), "tombolata"),
+        Rule(Regex("\\btombol(?:a|ata|ate|e|on[ei]|in[aeio]|acci[ae])\\b|\\bscostumat[aeio]\\b", RegexOption.IGNORE_CASE), "tombolata", true),
+        Rule(Regex("tombol(?:a|ata|ate|e|on[ei]|in[aeio])(?:\\s+\\S+){0,4}\\s+scostumat", RegexOption.IGNORE_CASE), "tombolata"),
         Rule(Regex("presep(?:e|i)\\s+viventi?|['’]o\\s+presepio", RegexOption.IGNORE_CASE), "presepe-vivente"),
         Rule(
             Regex(

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,17 +37,20 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.LocalCafe
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.Whatshot
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
@@ -64,6 +66,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -83,6 +86,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,9 +97,11 @@ import app.yammit.data.Categorize
 import app.yammit.data.Event
 import app.yammit.data.EventDates
 import app.yammit.data.EventLinks
+import app.yammit.data.Places
 import app.yammit.data.SortKey
 import app.yammit.data.TimeRange
 import app.yammit.data.UiStrings
+import app.yammit.data.WeatherApi
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -105,25 +111,37 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
     var showFilters by remember { mutableStateOf(false) }
     var showCoffee by remember { mutableStateOf(false) }
     val lang = vm.lang
+    val context = LocalContext.current
     val listState = rememberLazyListState()
 
-    val tonightCount = remember(vm.events) {
-        val now = Instant.now()
-        vm.events.count {
-            !EventDates.isOver(it, now) &&
-                EventDates.inTimeRange(it, TimeRange.TONIGHT, null, null, now)
-        }
+    val isFiltering = vm.activeFilterCount > 0 || vm.query.isNotBlank()
+    val timeBase = vm.timeBaseEvents()
+    val placeBase = vm.placeBaseEvents()
+    val now = Instant.now()
+
+    val todayCount = remember(timeBase) {
+        timeBase.count { EventDates.inTimeRange(it, TimeRange.TODAY, null, null, now) }
     }
+    val tonightCount = remember(timeBase) {
+        timeBase.count { EventDates.inTimeRange(it, TimeRange.TONIGHT, null, null, now) }
+    }
+    val tomorrowCount = remember(timeBase) {
+        timeBase.count { EventDates.inTimeRange(it, TimeRange.TOMORROW, null, null, now) }
+    }
+    val weekendCount = remember(timeBase) {
+        timeBase.count { EventDates.inTimeRange(it, TimeRange.WEEKEND, null, null, now) }
+    }
+
     val hotEvents = remember(vm.events) {
-        val now = Instant.now()
+        val t = Instant.now()
         vm.visibleEvents
             .filter {
-                EventDates.isOngoing(it, now) ||
+                EventDates.isOngoing(it, t) ||
                     EventDates.isToday(it) ||
-                    EventDates.inTimeRange(it, TimeRange.TONIGHT, null, null, now)
+                    EventDates.inTimeRange(it, TimeRange.TONIGHT, null, null, t)
             }
             .sortedWith(
-                compareByDescending<Event> { EventDates.isOngoing(it, now) }
+                compareByDescending<Event> { EventDates.isToday(it) && !EventDates.isMultiDay(it) }
                     .thenBy { EventDates.startInstant(it) },
             )
             .take(8)
@@ -133,97 +151,84 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
         listState.scrollToItem(0)
     }
 
-    LazyColumn(
-        state = listState,
+    PullToRefreshBox(
+        isRefreshing = vm.refreshing,
+        onRefresh = {
+            vm.refresh()
+            vm.loadWeather(force = true)
+        },
         modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(bottom = 28.dp),
     ) {
-        item(key = "hero") {
-            HeroHeader(vm = vm, onQuickRange = { vm.updateRange(it) })
-        }
-
-        if (!vm.notificationsAllowed) {
-            item(key = "notif_banner") {
-                NoticeBanner(
-                    text = UiStrings.t(lang, "notifications_off_banner"),
-                    actionLabel = UiStrings.t(lang, "enable"),
-                    onAction = onEnableNotifications,
-                    modifier = Modifier.padding(horizontal = 14.dp),
-                )
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(bottom = 28.dp),
+        ) {
+            item(key = "hero") {
+                HeroHeader(vm = vm, totalCount = vm.visibleEvents.size)
             }
-        }
 
-        item(key = "bento") {
-            BentoRow(
-                lang = lang,
-                tonightCount = tonightCount,
-                tonightSelected = vm.range == TimeRange.TONIGHT,
-                onDiscover = { vm.openDiscover() },
-                onTonight = {
-                    vm.updateRange(if (vm.range == TimeRange.TONIGHT) TimeRange.UPCOMING else TimeRange.TONIGHT)
-                },
-            )
-        }
-
-        if (vm.refreshing) {
-            item(key = "refreshing") {
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth().height(5.dp),
-                    color = Vermiglio,
-                    trackColor = Paper2,
-                )
-            }
-        }
-
-        if (vm.loadError && vm.events.isNotEmpty()) {
-            item(key = "load_error_banner") {
-                ErrorCard(
-                    message = UiStrings.t(lang, "network_error"),
-                    retryLabel = UiStrings.t(lang, "retry"),
-                    onRetry = { vm.refresh() },
-                    modifier = Modifier.padding(horizontal = 14.dp),
-                )
-            }
-        }
-
-        if (!vm.loading && vm.events.isNotEmpty()) {
-            if (hotEvents.isNotEmpty()) {
-                item(key = "hot") {
-                    HotRail(vm = vm, events = hotEvents)
-                }
-            }
-            item(key = "vibes") {
-                VibesRail(vm)
-            }
-            item(key = "toolbar") {
-                ResultsToolbar(
-                    vm = vm,
-                    onOpenFilters = { showFilters = true },
-                    onCycleSort = {
-                        vm.updateSort(
-                            when (vm.sort) {
-                                SortKey.NEXT -> SortKey.RECENT
-                                SortKey.RECENT -> SortKey.ALPHA
-                                SortKey.ALPHA -> SortKey.NEXT
-                            },
-                        )
-                    },
-                )
-            }
-        }
-
-        when {
-            vm.loading && vm.events.isEmpty() -> {
-                item(key = "loading") {
-                    LoadingCard(
-                        UiStrings.t(lang, "loading"),
+            if (!vm.notificationsAllowed) {
+                item(key = "notif_banner") {
+                    NoticeBanner(
+                        text = UiStrings.t(lang, "notifications_off_banner"),
+                        actionLabel = UiStrings.t(lang, "enable"),
+                        onAction = onEnableNotifications,
                         modifier = Modifier.padding(horizontal = 14.dp),
                     )
                 }
             }
-            vm.loadError && vm.events.isEmpty() -> {
-                item(key = "error") {
+
+            // 4 riquadri rapidi: Oggi, Stasera, Domani, Weekend (coerenti coi filtri attivi)
+            if (!vm.loading && vm.events.isNotEmpty()) {
+                item(key = "quick_windows") {
+                    QuickWindowsGrid(
+                        lang = lang,
+                        selected = vm.range,
+                        todayCount = todayCount,
+                        tonightCount = tonightCount,
+                        tomorrowCount = tomorrowCount,
+                        weekendCount = weekendCount,
+                        onSelect = { target ->
+                            vm.updateRange(if (vm.range == target) TimeRange.UPCOMING else target)
+                        },
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                    )
+                }
+
+                // Fascia rapida Zona / paese: Penisola Sorrentina, Costiera Amalfitana e comuni principali
+                item(key = "quick_places") {
+                    QuickPlaceRail(
+                        vm = vm,
+                        baseEvents = placeBase,
+                    )
+                }
+            }
+
+            // Striscia Meteo live & Satellite + Swipe Night solo sulla vista non filtrata
+            if (!isFiltering && !vm.loading) {
+                item(key = "bento") {
+                    BentoRow(
+                        vm = vm,
+                        onDiscover = { vm.openDiscover() },
+                        onWeather = { vm.openWeather() },
+                    )
+                }
+            }
+
+            if (vm.refreshing) {
+                item(key = "refreshing") {
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth().height(5.dp),
+                        color = Vermiglio,
+                        trackColor = Paper2,
+                    )
+                }
+            }
+
+            if (vm.loadError && vm.events.isNotEmpty()) {
+                item(key = "load_error_banner") {
                     ErrorCard(
                         message = UiStrings.t(lang, "network_error"),
                         retryLabel = UiStrings.t(lang, "retry"),
@@ -232,56 +237,117 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
                     )
                 }
             }
-            else -> {
-                val list = vm.pagedEvents
-                if (list.isEmpty()) {
-                    item(key = "empty") {
-                        val hasFilters = vm.activeFilterCount > 0 || vm.query.isNotBlank()
-                        EmptyState(
-                            title = UiStrings.t(lang, "no_events"),
+
+            if (!vm.loading && vm.events.isNotEmpty()) {
+                if (isFiltering) {
+                    item(key = "active_filter_banner") {
+                        ActiveFilterBanner(
+                            vm = vm,
+                            shownCount = vm.filteredCount,
                             modifier = Modifier.padding(horizontal = 14.dp),
-                            actionLabel = if (hasFilters) UiStrings.t(lang, "clear_filters") else null,
-                            onAction = if (hasFilters) ({ vm.clearFilters() }) else null,
                         )
                     }
-                } else {
-                    val featured = vm.currentPage == 0 && list.isNotEmpty()
-                    if (featured) {
-                        item(key = "featured_${list[0].key}") {
+                } else if (hotEvents.isNotEmpty()) {
+                    item(key = "hot") {
+                        HotRail(vm = vm, events = hotEvents)
+                    }
+                }
+                item(key = "vibes") {
+                    VibesRail(vm)
+                }
+                item(key = "toolbar") {
+                    ResultsToolbar(
+                        vm = vm,
+                        onOpenFilters = { showFilters = true },
+                        onCycleSort = {
+                            vm.updateSort(
+                                when (vm.sort) {
+                                    SortKey.NEXT -> SortKey.RECENT
+                                    SortKey.RECENT -> SortKey.ALPHA
+                                    SortKey.ALPHA -> SortKey.NEXT
+                                },
+                            )
+                        },
+                    )
+                }
+            }
+
+            when {
+                vm.loading && vm.events.isEmpty() -> {
+                    item(key = "loading") {
+                        LoadingCard(
+                            UiStrings.t(lang, "loading"),
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                        )
+                    }
+                }
+                vm.loadError && vm.events.isEmpty() -> {
+                    item(key = "error") {
+                        ErrorCard(
+                            message = UiStrings.t(lang, "network_error"),
+                            retryLabel = UiStrings.t(lang, "retry"),
+                            onRetry = { vm.refresh() },
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                        )
+                    }
+                }
+                else -> {
+                    val list = vm.pagedEvents
+                    if (list.isEmpty()) {
+                        item(key = "empty") {
+                            EmptyState(
+                                title = UiStrings.t(lang, "no_events"),
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                actionLabel = if (isFiltering) UiStrings.t(lang, "clear_filters") else null,
+                                onAction = if (isFiltering) ({ vm.clearFilters() }) else null,
+                            )
+                        }
+                    } else {
+                        val featured = vm.currentPage == 0 && list.isNotEmpty()
+                        if (featured) {
+                            item(key = "featured_${list[0].key}") {
+                                EventListRow(
+                                    vm = vm,
+                                    events = listOf(list[0]),
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                )
+                            }
+                        }
+                        val rest = if (featured) list.drop(1) else list
+                        val rows = rest.chunked(2)
+                        items(rows, key = { row -> row.joinToString("|") { it.key } }) { row ->
                             EventListRow(
                                 vm = vm,
-                                events = listOf(list[0]),
+                                events = row,
                                 modifier = Modifier.padding(horizontal = 14.dp),
                             )
                         }
-                    }
-                    val rest = if (featured) list.drop(1) else list
-                    val rows = rest.chunked(2)
-                    items(rows, key = { row -> row.joinToString("|") { it.key } }) { row ->
-                        EventListRow(
-                            vm = vm,
-                            events = row,
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                        )
-                    }
-                    if (vm.pageCount > 1) {
-                        item(key = "pager") {
-                            PageControls(
-                                page = vm.currentPage,
-                                pageCount = vm.pageCount,
+                        if (vm.pageCount > 1) {
+                            item(key = "pager") {
+                                PageControls(
+                                    page = vm.currentPage,
+                                    pageCount = vm.pageCount,
+                                    lang = lang,
+                                    onPrev = { vm.goToPage(vm.currentPage - 1) },
+                                    onNext = { vm.goToPage(vm.currentPage + 1) },
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                )
+                            }
+                        }
+                        item(key = "report_footer") {
+                            ReportEventBanner(
                                 lang = lang,
-                                onPrev = { vm.goToPage(vm.currentPage - 1) },
-                                onNext = { vm.goToPage(vm.currentPage + 1) },
+                                onClick = { openExternalUrl(context, "${EventLinks.SITE_ORIGIN}/#/segnala") },
                                 modifier = Modifier.padding(horizontal = 14.dp),
                             )
                         }
-                    }
-                    item(key = "coffee_footer") {
-                        CoffeeFooterBanner(
-                            lang = lang,
-                            onClick = { showCoffee = true },
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                        )
+                        item(key = "coffee_footer") {
+                            CoffeeFooterBanner(
+                                lang = lang,
+                                onClick = { showCoffee = true },
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -318,6 +384,374 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
         ) {
             FilterSheetContent(vm, onClose = { showFilters = false })
         }
+    }
+}
+
+@Composable
+private fun QuickWindowsGrid(
+    lang: String,
+    selected: TimeRange,
+    todayCount: Int,
+    tonightCount: Int,
+    tomorrowCount: Int,
+    weekendCount: Int,
+    onSelect: (TimeRange) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            WindowCounterCard(
+                label = UiStrings.t(lang, "range_today"),
+                count = todayCount,
+                active = selected == TimeRange.TODAY,
+                accentBg = Vermiglio,
+                accentFg = PaperHi,
+                onClick = { onSelect(TimeRange.TODAY) },
+                modifier = Modifier.weight(1f),
+            )
+            WindowCounterCard(
+                label = UiStrings.t(lang, "range_tonight"),
+                count = tonightCount,
+                active = selected == TimeRange.TONIGHT,
+                accentBg = Ink,
+                accentFg = Limone,
+                onClick = { onSelect(TimeRange.TONIGHT) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            WindowCounterCard(
+                label = UiStrings.t(lang, "range_tomorrow"),
+                count = tomorrowCount,
+                active = selected == TimeRange.TOMORROW,
+                accentBg = Foglia,
+                accentFg = PaperHi,
+                onClick = { onSelect(TimeRange.TOMORROW) },
+                modifier = Modifier.weight(1f),
+            )
+            WindowCounterCard(
+                label = UiStrings.t(lang, "weekend_short"),
+                count = weekendCount,
+                active = selected == TimeRange.WEEKEND,
+                accentBg = Limone,
+                accentFg = Ink,
+                onClick = { onSelect(TimeRange.WEEKEND) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun WindowCounterCard(
+    label: String,
+    count: Int,
+    active: Boolean,
+    accentBg: Color,
+    accentFg: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = modifier
+            .hardShadow(radius = 14.dp, offset = if (active) 3.dp else 2.dp)
+            .clip(shape)
+            .background(if (active) accentBg else PaperHi)
+            .border(1.5.dp, Ink, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 11.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = label,
+            fontFamily = YammDisplay,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Black,
+            color = if (active) accentFg else Ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(6.dp))
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = if (active) PaperHi else accentBg,
+            border = BorderStroke(1.2.dp, Ink),
+        ) {
+            Text(
+                text = count.toString(),
+                fontFamily = YammDisplay,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Black,
+                color = if (active) Ink else accentFg,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickPlaceRail(
+    vm: PublicViewModel,
+    baseEvents: List<Event>,
+) {
+    val lang = vm.lang
+    val areaCounts = remember(baseEvents) {
+        Places.AREAS.map { area -> area.name to baseEvents.count { Places.inPlace(it, area.name) } }
+    }
+    val townCounts = remember(baseEvents, vm.place) {
+        val seen = Places.AREAS.map { Places.normalize(it.name) }.toMutableSet()
+        val out = ArrayList<Pair<String, Int>>()
+        for (town in Places.QUICK_TOWNS) {
+            val count = baseEvents.count { Places.inPlace(it, town) }
+            val active = vm.place.isNotBlank() && Places.normalize(vm.place) == Places.normalize(town)
+            if (count > 0 || active) {
+                out += town to count
+                seen += Places.normalize(town)
+            }
+        }
+        if (vm.place.isNotBlank() && Places.normalize(vm.place) !in seen) {
+            out.add(0, vm.place to baseEvents.count { Places.inPlace(it, vm.place) })
+        }
+        out
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Tutti
+            val allActive = vm.place.isBlank()
+            YammChip(
+                text = "${UiStrings.t(lang, "range_all")} · ${baseEvents.size}",
+                selected = allActive,
+                onClick = { vm.updatePlace("") },
+                selectedColor = Limone,
+            )
+            // Macro-zone in evidenza (Penisola Sorrentina, Costiera Amalfitana)
+            for ((areaName, count) in areaCounts) {
+                val active = vm.place.isNotBlank() && Places.normalize(vm.place) == Places.normalize(areaName)
+                val shape = RoundedCornerShape(50)
+                Surface(
+                    modifier = Modifier.clickable { vm.updatePlace(if (active) "" else areaName) },
+                    shape = shape,
+                    color = if (active) Vermiglio else Limone,
+                    border = BorderStroke(1.5.dp, Ink),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(
+                            Icons.Outlined.Place,
+                            contentDescription = null,
+                            tint = if (active) Limone else Vermiglio,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = "$areaName · $count",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            color = if (active) PaperHi else Ink,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+            // Singoli paesi principali
+            for ((town, count) in townCounts) {
+                val active = vm.place.isNotBlank() && Places.normalize(vm.place) == Places.normalize(town)
+                YammChip(
+                    text = "$town $count",
+                    selected = active,
+                    onClick = { vm.updatePlace(if (active) "" else town) },
+                    selectedColor = Limone,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActiveFilterBanner(
+    vm: PublicViewModel,
+    shownCount: Int,
+    modifier: Modifier = Modifier,
+) {
+    val lang = vm.lang
+    val parts = buildList {
+        vm.categoryKey?.let { add(Categorize.label(lang, it)) }
+        if (vm.place.isNotBlank()) add(vm.place)
+        if (vm.range != TimeRange.UPCOMING) add(rangeLabel(lang, vm.range))
+        if (vm.query.isNotBlank()) add("“${vm.query.trim()}”")
+    }
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .hardShadow(radius = 18.dp, offset = 3.dp, color = Vermiglio)
+            .clip(shape)
+            .background(Ink)
+            .border(1.5.dp, Ink, shape)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = parts.joinToString(" · ").ifBlank { UiStrings.t(lang, "filters") },
+                fontFamily = YammDisplay,
+                fontSize = 16.sp,
+                lineHeight = 19.sp,
+                fontWeight = FontWeight.Black,
+                color = Limone,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = PaperHi.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, PaperHi.copy(alpha = 0.35f)),
+            ) {
+                Text(
+                    text = UiStrings.t(lang, "results_count", "n" to shownCount.toString()),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = PaperHi,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (vm.place.isNotBlank()) {
+                RemovableDarkPill(text = vm.place, onRemove = { vm.updatePlace("") })
+            }
+            vm.categoryKey?.let { key ->
+                RemovableDarkPill(text = Categorize.label(lang, key), onRemove = { vm.setCategory(null) })
+            }
+            if (vm.range != TimeRange.UPCOMING) {
+                RemovableDarkPill(text = rangeLabel(lang, vm.range), onRemove = { vm.updateRange(TimeRange.UPCOMING) })
+            }
+            if (vm.query.isNotBlank()) {
+                RemovableDarkPill(text = "“${vm.query.trim()}”", onRemove = { vm.updateQuery("") })
+            }
+            Surface(
+                modifier = Modifier.clickable { vm.clearFilters() },
+                shape = RoundedCornerShape(50),
+                color = Limone,
+            ) {
+                Text(
+                    text = UiStrings.t(lang, "show_all"),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Ink,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RemovableDarkPill(text: String, onRemove: () -> Unit) {
+    Surface(
+        modifier = Modifier.clickable(onClick = onRemove),
+        shape = RoundedCornerShape(50),
+        color = Vermiglio,
+        border = BorderStroke(1.dp, PaperHi.copy(alpha = 0.45f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(text = text, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PaperHi, maxLines = 1)
+            Icon(Icons.Outlined.Close, contentDescription = null, tint = PaperHi, modifier = Modifier.size(13.dp))
+        }
+    }
+}
+
+@Composable
+private fun ReportEventBanner(
+    lang: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .hardShadow(radius = 18.dp, offset = 3.dp)
+            .clip(shape)
+            .background(Limone)
+            .border(1.5.dp, Ink, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 13.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Ink)
+                .border(1.3.dp, Ink, RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.AddCircleOutline,
+                contentDescription = null,
+                tint = Limone,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = UiStrings.t(lang, "report_event_title"),
+                fontFamily = YammDisplay,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Black,
+                color = Ink,
+                maxLines = 1,
+            )
+            Text(
+                text = UiStrings.t(lang, "report_event_sub"),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Ink.copy(alpha = 0.82f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Icon(
+            imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+            contentDescription = null,
+            tint = Ink,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }
 
@@ -385,7 +819,7 @@ private fun CoffeeFooterBanner(
 }
 
 @Composable
-private fun HeroHeader(vm: PublicViewModel, onQuickRange: (TimeRange) -> Unit) {
+private fun HeroHeader(vm: PublicViewModel, totalCount: Int) {
     val lang = vm.lang
     Box(
         modifier = Modifier
@@ -400,27 +834,16 @@ private fun HeroHeader(vm: PublicViewModel, onQuickRange: (TimeRange) -> Unit) {
                 center = Offset(size.width * 0.96f, 0f),
             )
             drawCircle(
-                color = Terracotta.copy(alpha = 0.45f),
+                color = Terracotta.copy(alpha = 0.42f),
                 radius = size.width * 0.2f,
                 center = Offset(size.width * 0.04f, size.height * 0.92f),
             )
-            val step = 34.dp.toPx()
-            var x = -size.height
-            while (x < size.width + size.height) {
-                drawLine(
-                    color = PaperHi.copy(alpha = 0.055f),
-                    start = Offset(x, size.height),
-                    end = Offset(x + size.height, 0f),
-                    strokeWidth = 2.dp.toPx(),
-                )
-                x += step
-            }
         }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 15.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -433,7 +856,7 @@ private fun HeroHeader(vm: PublicViewModel, onQuickRange: (TimeRange) -> Unit) {
                     border = BorderStroke(1.2.dp, Ink),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
@@ -454,63 +877,22 @@ private fun HeroHeader(vm: PublicViewModel, onQuickRange: (TimeRange) -> Unit) {
                 }
                 Spacer(Modifier.weight(1f))
                 Text(
-                    text = UiStrings.t(lang, "results_count", "n" to vm.visibleEvents.size.toString()),
-                    fontSize = 11.sp,
+                    text = UiStrings.t(lang, "results_count", "n" to totalCount.toString()),
+                    fontSize = 11.5.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = PaperHi.copy(alpha = 0.85f),
+                    color = PaperHi.copy(alpha = 0.88f),
                 )
             }
             Text(
-                text = UiStrings.t(lang, "hero_title"),
+                text = UiStrings.t(lang, "hero_title").replace('\n', ' '),
                 fontFamily = YammDisplay,
-                fontSize = 33.sp,
-                lineHeight = 32.sp,
+                fontSize = 26.sp,
+                lineHeight = 28.sp,
                 fontWeight = FontWeight.Black,
-                letterSpacing = (-0.8).sp,
+                letterSpacing = (-0.5).sp,
                 color = PaperHi,
             )
-            Text(
-                text = UiStrings.t(lang, "hero_sub"),
-                fontSize = 12.5.sp,
-                lineHeight = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = PaperHi.copy(alpha = 0.82f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
             HeroSearch(vm)
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val quick = listOf(
-                    TimeRange.UPCOMING to UiStrings.t(lang, "range_all"),
-                    TimeRange.TODAY to UiStrings.t(lang, "range_today"),
-                    TimeRange.TONIGHT to UiStrings.t(lang, "range_tonight"),
-                    TimeRange.WEEKEND to UiStrings.t(lang, "weekend_short"),
-                )
-                for ((range, label) in quick) {
-                    YammChip(
-                        text = label,
-                        selected = vm.range == range,
-                        onClick = {
-                            onQuickRange(if (vm.range == range && range != TimeRange.UPCOMING) TimeRange.UPCOMING else range)
-                        },
-                        onDark = true,
-                        selectedColor = Limone,
-                    )
-                }
-                if (vm.range == TimeRange.NEXT_WEEK || vm.range == TimeRange.CUSTOM) {
-                    YammChip(
-                        text = rangeLabel(lang, vm.range),
-                        selected = true,
-                        onClick = { onQuickRange(TimeRange.UPCOMING) },
-                        onDark = true,
-                        selectedColor = Limone,
-                    )
-                }
-            }
         }
     }
 }
@@ -518,7 +900,7 @@ private fun HeroHeader(vm: PublicViewModel, onQuickRange: (TimeRange) -> Unit) {
 @Composable
 private fun HeroSearch(vm: PublicViewModel) {
     val lang = vm.lang
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(14.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -538,7 +920,7 @@ private fun HeroSearch(vm: PublicViewModel) {
         Box(
             modifier = Modifier
                 .weight(1f)
-                .padding(vertical = 11.dp),
+                .padding(vertical = 10.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             if (vm.query.isEmpty()) {
@@ -582,12 +964,13 @@ private fun HeroSearch(vm: PublicViewModel) {
 
 @Composable
 private fun BentoRow(
-    lang: String,
-    tonightCount: Int,
-    tonightSelected: Boolean,
+    vm: PublicViewModel,
     onDiscover: () -> Unit,
-    onTonight: () -> Unit,
+    onWeather: () -> Unit,
 ) {
+    val lang = vm.lang
+    val spot = vm.weatherSpots.firstOrNull()
+    val rainSpots = vm.weatherSpots.count { it.rain > 0 }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -595,17 +978,18 @@ private fun BentoRow(
             .height(IntrinsicSize.Max),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        val shape = RoundedCornerShape(20.dp)
+        val shape = RoundedCornerShape(18.dp)
+        // Swipe night
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .hardShadow(radius = 20.dp, offset = 3.dp)
+                .hardShadow(radius = 18.dp, offset = 3.dp)
                 .clip(shape)
                 .background(Terracotta)
                 .border(1.5.dp, Ink, shape)
                 .clickable(onClick = onDiscover)
-                .padding(14.dp),
+                .padding(13.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
@@ -617,69 +1001,51 @@ private fun BentoRow(
                     Icons.Outlined.AutoAwesome,
                     contentDescription = null,
                     tint = Limone,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(22.dp),
                 )
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = Ink,
-                ) {
+                Surface(shape = RoundedCornerShape(50), color = Ink) {
                     Text(
                         text = "SWIPE",
                         color = Limone,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Black,
                         letterSpacing = 0.6.sp,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                     )
                 }
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(10.dp))
             Text(
                 text = UiStrings.t(lang, "discover_cta_title"),
                 fontFamily = YammDisplay,
                 color = PaperHi,
-                fontSize = 20.sp,
-                lineHeight = 21.sp,
+                fontSize = 18.sp,
+                lineHeight = 20.sp,
                 fontWeight = FontWeight.Black,
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(3.dp))
             Text(
                 text = UiStrings.t(lang, "discover_cta_hint"),
-                color = PaperHi.copy(alpha = 0.88f),
-                fontSize = 11.5.sp,
-                lineHeight = 15.sp,
+                color = PaperHi.copy(alpha = 0.9f),
+                fontSize = 11.sp,
+                lineHeight = 14.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 3,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(12.dp))
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(Limone)
-                    .border(1.5.dp, Ink, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.ArrowForward,
-                    contentDescription = null,
-                    tint = Ink,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
         }
 
+        // Meteo & Satellite live
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .hardShadow(radius = 20.dp, offset = 3.dp)
+                .hardShadow(radius = 18.dp, offset = 3.dp)
                 .clip(shape)
-                .background(if (tonightSelected) Limone else PaperHi)
+                .background(PaperHi)
                 .border(1.5.dp, Ink, shape)
-                .clickable(onClick = onTonight)
-                .padding(14.dp),
+                .clickable(onClick = onWeather)
+                .padding(13.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
@@ -688,42 +1054,54 @@ private fun BentoRow(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Icon(
-                    Icons.Outlined.Whatshot,
+                    imageVector = when {
+                        spot == null -> Icons.Outlined.Cloud
+                        spot.rain > 0 || WeatherApi.isRainCode(spot.code) -> Icons.Outlined.WaterDrop
+                        spot.code == 0 -> Icons.Outlined.WbSunny
+                        else -> Icons.Outlined.Cloud
+                    },
                     contentDescription = null,
-                    tint = Ink,
-                    modifier = Modifier.size(24.dp),
+                    tint = if (spot != null && spot.rain > 0) Vermiglio else Foglia,
+                    modifier = Modifier.size(22.dp),
                 )
-                Box(
-                    Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(if (tonightSelected) Ink else Foglia),
-                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Limone,
+                    border = BorderStroke(1.dp, Ink),
+                ) {
+                    Text(
+                        text = UiStrings.t(lang, "weather_strip_cta").uppercase(),
+                        color = Ink,
+                        fontSize = 8.5.sp,
+                        fontWeight = FontWeight.Black,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                    )
+                }
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = tonightCount.toString(),
+                text = spot?.let { "${it.temp}° ${it.place}" } ?: UiStrings.t(lang, "weather_title"),
                 fontFamily = YammDisplay,
                 color = Ink,
-                fontSize = 36.sp,
-                lineHeight = 36.sp,
-                fontWeight = FontWeight.Black,
-            )
-            Text(
-                text = UiStrings.t(lang, "range_tonight"),
-                fontFamily = YammDisplay,
-                color = Ink,
-                fontSize = 15.sp,
+                fontSize = 17.sp,
+                lineHeight = 19.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(3.dp))
             Text(
-                text = UiStrings.t(lang, "results"),
-                color = InkSoft,
-                fontSize = 11.5.sp,
+                text = when {
+                    spot == null -> UiStrings.t(lang, "weather_sub")
+                    rainSpots > 0 -> "${WeatherApi.skyLabel(spot.code, lang)} · $rainSpots ${UiStrings.t(lang, "weather_rain").lowercase()}"
+                    else -> "${WeatherApi.skyLabel(spot.code, lang)} · ${spot.wind} km/h"
+                },
+                color = if (rainSpots > 0) Vermiglio else InkSoft,
+                fontSize = 11.sp,
+                lineHeight = 14.5.sp,
                 fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -758,8 +1136,8 @@ private fun HotPosterCard(vm: PublicViewModel, event: Event) {
     val shape = RoundedCornerShape(20.dp)
     Box(
         modifier = Modifier
-            .width(212.dp)
-            .height(274.dp)
+            .width(204.dp)
+            .height(262.dp)
             .hardShadow(radius = 20.dp, offset = 3.dp)
             .clip(shape)
             .background(Paper2)
@@ -774,6 +1152,7 @@ private fun HotPosterCard(vm: PublicViewModel, event: Event) {
                 contentDescription = display.title,
                 contentScale = ContentScale.Crop,
                 maxSize = 540,
+                fallback = { StandardPoster(event, display, lang, Modifier.fillMaxSize()) },
             )
         } else {
             StandardPoster(event, display, lang, Modifier.fillMaxSize())
@@ -819,8 +1198,8 @@ private fun HotPosterCard(vm: PublicViewModel, event: Event) {
                 text = display.title,
                 fontFamily = YammDisplay,
                 color = PaperHi,
-                fontSize = 16.5.sp,
-                lineHeight = 18.sp,
+                fontSize = 16.sp,
+                lineHeight = 17.5.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -906,80 +1285,41 @@ private fun ResultsToolbar(
     onCycleSort: () -> Unit,
 ) {
     val lang = vm.lang
-    Column(
+    Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = UiStrings.t(lang, "results_count", "n" to vm.filteredCount.toString()),
-                    style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
-                    color = Ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = sortLabel(lang, vm.sort),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = InkFaint,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            ToolbarButton(
-                icon = Icons.Outlined.SwapVert,
-                label = UiStrings.t(lang, "sort"),
-                emphasized = false,
-                onClick = onCycleSort,
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = UiStrings.t(lang, "results_count", "n" to vm.filteredCount.toString()),
+                style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+                color = Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            ToolbarButton(
-                icon = Icons.Outlined.Tune,
-                label = UiStrings.t(lang, "filters"),
-                badge = vm.activeFilterCount.takeIf { it > 0 },
-                emphasized = vm.activeFilterCount > 0,
-                onClick = onOpenFilters,
+            Text(
+                text = sortLabel(lang, vm.sort),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = InkFaint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        val activeLabels = buildList {
-            if (vm.query.isNotBlank()) add("\"${vm.query}\"")
-            if (vm.range != TimeRange.UPCOMING) add(rangeLabel(lang, vm.range))
-            vm.categoryKey?.let { add(Categorize.label(lang, it)) }
-            if (vm.place.isNotBlank()) add(vm.place)
-            if (vm.sort != SortKey.NEXT) add(sortLabel(lang, vm.sort))
-        }
-        if (activeLabels.isNotEmpty()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = activeLabels.joinToString(" · "),
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Vermiglio,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text(
-                    text = UiStrings.t(lang, "clear_filters"),
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Black,
-                    color = Ink,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable { vm.clearFilters() }
-                        .padding(horizontal = 4.dp, vertical = 3.dp),
-                )
-            }
-        }
+        ToolbarButton(
+            icon = Icons.Outlined.SwapVert,
+            label = UiStrings.t(lang, "sort"),
+            emphasized = false,
+            onClick = onCycleSort,
+        )
+        ToolbarButton(
+            icon = Icons.Outlined.Tune,
+            label = UiStrings.t(lang, "filters"),
+            badge = vm.activeFilterCount.takeIf { it > 0 },
+            emphasized = vm.activeFilterCount > 0,
+            onClick = onOpenFilters,
+        )
     }
 }
 
@@ -1138,7 +1478,19 @@ private fun FilterSheetContent(vm: PublicViewModel, onClose: () -> Unit) {
             }
         }
 
-        FieldLabel(UiStrings.t(lang, "place"))
+        FieldLabel(UiStrings.t(lang, "zone_place_label"))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (area in Places.AREAS) {
+                val on = vm.place.isNotBlank() && Places.normalize(vm.place) == Places.normalize(area.name)
+                YammChip(
+                    text = area.name,
+                    selected = on,
+                    onClick = { vm.updatePlace(if (on) "" else area.name) },
+                    selectedColor = Limone,
+                    dotColor = Vermiglio,
+                )
+            }
+        }
         Box(Modifier.fillMaxWidth()) {
             OutlinedButton(
                 onClick = { placeMenu = true },
@@ -1170,6 +1522,15 @@ private fun FilterSheetContent(vm: PublicViewModel, onClose: () -> Unit) {
                         placeMenu = false
                     },
                 )
+                for (area in Places.AREAS) {
+                    DropdownMenuItem(
+                        text = { Text(area.name, fontWeight = FontWeight.Black, color = Vermiglio) },
+                        onClick = {
+                            vm.updatePlace(area.name)
+                            placeMenu = false
+                        },
+                    )
+                }
                 for (p in vm.activePlaces) {
                     DropdownMenuItem(
                         text = { Text(p) },
@@ -1290,6 +1651,7 @@ private fun rangeLabel(lang: String, range: TimeRange): String = when (range) {
     TimeRange.UPCOMING -> UiStrings.t(lang, "range_upcoming")
     TimeRange.TODAY -> UiStrings.t(lang, "range_today")
     TimeRange.TONIGHT -> UiStrings.t(lang, "range_tonight")
+    TimeRange.TOMORROW -> UiStrings.t(lang, "range_tomorrow")
     TimeRange.WEEKEND -> UiStrings.t(lang, "range_weekend")
     TimeRange.NEXT_WEEK -> UiStrings.t(lang, "range_week")
     TimeRange.CUSTOM -> UiStrings.t(lang, "range_custom")

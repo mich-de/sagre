@@ -39,11 +39,34 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.ZoomIn
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import app.yammit.data.EventContacts
+import app.yammit.data.WeatherApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -96,6 +119,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EventDetailScreen(
     vm: PublicViewModel,
@@ -112,6 +136,12 @@ fun EventDetailScreen(
     val isFavorite = event.key in vm.favorites
     val now = Instant.now()
     val scroll = rememberScrollState()
+    val posterUrls = remember(event) { EventLinks.posterUrls(event) }
+    val parsedDesc = remember(display.description) { EventContacts.parse(display.description) }
+    val townWeather = remember(event.location, vm.weatherSpots) {
+        WeatherApi.spotForLocation(event.location, vm.weatherSpots)
+    }
+    var zoomIndex by remember(event.key) { mutableStateOf<Int?>(null) }
 
     // Icone di stato chiare sul velo scuro della locandina; scure quando la carta
     // scorre sotto la status bar. Al ritorno alla schermata principale tornano chiare.
@@ -142,15 +172,73 @@ fun EventDetailScreen(
                 .aspectRatio(0.9f)
                 .background(Paper2),
         ) {
-            val poster = EventLinks.posterUrl(event.photoUrl)
-            if (poster != null) {
-                PosterImage(
-                    url = poster,
+            if (posterUrls.isNotEmpty()) {
+                val pagerState = rememberPagerState(pageCount = { posterUrls.size })
+                HorizontalPager(
+                    state = pagerState,
                     modifier = Modifier.fillMaxSize(),
-                    contentDescription = display.title,
-                    contentScale = ContentScale.Fit,
-                    maxSize = 1080,
-                )
+                ) { pageIdx ->
+                    val url = posterUrls[pageIdx]
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable { zoomIndex = pageIdx },
+                    ) {
+                        PosterImage(
+                            url = url,
+                            modifier = Modifier.fillMaxSize(),
+                            contentDescription = display.title,
+                            contentScale = ContentScale.Fit,
+                            maxSize = 1080,
+                            fallback = { StandardPoster(event, display, lang, Modifier.fillMaxSize()) },
+                        )
+                    }
+                }
+                // Indicatore zoom + contatore multi-locandina in basso sulla foto
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Surface(
+                        modifier = Modifier.clickable { zoomIndex = pagerState.currentPage },
+                        shape = RoundedCornerShape(50),
+                        color = Ink.copy(alpha = 0.82f),
+                        border = BorderStroke(1.dp, PaperHi.copy(alpha = 0.5f)),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(Icons.Outlined.ZoomIn, contentDescription = null, tint = Limone, modifier = Modifier.size(14.dp))
+                            Text(
+                                text = UiStrings.t(lang, "posters_zoom_hint"),
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PaperHi,
+                            )
+                        }
+                    }
+                    if (posterUrls.size > 1) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Limone,
+                            border = BorderStroke(1.2.dp, Ink),
+                        ) {
+                            Text(
+                                text = "${pagerState.currentPage + 1} / ${posterUrls.size}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Black,
+                                color = Ink,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                            )
+                        }
+                    }
+                }
             } else {
                 StandardPoster(event, display, lang, Modifier.fillMaxSize())
             }
@@ -249,6 +337,47 @@ fun EventDetailScreen(
                         text = display.location,
                         background = PaperHi,
                     )
+                }
+                if (townWeather != null) {
+                    val raining = townWeather.rain > 0 || WeatherApi.isRainCode(townWeather.code)
+                    val wShape = RoundedCornerShape(16.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(wShape)
+                            .background(if (raining) Vermiglio.copy(alpha = 0.12f) else PaperHi)
+                            .border(1.3.dp, if (raining) Vermiglio else Ink, wShape)
+                            .clickable { vm.openWeather() }
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = when {
+                                raining -> Icons.Outlined.WaterDrop
+                                townWeather.code == 0 -> Icons.Outlined.WbSunny
+                                else -> Icons.Outlined.Cloud
+                            },
+                            contentDescription = null,
+                            tint = if (raining) Vermiglio else Foglia,
+                            modifier = Modifier.size(19.dp),
+                        )
+                        Text(
+                            text = "${townWeather.place}: ${townWeather.temp}° · ${WeatherApi.skyLabel(townWeather.code, lang)} · ${townWeather.wind} km/h",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Ink,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = UiStrings.t(lang, "weather_strip_cta"),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Vermiglio,
+                        )
+                    }
                 }
             }
 
@@ -455,7 +584,57 @@ fun EventDetailScreen(
                 }
             }
 
-            if (display.description.isNotBlank()) {
+            if (parsedDesc.contacts.isNotEmpty()) {
+                ActionCard {
+                    FieldLabel(UiStrings.t(lang, "contacts_title"))
+                    Spacer(Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        for (c in parsedDesc.contacts) {
+                            val chipBg = when (c.kind) {
+                                "instagram" -> Vermiglio
+                                "whatsapp" -> Foglia
+                                "phone" -> Limone
+                                else -> Paper
+                            }
+                            val chipFg = if (c.kind == "instagram" || c.kind == "whatsapp") PaperHi else Ink
+                            Surface(
+                                modifier = Modifier.clickable { openUrl(context, c.url) },
+                                shape = RoundedCornerShape(50),
+                                color = chipBg,
+                                border = BorderStroke(1.3.dp, Ink),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = when (c.kind) {
+                                            "phone" -> Icons.Outlined.Call
+                                            else -> Icons.Outlined.Language
+                                        },
+                                        contentDescription = null,
+                                        tint = chipFg,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = c.label,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = chipFg,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (parsedDesc.cleanText.isNotBlank()) {
                 ActionCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -469,7 +648,7 @@ fun EventDetailScreen(
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = display.description,
+                        text = parsedDesc.cleanText,
                         fontSize = 14.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = InkSoft,
@@ -483,6 +662,130 @@ fun EventDetailScreen(
                             fontWeight = FontWeight.SemiBold,
                             color = InkFaint,
                         )
+                    }
+                }
+            }
+        }
+    }
+
+    val activeZoom = zoomIndex
+    if (activeZoom != null && posterUrls.isNotEmpty()) {
+        PosterZoomDialog(
+            urls = posterUrls,
+            initialIndex = activeZoom.coerceIn(0, posterUrls.lastIndex),
+            title = display.title,
+            closeLabel = UiStrings.t(lang, "close"),
+            onDismiss = { zoomIndex = null },
+        )
+    }
+}
+
+@Composable
+private fun PosterZoomDialog(
+    urls: List<String>,
+    initialIndex: Int,
+    title: String,
+    closeLabel: String,
+    onDismiss: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        val pagerState = rememberPagerState(initialPage = initialIndex, pageCount = { urls.size })
+        var scale by remember(pagerState.currentPage) { mutableFloatStateOf(1f) }
+        var offset by remember(pagerState.currentPage) { mutableStateOf(Offset.Zero) }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xF5120D0A)),
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                userScrollEnabled = scale <= 1.05f,
+                modifier = Modifier.fillMaxSize(),
+            ) { idx ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(idx) {
+                            detectTapGestures(
+                                onDoubleTap = {
+                                    if (scale > 1.1f) {
+                                        scale = 1f
+                                        offset = Offset.Zero
+                                    } else {
+                                        scale = 2.3f
+                                    }
+                                },
+                            )
+                        }
+                        .pointerInput(idx) {
+                            detectTransformGestures { _, pan, zoom, _ ->
+                                val nextScale = (scale * zoom).coerceIn(1f, 4f)
+                                scale = nextScale
+                                offset = if (nextScale > 1.05f) offset + pan else Offset.Zero
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PosterImage(
+                        url = urls[idx],
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp)
+                            .graphicsLayer(
+                                scaleX = scale,
+                                scaleY = scale,
+                                translationX = offset.x,
+                                translationY = offset.y,
+                            ),
+                        contentDescription = title,
+                        contentScale = ContentScale.Fit,
+                        maxSize = 1440,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                if (urls.size > 1) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Limone,
+                        border = BorderStroke(1.2.dp, Ink),
+                    ) {
+                        Text(
+                            text = "${pagerState.currentPage + 1} / ${urls.size}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black,
+                            color = Ink,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.width(1.dp))
+                }
+                Surface(
+                    modifier = Modifier.clickable(onClick = onDismiss),
+                    shape = RoundedCornerShape(50),
+                    color = Vermiglio,
+                    border = BorderStroke(1.5.dp, PaperHi),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(Icons.Outlined.Close, contentDescription = null, tint = PaperHi, modifier = Modifier.size(16.dp))
+                        Text(text = closeLabel, fontSize = 12.sp, fontWeight = FontWeight.Black, color = PaperHi)
                     }
                 }
             }

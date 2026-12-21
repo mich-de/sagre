@@ -24,6 +24,8 @@ import app.yammit.data.SortKey
 import app.yammit.data.SourceTranslation
 import app.yammit.data.TimeRange
 import app.yammit.data.UiStrings
+import app.yammit.data.WeatherApi
+import app.yammit.data.NowWeatherSpot
 import app.yammit.notifications.EventCheckWorker
 import app.yammit.notifications.EventNotifier
 import app.yammit.notifications.NewEventsChecker
@@ -58,6 +60,15 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
         private set
     var discoverSeed by mutableStateOf(0)
         private set
+    var weatherOpen by mutableStateOf(false)
+        private set
+    var weatherSpots by mutableStateOf<List<NowWeatherSpot>>(emptyList())
+        private set
+    var weatherLoading by mutableStateOf(false)
+        private set
+    var weatherError by mutableStateOf(false)
+        private set
+    private var weatherJob: Job? = null
 
     var events by mutableStateOf<List<Event>>(emptyList())
         private set
@@ -128,6 +139,48 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
     init {
         loadEvents()
         loadDonateLinks()
+        loadWeather()
+    }
+
+    fun loadWeather(force: Boolean = false) {
+        if (weatherJob?.isActive == true && !force) return
+        weatherJob?.cancel()
+        weatherLoading = true
+        weatherError = false
+        weatherJob = viewModelScope.launch {
+            try {
+                val spots = WeatherApi.fetchNow(force)
+                if (spots.isNotEmpty()) {
+                    weatherSpots = spots
+                    weatherError = false
+                } else if (weatherSpots.isEmpty()) {
+                    weatherError = true
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (weatherSpots.isEmpty()) weatherError = true
+            } finally {
+                weatherLoading = false
+            }
+        }
+    }
+
+    fun openWeather() {
+        weatherOpen = true
+        if (weatherSpots.isEmpty()) loadWeather(force = true)
+    }
+
+    fun closeWeather() {
+        weatherOpen = false
+    }
+
+    fun openPlaceFromWeather(targetPlace: String) {
+        weatherOpen = false
+        selectedKey = null
+        tab = MainTab.EVENTS
+        place = targetPlace
+        page = 0
     }
 
     fun loadDonateLinks() {
@@ -382,20 +435,38 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
     val visibleEvents: List<Event>
         get() = events.filter { !EventDates.isOver(it) }
 
-    fun filteredEvents(now: Instant = Instant.now()): List<Event> {
+    fun contentFilteredEvents(): List<Event> {
         val tokens = Places.normalize(query).split(' ').filter { it.isNotBlank() }
-        val filtered = visibleEvents.filter { event ->
+        return visibleEvents.filter { event ->
+            val cat = Categorize.of(event.title, event.description)
+            if (categoryKey != null && cat.key != categoryKey) return@filter false
             val textOk = tokens.isEmpty() || run {
                 val display = displayEvent(event)
+                val catLabel = Categorize.label(lang, cat.key)
                 val haystack = Places.normalize(
-                    "${display.title} ${display.description} ${display.location} " +
+                    "${display.title} ${display.description} ${display.location} $catLabel " +
                         "${event.title} ${event.description} ${event.location}",
                 )
-                tokens.all { haystack.contains(it) }
+                tokens.all { tok ->
+                    haystack.contains(tok) ||
+                        (Regex("^tombol(?:a|ata|ate|e)$").matches(tok) &&
+                            Regex("\\btombol(?:a|ata|ate|e|on[ei]|in[aeio])\\b").containsMatchIn(haystack))
+                }
             }
-            if (!textOk) return@filter false
-            if (categoryKey != null && Categorize.of(event.title, event.description).key != categoryKey) return@filter false
-            if (place.isNotBlank() && !Places.inPlace(event, place)) return@filter false
+            textOk
+        }
+    }
+
+    fun timeBaseEvents(): List<Event> {
+        val content = contentFilteredEvents()
+        return if (place.isNotBlank()) content.filter { Places.inPlace(it, place) } else content
+    }
+
+    fun placeBaseEvents(now: Instant = Instant.now()): List<Event> =
+        contentFilteredEvents().filter { EventDates.inTimeRange(it, range, fromDate, toDate, now) }
+
+    fun filteredEvents(now: Instant = Instant.now()): List<Event> {
+        val filtered = timeBaseEvents().filter { event ->
             EventDates.inTimeRange(event, range, fromDate, toDate, now)
         }
         return sortEvents(filtered, sort, now)

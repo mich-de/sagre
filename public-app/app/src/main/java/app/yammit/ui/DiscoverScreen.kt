@@ -332,6 +332,7 @@ fun DiscoverScreen(vm: PublicViewModel, onClose: () -> Unit) {
                             contentDescription = current.title,
                             contentScale = ContentScale.Crop,
                             maxSize = 1080,
+                            fallback = { StandardPoster(current, vm.displayEvent(current), lang, Modifier.fillMaxSize()) },
                         )
                     } else {
                         StandardPoster(current, vm.displayEvent(current), lang, Modifier.fillMaxSize())
