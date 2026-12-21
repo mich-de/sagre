@@ -3002,6 +3002,18 @@
    "keywords": "confraternita luigini oratorio san nicola piano sorrento presepe vespri",
    "label": "Instagram · Confraternita",
    "group": "confraternita-luigini"
+  },
+  {
+   "id": "rosticceria-bar-liana",
+   "name": "Rosticceria Bar Liana",
+   "category": "locali",
+   "platform": "instagram",
+   "handle": "rosticceriabarliana",
+   "town": "Piano di Sorrento",
+   "keywords": "rosticceria zeppolotti",
+   "label": "Instagram · Locale",
+   "detail": "@rosticceriabarliana",
+   "group": "rosticceria-bar-liana"
   }
  ],
  "aliases": [
