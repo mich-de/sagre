@@ -13,6 +13,7 @@ import {
   Images,
   MapPin,
   Smartphone,
+  X,
 } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useEventExtras } from '../hooks/useEventExtras'
@@ -32,9 +33,9 @@ import { BackToTop } from '../components/BackToTop'
 import { PrintMasthead } from '../components/PrintMasthead'
 import { downloadIcs, icsFileName } from '../lib/ics'
 import { SubscribeCalendar } from '../components/SubscribeCalendar'
-import { categorize } from '../lib/categorize'
+import { categorize, categoryByKey } from '../lib/categorize'
 import { useSearchStats } from '../lib/searchStats'
-import { LIST_PAGE_SIZE, inTimeRange, sortEvents } from '../lib/filters'
+import { LIST_PAGE_SIZE, RANGES, inTimeRange, sortEvents, toggleCategory } from '../lib/filters'
 import { PLACE_AREAS, QUICK_TOWNS, collectPlaces, inPlace, normalizePlace, placeOf } from '../lib/places'
 import { addDays, eventDayCount, eventStart, isOngoing, isOver, isoDay, occursOn, shortRange } from '../lib/dates'
 import { resolvePoster } from '../lib/postersPure'
@@ -78,9 +79,12 @@ export function Home() {
   const currentEvents = useMemo(() => events.filter((e) => !isOver(e)), [events])
   const places = useMemo(() => collectPlaces(currentEvents), [currentEvents])
 
-  const filtered = useMemo(() => {
+  /* Base filtrata solo per contenuto (categoria, testo, Auto AI): serve a
+     mostrare conteggi coerenti sia nella barra Zona/paese sia nei 4 riquadri
+     temporali quando c'è già un filtro attivo. */
+  const baseContentEvents = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const kept = currentEvents.filter((event) => {
+    return currentEvents.filter((event) => {
       const extras = extrasOf(event.id)
       if (
         categories.length > 0 &&
@@ -92,15 +96,23 @@ export function Home() {
         return false
       }
       if (ai && !event.autoAi) return false
-      if (place && !inPlace(event, place)) return false
-      /* La finestra temporale non vale nella griglia: lì il mese che si sta
-         guardando è già la finestra. Sulla mappa invece serve, o i pallini
-         raccontano anche le sagre di tre anni fa. */
-      if (view !== 'grid' && !inTimeRange(event, range, from, to)) return false
       return true
     })
+  }, [currentEvents, extrasOf, categories, query, ai])
+
+  const timeBaseEvents = useMemo(
+    () => (place ? baseContentEvents.filter((e) => inPlace(e, place)) : baseContentEvents),
+    [baseContentEvents, place]
+  )
+
+  const filtered = useMemo(() => {
+    /* La finestra temporale non vale nella griglia: lì il mese che si sta
+       guardando è già la finestra. Sulla mappa invece serve, o i pallini
+       raccontano anche le sagre di tre anni fa. */
+    const kept =
+      view !== 'grid' ? timeBaseEvents.filter((event) => inTimeRange(event, range, from, to)) : timeBaseEvents
     return view === 'grid' ? kept : sortEvents(kept, sort)
-  }, [currentEvents, extrasOf, categories, query, place, range, from, to, sort, view, ai])
+  }, [timeBaseEvents, range, from, to, sort, view])
 
 
   /* La scheda aperta arriva dall'indirizzo, non da uno stato a parte: così un
@@ -122,28 +134,28 @@ export function Home() {
   const tomorrowIso = useMemo(() => isoDay(tomorrowDate), [tomorrowDate])
 
   const today = useMemo(
-    () => sortEvents(currentEvents.filter((e) => occursOn(e, nowDate)), 'prossimi'),
-    [currentEvents, nowDate]
+    () => sortEvents(timeBaseEvents.filter((e) => occursOn(e, nowDate)), 'prossimi'),
+    [timeBaseEvents, nowDate]
   )
   const tonightCount = useMemo(
-    () => currentEvents.filter((e) => inTimeRange(e, 'stasera', '', '')).length,
-    [currentEvents]
+    () => timeBaseEvents.filter((e) => inTimeRange(e, 'stasera', '', '')).length,
+    [timeBaseEvents]
   )
   const tomorrowCount = useMemo(
-    () => currentEvents.filter((e) => occursOn(e, tomorrowDate)).length,
-    [currentEvents, tomorrowDate]
+    () => timeBaseEvents.filter((e) => occursOn(e, tomorrowDate)).length,
+    [timeBaseEvents, tomorrowDate]
   )
   const weekendCount = useMemo(
-    () => currentEvents.filter((e) => inTimeRange(e, 'weekend', '', '')).length,
-    [currentEvents]
+    () => timeBaseEvents.filter((e) => inTimeRange(e, 'weekend', '', '')).length,
+    [timeBaseEvents]
   )
 
-  /* Conteggi rapidi per zona e paese sulla finestra temporale attiva (così
-     se scegli Stasera o Weekend vedi subito quanti eventi ci sono in Penisola
-     Sorrentina o nei singoli paesi in quella finestra). */
+  /* Conteggi rapidi per zona e paese sulla finestra temporale e sulle categorie
+     attive (così filtrando es. Tombole vedi subito quante ce ne sono in
+     Penisola Sorrentina o in ogni singolo paese). */
   const placeBaseEvents = useMemo(
-    () => (view !== 'grid' ? currentEvents.filter((e) => inTimeRange(e, range, from, to)) : currentEvents),
-    [currentEvents, view, range, from, to]
+    () => (view !== 'grid' ? baseContentEvents.filter((e) => inTimeRange(e, range, from, to)) : baseContentEvents),
+    [baseContentEvents, view, range, from, to]
   )
 
   const quickAreas = useMemo(
@@ -255,6 +267,29 @@ export function Home() {
 
   const isTodayActive = range === 'intervallo' && from === todayIso && to === todayIso
   const isTomorrowActive = range === 'intervallo' && from === tomorrowIso && to === tomorrowIso
+  const activeRangeLabel = isTodayActive
+    ? 'Oggi'
+    : isTomorrowActive
+      ? 'Domani'
+      : range === 'intervallo'
+        ? from && to && from !== to
+          ? `${from} → ${to}`
+          : from || to || 'Intervallo'
+        : range !== 'futuri'
+          ? (RANGES.find((r) => r.key === range)?.label ?? range)
+          : ''
+
+  const activeCategoryItems = categories
+    .map((key) => categoryByKey(key))
+    .filter((c): c is NonNullable<typeof c> => Boolean(c))
+
+  const activeHeadingParts: string[] = []
+  if (activeCategoryItems.length > 0) activeHeadingParts.push(activeCategoryItems.map((c) => c.label).join(', '))
+  if (place) activeHeadingParts.push(place)
+  if (activeRangeLabel) activeHeadingParts.push(activeRangeLabel)
+  if (query.trim()) activeHeadingParts.push(`“${query.trim()}”`)
+  if (ai) activeHeadingParts.push('Auto AI')
+  const activeHeading = activeHeadingParts.join(' · ')
 
   return (
     <main className="page-x mx-auto max-w-7xl pb-[max(4rem,env(safe-area-inset-bottom))]">
@@ -486,6 +521,84 @@ export function Home() {
                   </button>
                 )
               })}
+            </div>
+          </div>
+        )}
+
+        {/* Riepilogo chiaro quando ci sono filtri attivi (es. link condiviso
+            ?luogo=Penisola+Sorrentina&cat=tombolata): titolo, conteggio e
+            chip removibili con un solo tocco, subito sopra i risultati. */}
+        {!loading && filtering && (
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2.5 border-2 border-ink bg-ink px-3.5 py-2.5 text-paper-hi shadow-[3px_3px_0_#d93a2b]">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <span className="font-display text-[1.05rem] leading-tight font-black text-limone sm:text-[1.2rem]">
+                {activeHeading || 'Selezione attiva'}
+              </span>
+              <span className="border border-paper-hi/35 bg-paper-hi/10 px-2 py-0.5 text-[0.76rem] font-extrabold tabular-nums text-paper-hi">
+                {filtered.length} {filtered.length === 1 ? 'appuntamento' : 'appuntamenti'}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {place && (
+                <button
+                  type="button"
+                  onClick={() => set({ place: '' })}
+                  className="tap inline-flex items-center gap-1 border border-limone/70 bg-paper-hi/10 px-2 py-1 text-[0.75rem] font-bold text-paper-hi transition hover:bg-vermiglio"
+                >
+                  <MapPin size={11} aria-hidden />
+                  <span data-no-translate>{place}</span>
+                  <X size={12} aria-hidden />
+                </button>
+              )}
+              {activeCategoryItems.map((c) => (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={() => set({ categories: toggleCategory(categories, c.key) })}
+                  className="tap inline-flex items-center gap-1 border border-paper-hi/40 px-2 py-1 text-[0.75rem] font-bold text-white transition hover:opacity-85"
+                  style={{ backgroundColor: c.color }}
+                >
+                  <span>{c.label}</span>
+                  <X size={12} aria-hidden />
+                </button>
+              ))}
+              {activeRangeLabel && (
+                <button
+                  type="button"
+                  onClick={() => set({ range: 'futuri', from: '', to: '' })}
+                  className="tap inline-flex items-center gap-1 border border-paper-hi/45 bg-paper-hi/10 px-2 py-1 text-[0.75rem] font-bold text-paper-hi transition hover:bg-vermiglio"
+                >
+                  <span>{activeRangeLabel}</span>
+                  <X size={12} aria-hidden />
+                </button>
+              )}
+              {query.trim() && (
+                <button
+                  type="button"
+                  onClick={() => set({ query: '' })}
+                  className="tap inline-flex items-center gap-1 border border-paper-hi/45 bg-paper-hi/10 px-2 py-1 text-[0.75rem] font-bold text-paper-hi transition hover:bg-vermiglio"
+                >
+                  <span data-no-translate>“{query.trim()}”</span>
+                  <X size={12} aria-hidden />
+                </button>
+              )}
+              {ai && (
+                <button
+                  type="button"
+                  onClick={() => set({ ai: false })}
+                  className="tap inline-flex items-center gap-1 border border-paper-hi/45 bg-ottanio px-2 py-1 text-[0.75rem] font-bold text-white transition hover:bg-vermiglio"
+                >
+                  <span>Auto AI</span>
+                  <X size={12} aria-hidden />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={clear}
+                className="tap ml-1 border border-limone bg-limone px-2.5 py-1 text-[0.75rem] font-black text-ink transition hover:bg-paper-hi"
+              >
+                Mostra tutto
+              </button>
             </div>
           </div>
         )}

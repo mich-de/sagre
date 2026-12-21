@@ -1,21 +1,33 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { CalendarDays, Image as ImageIcon, MapPin, Search, X } from 'lucide-react'
 import { currentLocale } from '../lib/i18n'
 import { localizedLocation, localizedTitle } from '../lib/eventI18n'
-import { Link, useSearchParams } from 'react-router-dom'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
 import { useEventExtras } from '../hooks/useEventExtras'
 import { CATEGORIES, categorize, categoryByKey } from '../lib/categorize'
-import { collectPlaces, inPlace, placeOf } from '../lib/places'
+import { PLACE_AREAS, collectPlaces, inPlace, normalizePlace, placeOf } from '../lib/places'
 import { resolvePoster } from '../lib/postersPure'
 import { PosterImg } from '../components/PosterImg'
 import { StandardPoster } from '../components/StandardPoster'
 import { ExactDayPicker, PlacePicker } from '../components/FilterControls'
 import { ListPagination } from '../components/ListPagination'
-import { LIST_PAGE_SIZE } from '../lib/filters'
-import { eventEndExclusive, eventEndInclusive, eventStart, isOngoing, isoDay, occursOn, parseEventDate, shortRange, startTime } from '../lib/dates'
+import { EventModal } from '../components/EventModal'
+import { BackToTop } from '../components/BackToTop'
+import { LIST_PAGE_SIZE, inTimeRange } from '../lib/filters'
+import {
+  eventEndExclusive,
+  eventEndInclusive,
+  eventStart,
+  isOngoing,
+  isoDay,
+  occursOn,
+  parseEventDate,
+  shortRange,
+  startTime,
+} from '../lib/dates'
 import { OngoingBadge } from '../components/OngoingBadge'
 import type { CalendarEvent } from '../lib/googleCalendar'
-import { eventSlug } from '../lib/eventUrl'
 import { AdminEventPostActions } from '../components/AdminPostActions'
 
 interface PosterItem {
@@ -33,16 +45,17 @@ function posterDateLabel(event: CalendarEvent): string {
   return t ? `${range} · ${t}` : range
 }
 
-/** Il muro delle locandine: solo quelle vere, intere, come affisse.
- *  Solo feste in corso o in arrivo: le passate non stanno sul muro.
- *  Toccare una locandina apre la scheda della festa sul cartellone
- *  (parametro `e`, lo stesso della home). */
+/** Il muro delle locandine: in corso o in arrivo, deduplicate per serie.
+ *  Ricerca, zona rapida, finestra temporale e categorie subito a portata di
+ *  mano; il tocco su una locandina apre la scheda sul posto con sfoglio
+ *  Prima/Dopo senza perdere posizione né filtri. */
 export function Locandine() {
   const { events, loading, error } = useCalendarEvents()
   const { extrasOf } = useEventExtras()
-  /* Filtro per categoria nell'indirizzo (?categoria=tombolata), così si
-     può linkare dritto la sezione, es. le tombolate scostumate. */
   const [params, setParams] = useSearchParams()
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const wallRef = useRef<HTMLDivElement | null>(null)
+
   const rawCategory = params.get('categoria')
   const active =
     categoryByKey(rawCategory)?.key ??
@@ -55,48 +68,37 @@ export function Locandine() {
           : rawCategory === 'cenoni' || rawCategory === 'capodanno'
             ? 'cenoni-capodanno'
             : null)
-  const wallRef = useRef<HTMLDivElement | null>(null)
-  const setCategory = (key: string | null) => {
+
+  const rawDay = params.get('da') ?? ''
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(rawDay) ? rawDay : ''
+  const when = params.get('quando') === 'weekend' ? 'weekend' : ''
+  const place = params.get('luogo') ?? ''
+  const query = params.get('q') ?? ''
+  const onlyReal = params.get('solo') === 'originali'
+
+  const updateParams = (patch: Record<string, string | null>, resetPage = true) => {
     const next = new URLSearchParams(params)
-    if (key) next.set('categoria', key)
-    else next.delete('categoria')
-    next.delete('pagina')
+    for (const [k, v] of Object.entries(patch)) {
+      if (v) next.set(k, v)
+      else next.delete(k)
+    }
+    if (resetPage) next.delete('pagina')
     setParams(next, { replace: true })
   }
 
-  /* Giorno preciso e paese stanno nell'indirizzo come sulla home:
-     ?da=AAAA-MM-GG&a=AAAA-MM-GG&luogo=... + ?categoria=...
-     Il muro mostra solo locandine in corso o in arrivo. */
-  const rawDay = params.get('da') ?? ''
-  const day = /^\d{4}-\d{2}-\d{2}$/.test(rawDay) ? rawDay : ''
-  const place = params.get('luogo') ?? ''
-  const setDay = (value: string) => {
-    const next = new URLSearchParams(params)
-    if (value) {
-      next.set('da', value)
-      next.set('a', value)
-    } else {
-      next.delete('da')
-      next.delete('a')
-    }
-    next.delete('pagina')
-    setParams(next, { replace: true })
-  }
-  const setPlace = (value: string) => {
-    const next = new URLSearchParams(params)
-    if (value) next.set('luogo', value)
-    else next.delete('luogo')
-    next.delete('pagina')
-    setParams(next, { replace: true })
-  }
-  const clearDayPlace = () => {
-    const next = new URLSearchParams(params)
-    next.delete('da')
-    next.delete('a')
-    next.delete('luogo')
-    next.delete('pagina')
-    setParams(next, { replace: true })
-  }
+  const setCategory = (key: string | null) => updateParams({ categoria: key })
+  const setDay = (value: string) =>
+    updateParams({ da: value || null, a: value || null, quando: null })
+  const setWeekend = (on: boolean) =>
+    updateParams({ quando: on ? 'weekend' : null, da: null, a: null })
+  const setPlace = (value: string) => updateParams({ luogo: value || null })
+  const setQuery = (value: string) => updateParams({ q: value || null })
+  const setOnlyReal = (on: boolean) => updateParams({ solo: on ? 'originali' : null })
+  const clearAll = () =>
+    updateParams({ da: null, a: null, quando: null, luogo: null, q: null, categoria: null, solo: null })
+
+  const todayIso = isoDay(new Date())
+  const isToday = day === todayIso
 
   const { upcoming } = useMemo(() => {
     const now = new Date()
@@ -107,18 +109,7 @@ export function Locandine() {
         poster: resolvePoster(event, extrasOf(event.id)),
         category: categorize(event.title, event.description, extrasOf(event.id).category).key,
       }))
-    /* Una locandina per serie: le feste ricorrenti riusano lo stesso
-       manifesto, e appenderlo tre volte sul muro è un doppione, non
-       informazione. Si raggruppa per immagine (senza i parametri di
-       cache-busting) e le date finiscono tutte in didascalia.
-       Chi non ha una locandina mostra quella standard YammIT! (una per evento).
-       Ma i cartelloni di programma (Meta, Sant'Agnello) sono condivisi
-       da eventi di categorie diverse: raggruppare solo per immagine
-       nascondeva i concerti sotto la categoria del primo evento.
-       La chiave include quindi la categoria. */
-    /* Solo in corso/futuri, ordinati da oggi in avanti: prima gli eventi
-       plurigiorno già iniziati (per data di fine, con badge IN CORSO),
-       poi i futuri per inizio crescente. */
+
     const dedupe = (items: typeof eligible) => {
       const byPoster = new Map<string, PosterItem>()
       const sorted = [...items].sort(
@@ -135,7 +126,6 @@ export function Locandine() {
       const groups = [...byPoster.values()]
       for (const group of groups) {
         group.dates.sort((a, b) => eventStart(a).getTime() - eventStart(b).getTime())
-        /* Scheda rappresentativa: la prima data in corso o futura. */
         group.event = group.dates[0]
       }
       return groups.sort((a, b) => {
@@ -155,35 +145,56 @@ export function Locandine() {
     () => collectPlaces(upcoming.flatMap((item) => item.dates)),
     [upcoming]
   )
-  const filteredUpcoming = useMemo(() => {
+
+  const baseFiltered = useMemo(() => {
     const dayDate = day ? parseEventDate(day) : null
+    const q = query.trim().toLowerCase()
     return upcoming.filter((item) => {
+      if (onlyReal && !item.poster) return false
       if (dayDate && !item.dates.some((d) => occursOn(d, dayDate))) return false
+      if (when === 'weekend' && !item.dates.some((d) => inTimeRange(d, 'weekend', '', ''))) return false
       if (place && !item.dates.some((d) => inPlace(d, place))) return false
+      if (q) {
+        const hay = item.dates
+          .map((d) => `${d.title} ${d.location} ${d.description}`)
+          .join(' ')
+          .toLowerCase()
+        if (!hay.includes(q)) return false
+      }
       return true
     })
-  }, [upcoming, day, place])
+  }, [upcoming, day, when, place, query, onlyReal])
 
-  /* Chip solo per le categorie davvero appese al muro, con conteggio
-     sulle locandine (deduplicate) in arrivo. L'ordine è
-     quello di CATEGORIES: Tombolata scostumata per prima. */
+  const realCount = useMemo(
+    () => upcoming.filter((item) => Boolean(item.poster)).length,
+    [upcoming]
+  )
+
+  const quickAreas = useMemo(
+    () =>
+      PLACE_AREAS.map((area) => ({
+        name: area.name,
+        count: upcoming.filter((item) => item.dates.some((d) => inPlace(d, area.name))).length,
+      })),
+    [upcoming]
+  )
+
   const counts = useMemo(() => {
     const map = new Map<string, number>()
-    for (const item of filteredUpcoming)
+    for (const item of baseFiltered)
       map.set(item.category, (map.get(item.category) ?? 0) + 1)
     return map
-  }, [filteredUpcoming])
-  const present = CATEGORIES.filter((c) => counts.has(c.key) || c.key === active)
-  const total = filteredUpcoming.length
-  const shownUpcoming = active ? filteredUpcoming.filter((i) => i.category === active) : filteredUpcoming
-  const activeLabel = active ? categoryByKey(active)?.label : null
-  const dayActive = day || ''
-  const placeActive = place || ''
-  const todayIso = isoDay(new Date())
-  const filtersActive = Boolean(dayActive || placeActive || active)
+  }, [baseFiltered])
 
-  /* Muro a pagine: anche qui il DOM tiene solo le locandine della pagina
-     corrente, non centinaia di immagini tutte insieme nell'HTML. */
+  const present = CATEGORIES.filter((c) => counts.has(c.key) || c.key === active)
+  const total = baseFiltered.length
+  const shownUpcoming = useMemo(
+    () => (active ? baseFiltered.filter((i) => i.category === active) : baseFiltered),
+    [baseFiltered, active]
+  )
+  const activeLabel = active ? categoryByKey(active)?.label : null
+  const filtersActive = Boolean(day || when || place || active || query.trim() || onlyReal)
+
   const rawPage = Number(params.get('pagina'))
   const page = Number.isInteger(rawPage) && rawPage > 1 ? Math.floor(rawPage) : 1
   const totalPages = Math.max(1, Math.ceil(shownUpcoming.length / LIST_PAGE_SIZE))
@@ -213,83 +224,196 @@ export function Locandine() {
     })
   }
 
+  const selectedIndex = useMemo(
+    () => (selectedId ? shownUpcoming.findIndex((item) => item.event.id === selectedId) : -1),
+    [shownUpcoming, selectedId]
+  )
+  const selectedEvent = selectedIndex >= 0 ? shownUpcoming[selectedIndex].event : null
+
   return (
-    <main className="page-x mx-auto max-w-5xl pb-[max(4rem,env(safe-area-inset-bottom))]">
-      <section className="animate-ink-rise pt-8 pb-6 sm:pt-12">
-        <p className="eyebrow">Il muro del paese</p>
-        <h1 className="mt-2 font-display text-[2.6rem] leading-[1.02] font-black tracking-tight text-ink sm:text-[3.8rem]">
-          Le <span className="italic text-vermiglio">locandine</span>
-        </h1>
-        <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-soft">
-          Quelle vere, come le affiggono gli organizzatori. Tocca una locandina per aprire
-          la scheda della festa, con date, luogo e programma.
-        </p>
+    <main className="page-x mx-auto max-w-7xl pb-[max(4rem,env(safe-area-inset-bottom))]">
+      <section className="animate-ink-rise pt-4 pb-3 sm:pt-6">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-ink pb-3">
+          <div>
+            <p className="eyebrow">Il muro del paese</p>
+            <h1 className="mt-1 font-display text-[2rem] leading-[1.02] font-black tracking-tight text-ink sm:text-[2.8rem]">
+              Le <span className="italic text-vermiglio">locandine</span>
+            </h1>
+            <p className="mt-1.5 max-w-2xl text-[0.9rem] leading-snug text-ink-soft">
+              Tocca una locandina per aprire la scheda completa e sfogliarle una dopo l’altra senza perdere i filtri.
+            </p>
+          </div>
+          {!loading && !error && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="border-2 border-ink bg-limone px-3 py-1.5 text-[0.8rem] font-black tabular-nums text-ink shadow-[2px_2px_0_#1b2340]">
+                {shownUpcoming.length} {shownUpcoming.length === 1 ? 'locandina' : 'locandine'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setOnlyReal(!onlyReal)}
+                aria-pressed={onlyReal}
+                className={`tap inline-flex items-center gap-1.5 border-2 px-3 py-1.5 text-[0.8rem] font-extrabold transition ${
+                  onlyReal
+                    ? 'border-ink bg-vermiglio text-white shadow-[2px_2px_0_#1b2340]'
+                    : 'border-ink/40 bg-paper-hi text-ink hover:border-ink hover:bg-paper-2'
+                }`}
+              >
+                <ImageIcon size={14} aria-hidden />
+                <span>Solo originali · {realCount}</span>
+              </button>
+            </div>
+          )}
+        </div>
       </section>
 
       {loading ? (
-        <div className="columns-2 gap-4 sm:columns-3" aria-hidden>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="mb-4 aspect-[3/4] animate-pulse bg-paper-2" />
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-hidden>
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="aspect-[4/5] animate-pulse bg-paper-2" />
           ))}
         </div>
       ) : error ? (
         <p className="border border-vermiglio/30 bg-vermiglio/10 p-4 text-sm text-ink">{error}</p>
       ) : (
         <>
-          <div
-            className="no-scrollbar -mx-4 mb-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-            role="group"
-            aria-label="Filtra le locandine per giorno e paese"
-          >
-            <ExactDayPicker value={dayActive} min={todayIso} onChange={setDay} />
-            {places.length > 0 && (
-              <PlacePicker value={placeActive} places={places} onChange={setPlace} />
-            )}
-            {(dayActive || placeActive) && (
+          {/* Barra filtri compatta: ricerca, tempo, zona/paese e categorie */}
+          <div className="mb-5 space-y-2.5 border-2 border-ink bg-paper-hi/90 p-3 shadow-[3px_3px_0_rgba(27,35,64,0.14)] sm:p-3.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-0 flex-1 basis-full sm:basis-60">
+                <Search size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-faint" aria-hidden />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Cerca locandina, festa o paese…"
+                  className="min-h-10 w-full border border-ink/35 bg-paper py-2 pr-8 pl-9 text-sm font-medium text-ink outline-none placeholder:text-ink-faint focus:border-ottanio focus:ring-2 focus:ring-limone/60"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery('')}
+                    aria-label="Cancella ricerca"
+                    className="absolute top-1/2 right-2 -translate-y-1/2 p-1 text-ink-soft hover:text-vermiglio"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtra per data">
+                <button
+                  type="button"
+                  onClick={() => setDay(isToday ? '' : todayIso)}
+                  aria-pressed={isToday}
+                  className={`tap inline-flex min-h-10 items-center gap-1 border-2 px-2.5 text-[0.8rem] font-extrabold transition ${
+                    isToday
+                      ? 'border-ink bg-vermiglio text-white shadow-[2px_2px_0_#1b2340]'
+                      : 'border-ink/30 bg-paper text-ink hover:border-ink hover:bg-limone/35'
+                  }`}
+                >
+                  <CalendarDays size={13} aria-hidden />
+                  Oggi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWeekend(when !== 'weekend')}
+                  aria-pressed={when === 'weekend'}
+                  className={`tap inline-flex min-h-10 items-center border-2 px-2.5 text-[0.8rem] font-extrabold transition ${
+                    when === 'weekend'
+                      ? 'border-ink bg-limone text-ink shadow-[2px_2px_0_#1b2340]'
+                      : 'border-ink/30 bg-paper text-ink hover:border-ink hover:bg-limone/35'
+                  }`}
+                >
+                  Weekend
+                </button>
+                <ExactDayPicker value={day} min={todayIso} onChange={setDay} />
+              </div>
+            </div>
+
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0" role="group" aria-label="Filtra per zona o paese">
               <button
                 type="button"
-                onClick={clearDayPlace}
-                className="flex min-h-11 shrink-0 items-center gap-1 px-2.5 text-[0.85rem] font-extrabold text-vermiglio underline decoration-limone decoration-2 underline-offset-4"
+                onClick={() => setPlace('')}
+                aria-pressed={!place}
+                className={`tap shrink-0 border-2 px-2.5 py-1 text-[0.78rem] font-extrabold whitespace-nowrap transition ${
+                  !place
+                    ? 'border-ink bg-ink text-limone'
+                    : 'border-ink/30 bg-paper text-ink hover:border-ink'
+                }`}
               >
-                Azzera data e paese
+                Tutti i paesi
               </button>
+              {quickAreas.map((area) => {
+                const on = Boolean(place) && normalizePlace(place) === normalizePlace(area.name)
+                return (
+                  <button
+                    key={area.name}
+                    type="button"
+                    onClick={() => setPlace(on ? '' : area.name)}
+                    aria-pressed={on}
+                    className={`tap inline-flex shrink-0 items-center gap-1 border-2 px-2.5 py-1 text-[0.78rem] font-black whitespace-nowrap transition ${
+                      on
+                        ? 'border-ink bg-vermiglio text-white shadow-[2px_2px_0_#1b2340]'
+                        : 'border-ink bg-limone/75 text-ink hover:bg-limone'
+                    }`}
+                  >
+                    <MapPin size={12} aria-hidden />
+                    <span data-no-translate>{area.name}</span>
+                    <span className={`tabular-nums ${on ? 'text-limone' : 'text-vermiglio'}`}>{area.count}</span>
+                  </button>
+                )
+              })}
+              {places.length > 0 && (
+                <PlacePicker value={place} places={places} onChange={setPlace} />
+              )}
+              {filtersActive && (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="tap ml-auto inline-flex shrink-0 items-center gap-1 px-2.5 py-1 text-[0.8rem] font-extrabold text-vermiglio underline decoration-limone decoration-2 underline-offset-4 hover:text-ink"
+                >
+                  <X size={13} aria-hidden />
+                  Azzera filtri
+                </button>
+              )}
+            </div>
+
+            {(present.length > 1 || filtersActive) && (
+              <div
+                className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-dashed border-ink/20 pt-2 sm:flex-wrap sm:overflow-visible"
+                role="group"
+                aria-label="Filtra le locandine per categoria"
+              >
+                <CategoryChip
+                  label="Tutte"
+                  count={total}
+                  on={!active}
+                  onClick={() => setCategory(null)}
+                />
+                {present.map((c) => (
+                  <CategoryChip
+                    key={c.key}
+                    label={c.label}
+                    count={counts.get(c.key) ?? 0}
+                    color={c.color}
+                    on={active === c.key}
+                    onClick={() => setCategory(active === c.key ? null : c.key)}
+                  />
+                ))}
+              </div>
             )}
           </div>
-          {(present.length > 1 || filtersActive) && (
-            <div
-              className="no-scrollbar -mx-4 mb-7 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-              role="group"
-              aria-label="Filtra le locandine per categoria"
-            >
-              <CategoryChip
-                label="Tutte"
-                count={total}
-                on={!active}
-                onClick={() => setCategory(null)}
-              />
-              {present.map((c) => (
-                <CategoryChip
-                  key={c.key}
-                  label={c.label}
-                  count={counts.get(c.key) ?? 0}
-                  color={c.color}
-                  on={active === c.key}
-                  onClick={() => setCategory(active === c.key ? null : c.key)}
-                />
-              ))}
-            </div>
-          )}
+
           <div ref={wallRef} className="scroll-mt-24">
             <Wall
-              title="In arrivo"
               items={pagedUpcoming}
-              total={shownUpcoming.length}
+              onSelect={(ev) => setSelectedId(ev.id)}
               emptyText={
                 activeLabel
-                  ? `Nessuna locandina “${activeLabel}” in corso o in arrivo${dayActive || placeActive ? ' con questi filtri.' : '.'}`
-                  : dayActive || placeActive
+                  ? `Nessuna locandina “${activeLabel}” in corso o in arrivo${day || when || place || query ? ' con questi filtri.' : '.'}`
+                  : filtersActive
                     ? 'Nessuna locandina in corso o in arrivo con questi filtri.'
-                    : undefined
+                    : 'Nessuna locandina in arrivo al momento.'
               }
             />
             {totalPages > 1 && (
@@ -303,6 +427,28 @@ export function Locandine() {
             )}
           </div>
         </>
+      )}
+
+      {!selectedEvent && <BackToTop />}
+
+      {selectedEvent && (
+        <EventModal
+          event={selectedEvent}
+          onClose={() => setSelectedId(null)}
+          onPrev={
+            selectedIndex > 0
+              ? () => setSelectedId(shownUpcoming[selectedIndex - 1].event.id)
+              : null
+          }
+          onNext={
+            selectedIndex >= 0 && selectedIndex < shownUpcoming.length - 1
+              ? () => setSelectedId(shownUpcoming[selectedIndex + 1].event.id)
+              : null
+          }
+          position={
+            selectedIndex >= 0 ? { index: selectedIndex, total: shownUpcoming.length } : null
+          }
+        />
       )}
     </main>
   )
@@ -323,19 +469,20 @@ function CategoryChip({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`tap-grow tile-chip flex shrink-0 items-center gap-1.5 border px-3 py-1.5 text-[0.82rem] font-bold whitespace-nowrap transition ${
+      className={`tap-grow tile-chip flex shrink-0 items-center gap-1.5 border px-2.5 py-1 text-[0.78rem] font-bold whitespace-nowrap transition ${
         on
-          ? 'border-transparent text-white'
-          : 'border-ink/30 bg-paper-hi text-ink-soft hover:border-ink hover:text-ink'
+          ? 'border-ink text-white shadow-[2px_2px_0_#1b2340]'
+          : 'border-ink/30 bg-paper text-ink-soft hover:border-ink hover:text-ink'
       }`}
-      style={on ? { backgroundColor: color ?? '#26190f' } : undefined}
+      style={on ? { backgroundColor: color ?? '#1b2340' } : undefined}
     >
       {color && (
         <span
           className="h-2 w-2 rotate-45"
-          style={{ backgroundColor: on ? 'transparent' : color }}
+          style={{ backgroundColor: on ? '#fff' : color }}
           aria-hidden
         />
       )}
@@ -345,46 +492,39 @@ function CategoryChip({
 }
 
 function Wall({
-  title,
   items,
-  total,
-  muted,
+  onSelect,
   emptyText,
 }: {
-  title: string
   items: PosterItem[]
-  /** Conteggio totale del muro, non solo della pagina visibile. */
-  total?: number
-  muted?: boolean
-  emptyText?: string
+  onSelect: (event: CalendarEvent) => void
+  emptyText: string
 }) {
-  if (items.length === 0 && !emptyText) return null
-  const count = total ?? items.length
-  return (
-    <section className="mt-8 first:mt-0">
-      <div className="mb-5 flex items-baseline justify-between gap-3 border-b-2 border-ink pb-2">
-        <h2 className="font-display text-2xl leading-none font-black text-ink sm:text-3xl">
-          {title}
-        </h2>
-        <span className="eyebrow shrink-0">
-          {count} {count === 1 ? 'locandina' : 'locandine'}
-        </span>
+  if (items.length === 0) {
+    return (
+      <div className="border-2 border-ink/20 bg-paper-hi/70 px-6 py-14 text-center">
+        <p className="hand text-[1.25rem] text-ink-soft">{emptyText}</p>
       </div>
-      {items.length === 0 && (
-        <p className="hand text-[1.15rem] text-ink-soft">{emptyText}</p>
-      )}
-      {/* Griglia in ordine di lettura: la cronologia si segue da sinistra a
-          destra, riga per riga. Le colonne masonry la spezzavano. */}
-      <div className="poster-wall grid grid-cols-2 items-start gap-x-4 gap-y-8 pt-2 sm:grid-cols-3 sm:gap-x-5">
-        {items.map(({ event, poster, category, dates }) => {
-          const place = placeOf(event.location)
-          return (
-            <div key={`${event.id}|${category}`} className="poster-cell min-w-0">
-            <Link
-              to={`/evento/${eventSlug(event)}?vista=list`}
-              className="group block min-w-0"
+    )
+  }
+
+  return (
+    <div className="poster-wall grid grid-cols-2 items-stretch gap-3.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+      {items.map(({ event, poster, category, dates }) => {
+        const place = placeOf(event.location)
+        const cat = categoryByKey(category)
+        const ongoing = isOngoing(event)
+        return (
+          <div
+            key={`${event.id}|${category}`}
+            className="poster-cell flex min-w-0 flex-col border-2 border-ink/25 bg-paper-hi p-2 transition hover:-translate-y-0.5 hover:border-ink hover:shadow-[4px_4px_0_#1b2340]"
+          >
+            <button
+              type="button"
+              onClick={() => onSelect(event)}
+              className="group flex min-w-0 flex-1 flex-col text-left"
             >
-              <span className={`poster-pin block ${muted ? 'opacity-80' : ''}`}>
+              <span className="relative block w-full overflow-hidden border border-ink/20 bg-white">
                 {poster ? (
                   <PosterImg
                     src={poster}
@@ -398,7 +538,7 @@ function Wall({
                       />
                     }
                     alt={`Locandina di ${localizedTitle(event)}`}
-                    className="aspect-[4/5] w-full bg-white object-contain"
+                    className="aspect-[4/5] w-full bg-white object-contain transition duration-300 group-hover:scale-[1.02]"
                   />
                 ) : (
                   <StandardPoster
@@ -408,15 +548,33 @@ function Wall({
                     className="aspect-[4/5] w-full"
                   />
                 )}
-              </span>
-              <span className="mt-2.5 block px-0.5">
-                {isOngoing(event) && (
-                  <span className="mb-1 block"><OngoingBadge event={event} compact /></span>
+                {dates.length > 1 && (
+                  <span className="absolute right-1.5 bottom-1.5 border border-ink bg-ink/90 px-1.5 py-0.5 text-[0.62rem] font-extrabold text-limone">
+                    {dates.length} date
+                  </span>
                 )}
-                <span className="hand block text-[1.1rem] leading-tight text-ottanio">
-                  {isOngoing(event) && dates.length === 1
-                    ? `${eventStart(event).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' })} – ${eventEndInclusive(event).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' })} · In corso`
+              </span>
+
+              <span className="mt-2 flex flex-1 flex-col px-0.5">
+                <span className="flex flex-wrap items-center gap-1.5">
+                  {cat && (
+                    <span
+                      className="px-1.5 py-px text-[0.62rem] font-black tracking-[0.08em] text-white uppercase"
+                      style={{ backgroundColor: cat.color }}
+                    >
+                      {cat.label}
+                    </span>
+                  )}
+                  {ongoing && <OngoingBadge event={event} compact />}
+                </span>
+                <span className="mt-1.5 block font-display text-[0.98rem] leading-snug font-bold text-ink line-clamp-2 group-hover:text-vermiglio sm:text-[1.02rem]" data-no-translate>
+                  {localizedTitle(event)}
+                </span>
+                <span className="mt-auto pt-1.5 text-[0.76rem] font-bold text-ottanio">
+                  {ongoing && dates.length === 1
+                    ? `${eventStart(event).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' })} – ${eventEndInclusive(event).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' })}`
                     : dates
+                        .slice(0, 3)
                         .map((d) =>
                           eventStart(d).toLocaleDateString(currentLocale(), {
                             weekday: 'short',
@@ -425,18 +583,20 @@ function Wall({
                           })
                         )
                         .join(' · ')}
-                  {place ? ` — ${place}` : ''}
+                  {dates.length > 3 ? ` +${dates.length - 3}` : ''}
                 </span>
-                <span className="mt-0.5 block font-display text-[1.05rem] leading-snug font-bold text-ink group-hover:underline group-hover:decoration-limone group-hover:decoration-[3px] group-hover:underline-offset-4">
-                  {localizedTitle(event)}
-                </span>
+                {place && (
+                  <span className="mt-0.5 inline-flex items-center gap-1 text-[0.74rem] font-semibold text-ink-soft" data-no-translate>
+                    <MapPin size={11} className="shrink-0 text-vermiglio" aria-hidden />
+                    <span className="truncate">{place}</span>
+                  </span>
+                )}
               </span>
-            </Link>
-            <AdminEventPostActions event={event} poster={poster} className="mt-2" />
-            </div>
-          )
-        })}
-      </div>
-    </section>
+            </button>
+            <AdminEventPostActions event={event} poster={poster} className="mt-2 border-t border-ink/10 pt-2" />
+          </div>
+        )
+      })}
+    </div>
   )
 }

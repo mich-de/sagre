@@ -16,6 +16,7 @@ export const TRANSLATIONS: Record<string, TranslationEntry> = {
   "oggi": { en: "today", es: "hoy", pt: "hoje" },
   "Tombolate scostumate": { en: "Tombolate scostumate (cheeky bingo nights)", es: "Tombolate scostumate (bingo atrevido)", pt: "Tombolate scostumate (tômbola atrevida)" },
   "Tombolata scostumata": { en: "Tombolata scostumata (cheeky bingo night)", es: "Tombolata scostumata (bingo atrevido)", pt: "Tombolata scostumata (tômbola atrevida)" },
+  "Tombole e tombolate": { en: "Tombola & tombolate (festive bingo)", es: "Tómbolas y tombolate", pt: "Tômbolas e tombolate" },
   "Presepi viventi": { en: "Presepi viventi (living nativity scenes)", es: "Presepi viventi (belenes vivientes)", pt: "Presepi viventi (presépios vivos)" },
   "Presepe vivente": { en: "Presepe vivente (living nativity scene)", es: "Presepe vivente (belén viviente)", pt: "Presepe vivente (presépio vivo)" },
   "Concerti": { en: "Concerts", es: "Conciertos", pt: "Concertos" },

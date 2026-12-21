@@ -7,7 +7,7 @@ export interface EventCategory {
 /* Colori da tavolozza di stampa: tutti abbastanza scuri da reggere il
    testo chiaro sopra. L'ultima è la categoria di riserva. */
 export const CATEGORIES: EventCategory[] = [
-  { key: 'tombolata', label: 'Tombolata scostumata', color: '#7A1F5C' },
+  { key: 'tombolata', label: 'Tombole e tombolate', color: '#7A1F5C' },
   { key: 'presepe-vivente', label: 'Presepe vivente', color: '#6B4423' },
   { key: 'concerti', label: 'Concerti', color: '#3E3A8C' },
   { key: 'brunch-natalizi', label: 'Brunch natalizi', color: '#8A5A12' },
@@ -32,8 +32,10 @@ const RULES: Array<{ match: RegExp; key: string; titleOnly?: boolean }> = [
      colazione» è un brunch natalizio, anche se il programma generale
      citato in descrizione parla di una tombolata. */
   { match: /\bbrunch\b|\bbranch\b|christmas breakfast|babbo natale a colazione/i, key: 'brunch-natalizi', titleOnly: true },
-  /* Una tombolata scostumata è anche musica e cena, ma Michele la
-     vuole in una sezione sua. */
+  /* Ogni tombola o tombolata esplicita nel titolo (scostumata, d'artista,
+     napoletana, solidale, in piazza) finisce nella sezione dedicata; per le
+     tombolate scostumate vale anche la descrizione. */
+  { match: /\btombol(?:a|ata|ate|e)\b/i, key: 'tombolata', titleOnly: true },
   { match: /tombol(?:a|ata|ate|e)\s+scostumat/i, key: 'tombolata' },
   /* Subito dopo: un presepe vivente è anche Natale e spettacolo, ma
      Michele lo vuole in una sezione sua. */
