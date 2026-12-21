@@ -148,9 +148,11 @@ export function Header() {
       nav.scrollLeft = 0
       return
     }
-    const activeLeft = active.offsetLeft - nav.offsetLeft
+    const navRect = nav.getBoundingClientRect()
+    const activeRect = active.getBoundingClientRect()
+    const activeLeft = activeRect.left - navRect.left + nav.scrollLeft
     nav.scrollTo({
-      left: Math.max(0, activeLeft - (nav.clientWidth - active.clientWidth) / 2),
+      left: Math.max(0, activeLeft - (nav.clientWidth - activeRect.width) / 2),
       behavior: 'smooth',
     })
   }, [pathname, lang])

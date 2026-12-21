@@ -175,9 +175,13 @@ export function sanitizeChangelogEntry(input) {
 
 
 const INSTAGRAM_POST_RE = /https:\/\/(?:www\.)?instagram\.com\/(?:p|reel)\/[A-Za-z0-9_-]+\/?/i
+// Riconosce solo i permalink registrati da @yammit.app ("Post Instagram: https://..."),
+// non i link "Fonte: Instagram @organizzatore https://..." presenti nella descrizione.
+const PUBLISHED_INSTAGRAM_POST_RE =
+  /(?:^|[\r\n])\s*Post\s+Instagram(?:\s+@?yammit\.app)?\s*:\s*(https:\/\/(?:www\.)?instagram\.com\/(?:p|reel)\/[A-Za-z0-9_-]+\/?)/i
 
 export function instagramPostUrl(row) {
-  return String(row?.descrizione || '').match(INSTAGRAM_POST_RE)?.[0] || ''
+  return String(row?.descrizione || '').match(PUBLISHED_INSTAGRAM_POST_RE)?.[1] || ''
 }
 
 function posterSetKey(row) {

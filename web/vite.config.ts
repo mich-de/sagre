@@ -161,12 +161,36 @@ function localAdminApi(env: Record<string, string>): Plugin {
   }
 }
 
+/** Aggiorna il nome cache in dist/sw.js a ogni build di produzione così
+ *  i browser con il sito già aperto rilevano subito il nuovo deploy e ricaricano. */
+function stampServiceWorker(): Plugin {
+  let outDir = 'dist'
+  return {
+    name: 'yammit-stamp-sw',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir
+    },
+    async closeBundle() {
+      const swPath = resolve(process.cwd(), outDir, 'sw.js')
+      try {
+        const src = await readFile(swPath, 'utf8')
+        const stamp = Date.now().toString(36)
+        const next = src.replace(/const CACHE = '[^']+'/, `const CACHE = 'eventi-sagre-${stamp}'`)
+        if (next !== src) await writeFile(swPath, next, 'utf8')
+      } catch {
+        /* sw.js assente in build parziali */
+      }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
     base,
-    plugins: [react(), tailwindcss(), localAdminApi(env)],
+    plugins: [react(), tailwindcss(), localAdminApi(env), stampServiceWorker()],
     server: {
       watch: {
         // I CSV/fonti locali si modificano dall'ufficio senza ricaricare la pagina.

@@ -200,6 +200,7 @@ export function InstagramPostModal({
       setConfirming(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Pubblicazione Instagram non riuscita.')
+      setConfirming(false)
     } finally {
       setPublishing(false)
     }
