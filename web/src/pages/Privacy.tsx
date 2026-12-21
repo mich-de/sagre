@@ -4,7 +4,6 @@ import {
   AtSign,
   BarChart3,
   Cookie,
-  Database,
   ExternalLink,
   FileWarning,
   Globe,
@@ -19,7 +18,6 @@ const SECTIONS = [
   { id: 'titolare', label: 'Titolare e contatti' },
   { id: 'cookie', label: 'Cookie e memoria locale' },
   { id: 'statistiche', label: 'Statistiche anonime' },
-  { id: 'servizi', label: 'Servizi tecnici esterni' },
   { id: 'app-android', label: 'App Android' },
   { id: 'note-legali', label: 'Note legali e locandine' },
   { id: 'diritti', label: 'Diritti e rimozioni' },
@@ -202,18 +200,6 @@ export function Privacy() {
                 </td>
                 <td className="px-3 py-2.5">Aggiornata a ogni nuova versione</td>
               </tr>
-              <tr>
-                <td className="px-3 py-2.5 font-mono text-[0.76rem] font-semibold text-ink">
-                  yammit_admin
-                </td>
-                <td className="px-3 py-2.5">Cookie tecnico</td>
-                <td className="px-3 py-2.5">
-                  Cookie <code className="font-mono text-[0.75rem]">HttpOnly; SameSite=Strict</code>{' '}
-                  impostato <strong>solo</strong> per l’accesso del gestore all’area riservata di
-                  redazione; non viene mai creato per i visitatori.
-                </td>
-                <td className="px-3 py-2.5">Solo area admin</td>
-              </tr>
             </tbody>
           </table>
         </div>
@@ -273,72 +259,10 @@ export function Privacy() {
         </p>
       </Block>
 
-      {/* ----------------------------------- 4. Servizi tecnici esterni -- */}
-      <Block
-        id="servizi"
-        eyebrow="4 · Dati tecnici di navigazione"
-        title="Infrastruttura e servizi esterni contattati"
-      >
-        <p className="flex items-start gap-2">
-          <Database size={16} className="mt-1 shrink-0 text-vermiglio" aria-hidden />
-          <span>
-            Come per qualsiasi sito web, i sistemi informatici che erogano le pagine ricevono
-            tecnicamente l’indirizzo IP e i metadati della richiesta HTTP (browser, sistema
-            operativo, orario) per il solo tempo necessario alla trasmissione sicura dei contenuti
-            e alla protezione da abusi.
-          </span>
-        </p>
-
-        <div className="mt-2 grid gap-3 sm:grid-cols-2">
-          <InfoBox title="Vercel Inc. (Hosting e API)">
-            Ospita il sito <code className="font-mono text-[0.78rem]">yammit.app</code>, le
-            funzioni tecniche (<code className="font-mono text-[0.78rem]">/api/stats</code>,{' '}
-            <code className="font-mono text-[0.78rem]">/api/weather</code>) e l’archiviazione dei
-            contatori aggregati, gestendo i log tecnici di rete secondo la propria informativa.
-          </InfoBox>
-          <InfoBox title="GitHub Pages / GitHub Inc.">
-            Fornisce i file pubblici del calendario eventi, le traduzioni e le locandine ospitate
-            nel repository pubblico del progetto.
-          </InfoBox>
-          <InfoBox title="Font ospitati in locale">
-            I caratteri <strong className="text-ink">Archivo</strong>,{' '}
-            <strong className="text-ink">Archivo Black</strong> e{' '}
-            <strong className="text-ink">Caveat</strong> (licenza SIL Open Font License) sono
-            serviti direttamente da <code className="font-mono text-[0.78rem]">yammit.app</code>:
-            nessuna connessione verso server di Google Fonts.
-          </InfoBox>
-          <InfoBox title="Mappe e Meteo (solo su richiesta)">
-            Aprendo la vista Mappa o la pagina{' '}
-            <Link
-              to="/meteo"
-              className="font-semibold text-ink underline decoration-vermiglio decoration-2 underline-offset-2"
-            >
-              Meteo
-            </Link>
-            , il browser carica mappe di <strong className="text-ink">OpenStreetMap</strong>,
-            immagini satellitari <strong className="text-ink">EUMETSAT</strong>, radar{' '}
-            <strong className="text-ink">RainViewer</strong> e dati{' '}
-            <strong className="text-ink">Open-Meteo</strong> (in larga parte filtrati tramite
-            proxy cache su Vercel).
-          </InfoBox>
-        </div>
-
-        <p className="text-[0.86rem]">
-          <strong className="font-semibold text-ink">Collegamenti verso piattaforme esterne:</strong>{' '}
-          i link a Instagram, community WhatsApp, siti di Comuni, Pro Loco e organizzatori, così
-          come i pulsanti facoltativi «Offrimi un caffè» verso{' '}
-          <strong className="text-ink">Revolut</strong> e{' '}
-          <strong className="text-ink">PayPal</strong> (o Buy Me a Coffee), non caricano script né
-          cookie sulle pagine di YammIT!. Solo se scegli volontariamente di cliccarli lasci questo
-          sito e si applicano le informative privacy dei rispettivi gestori. YammIT! non gestisce
-          né riceve dati di carte di pagamento.
-        </p>
-      </Block>
-
-      {/* ---------------------------------------------- 5. App Android -- */}
+      {/* ---------------------------------------------- 4. App Android -- */}
       <Block
         id="app-android"
-        eyebrow="5 · Applicazione mobile"
+        eyebrow="4 · Applicazione mobile"
         title="App Android YammIT!"
       >
         <p className="flex items-start gap-2">
@@ -377,10 +301,10 @@ export function Privacy() {
         </ul>
       </Block>
 
-      {/* ---------------------------- 6. Note legali e diritti locandine -- */}
+      {/* ---------------------------- 5. Note legali e diritti locandine -- */}
       <Block
         id="note-legali"
-        eyebrow="6 · Disclaimer e diritti d'autore"
+        eyebrow="5 · Disclaimer e diritti d'autore"
         title="Note legali, eventi e locandine di terzi"
       >
         <div className="flex items-start gap-2.5 border-l-4 border-vermiglio bg-paper-hi p-4 text-[0.88rem]">
@@ -442,10 +366,10 @@ export function Privacy() {
         </ul>
       </Block>
 
-      {/* ----------------------------------------- 7. Diritti e reclamo -- */}
+      {/* ----------------------------------------- 6. Diritti e reclamo -- */}
       <Block
         id="diritti"
-        eyebrow="7 · Artt. 15–22 GDPR"
+        eyebrow="6 · Artt. 15–22 GDPR"
         title="Diritti degli interessati e segnalazioni"
       >
         <p className="flex items-start gap-2">
@@ -538,15 +462,6 @@ function SummaryCard({
         {title}
       </p>
       <p className="mt-1.5 text-[0.8rem] leading-relaxed text-ink-soft">{text}</p>
-    </div>
-  )
-}
-
-function InfoBox({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="ink-box-sm min-w-0 p-3.5">
-      <p className="font-display text-[0.95rem] leading-snug font-extrabold text-ink">{title}</p>
-      <p className="mt-1.5 text-[0.82rem] leading-relaxed text-ink-soft">{children}</p>
     </div>
   )
 }
