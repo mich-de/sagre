@@ -3014,6 +3014,18 @@
    "label": "Instagram · Locale",
    "detail": "@rosticceriabarliana",
    "group": "rosticceria-bar-liana"
+  },
+  {
+   "id": "libreria-ubik-castellammare",
+   "name": "Libreria Ubik Castellammare",
+   "category": "locali",
+   "platform": "instagram",
+   "handle": "ubikcastellammare",
+   "town": "Castellammare di Stabia",
+   "keywords": "libreria ubik castellammare libri aperitivo musica",
+   "label": "Instagram · Libreria",
+   "detail": "@ubikcastellammare",
+   "group": "libreria-ubik-castellammare"
   }
  ],
  "aliases": [
