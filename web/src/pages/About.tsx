@@ -21,7 +21,6 @@ import { CATEGORIES } from '../lib/categorize'
 import { SubscribeCalendar } from '../components/SubscribeCalendar'
 import { SITE_PAYOFF } from '../lib/site'
 import { CreatorCredit } from '../components/CreatorCredit'
-import { SocialLinks } from '../components/SocialLinks'
 import { BrandMark, Wordmark } from '../components/BrandMark'
 import { DonateCoffeeCard } from '../components/DonateCoffeeCard'
 
@@ -318,31 +317,6 @@ export function About() {
           .
         </p>
       </Block>
-
-      <footer className="mt-12 border-t border-ink/10 pt-5 pb-2">
-        <div className="tile-strip mb-5" aria-hidden />
-        <SocialLinks className="mb-3" />
-        <CreatorCredit className="mb-4" />
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="eyebrow">Calendario popolare · Edizione locale</p>
-            <span className="text-ink-faint" aria-hidden>·</span>
-            <Link
-              to="/privacy"
-              className="text-[0.82rem] font-bold text-ink-soft transition-colors hover:text-vermiglio"
-            >
-              Privacy, Cookie e Note Legali
-            </Link>
-          </div>
-          <Link
-            to="/"
-            className="group flex items-center gap-1.5 text-[0.85rem] font-bold text-ink-soft transition-colors hover:text-vermiglio"
-          >
-            Torna al cartellone
-            <ArrowRight size={12} className="transition-transform group-hover:translate-x-1" />
-          </Link>
-        </div>
-      </footer>
     </main>
   )
 }

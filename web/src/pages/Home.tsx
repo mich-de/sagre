@@ -1,4 +1,3 @@
-import { BrandMark, Wordmark } from '../components/BrandMark'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link } from 'react-router-dom'
@@ -22,7 +21,6 @@ import { AgendaList } from '../components/AgendaList'
 import { ChronoSections } from '../components/ChronoSections'
 import { SegnalaFesta } from '../components/SegnalaFesta'
 import { CreatorCredit } from '../components/CreatorCredit'
-import { SocialLinks } from '../components/SocialLinks'
 import { SITE_PAYOFF, SITE_TITLE, SITE_WHERE } from '../lib/site'
 import { EventModal } from '../components/EventModal'
 import { NotFound } from './NotFound'
@@ -794,54 +792,6 @@ export function Home() {
           </Link>
         </div>
       </section>
-
-      <footer className="mt-10 pt-2 pb-2">
-        <div className="tile-strip mb-5" aria-hidden />
-        <div className="mb-3 flex items-center gap-2.5">
-          <BrandMark className="h-8 w-auto" />
-          <Wordmark className="text-xl" />
-          <span className="text-[0.8rem] font-semibold text-ink-soft">Le feste belle ci sono. A volte manca solo chi le racconta.</span>
-        </div>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-          <p className="max-w-md text-[0.85rem] leading-relaxed text-ink-soft">
-            <span className="hand text-[1.25rem] text-ottanio">stampato in proprio,</span>{' '}
-            appeso qui e aggiornato da solo. Le locandine sono quelle degli organizzatori: se
-            una festa ti piace, mandane la scheda a chi vuoi portare con te.
-          </p>
-          {/* Chi è appena arrivato non sa cos'è questo foglio, e chi organizza
-              una festa non sa come farla mettere. La risposta a entrambi sta
-              in fondo, dove si guarda quando si è finito di guardare. */}
-          <Link
-            to="/cosa-e"
-            className="group no-print flex items-center gap-1.5 text-[0.85rem] font-bold text-ink-soft transition-colors hover:text-vermiglio"
-          >
-            Cos’è YammIT! · La tua sagra qui
-            <ArrowRight size={12} className="transition-transform group-hover:translate-x-1" />
-          </Link>
-        </div>
-        <p className="no-print mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.85rem] font-bold">
-          <Link
-            to="/app"
-            className="text-ink-soft transition-colors hover:text-vermiglio"
-          >
-            📲 App Android YammIT! (schermate e APK gratuito)
-          </Link>
-          <Link to="/app?sezione=caffe" className="text-vermiglio transition-colors hover:underline">
-            · ☕ Offrimi un caffè
-          </Link>
-        </p>
-        <p className="no-print mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.85rem] font-bold">
-          <Link to="/aggiornamenti" className="text-ink-soft transition-colors hover:text-vermiglio">
-            Ultimi aggiornamenti
-          </Link>
-          <span className="text-ink-faint" aria-hidden>·</span>
-          <Link to="/privacy" className="text-ink-soft transition-colors hover:text-vermiglio">
-            Privacy, Cookie e Note Legali
-          </Link>
-        </p>
-        <SocialLinks className="mt-3" />
-        <CreatorCredit className="mt-3" />
-      </footer>
 
       {!selected && <BackToTop />}
 

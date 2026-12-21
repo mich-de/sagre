@@ -1,6 +1,7 @@
 import { Component, Suspense, lazy, useEffect, type ReactNode } from 'react'
 import { HashRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { Header } from './components/Header'
+import { SiteFooter } from './components/SiteFooter'
 import { BottomNav } from './components/BottomNav'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
@@ -22,27 +23,30 @@ import { LanguageProvider } from './components/LanguageProvider'
 function App() {
   return (
     <HashRouter><LanguageProvider><ErrorBoundary>
-      <div className="min-h-screen pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:pb-0">
+      <div className="flex min-h-screen flex-col">
         <ScrollToTop />
         <VisitCounter />
         <Header />
-        <Suspense fallback={<p className="px-4 py-16 text-center font-display text-xl font-bold">Un attimo…</p>}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/evento/:slug" element={<Home />} />
-          <Route path="/paesi" element={<Paesi />} />
-          <Route path="/locandine" element={<Locandine />} />
-          <Route path="/meteo" element={<Meteo />} />
-          <Route path="/fonti" element={<Fonti />} />
-          <Route path="/statistiche" element={<Statistiche />} />
-          <Route path="/app" element={<AndroidApp />} />
-          <Route path="/cosa-e" element={<About />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/aggiornamenti" element={<Aggiornamenti />} />
-          <Route path="/admin/csv" element={<AdminCsv />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-        </Suspense>
+        <div className="flex-1">
+          <Suspense fallback={<p className="px-4 py-16 text-center font-display text-xl font-bold">Un attimo…</p>}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/evento/:slug" element={<Home />} />
+            <Route path="/paesi" element={<Paesi />} />
+            <Route path="/locandine" element={<Locandine />} />
+            <Route path="/meteo" element={<Meteo />} />
+            <Route path="/fonti" element={<Fonti />} />
+            <Route path="/statistiche" element={<Statistiche />} />
+            <Route path="/app" element={<AndroidApp />} />
+            <Route path="/cosa-e" element={<About />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/aggiornamenti" element={<Aggiornamenti />} />
+            <Route path="/admin/csv" element={<AdminCsv />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+          </Suspense>
+        </div>
+        <SiteFooter />
         <InstallApp />
         <OggiBot />
         <BottomNav />

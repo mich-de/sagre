@@ -904,8 +904,20 @@ button:not(:disabled) {
   0%,100% { transform:rotate(6deg); }
   50% { transform:rotate(12deg) translateY(-1px); }
 }
+@keyframes xmas-footer-fall {
+  0% { transform:translate3d(0,-16px,0) rotate(0deg); }
+  50% { transform:translate3d(12px,155px,0) rotate(130deg); }
+  100% { transform:translate3d(-8px,320px,0) rotate(260deg); }
+}
+@keyframes xmas-footer-fall-alt {
+  0% { transform:translate3d(0,-16px,0) rotate(0deg); }
+  50% { transform:translate3d(-12px,160px,0) rotate(-130deg); }
+  100% { transform:translate3d(10px,320px,0) rotate(-260deg); }
+}
 .xmas-flake { animation:xmas-snow-fall 7s linear infinite; will-change:transform; }
 .xmas-flake-alt { animation-name:xmas-snow-fall-alt; }
+.xmas-footer-flake { animation:xmas-footer-fall 10s linear infinite; will-change:transform; }
+.xmas-footer-flake-alt { animation-name:xmas-footer-fall-alt; }
 .xmas-bulb { animation:xmas-bulb-twinkle 1.9s ease-in-out infinite; }
 .xmas-ornament { transform-box:fill-box; transform-origin:center; animation:xmas-bulb-twinkle 2.1s ease-in-out infinite; }
 .xmas-star { transform-box:fill-box; transform-origin:center; animation:xmas-star-pulse 2.4s ease-in-out infinite; }
@@ -914,8 +926,8 @@ button:not(:disabled) {
 
 @media (prefers-reduced-motion: reduce) {
   .mast-light,.mast-lemon,.banditore-bob,.payoff-caret,
-  .xmas-flake,.xmas-bulb,.xmas-ornament,.xmas-star,.xmas-comet,.xmas-hat { animation:none !important; }
-  .xmas-flake { top:32%; }
+  .xmas-flake,.xmas-footer-flake,.xmas-bulb,.xmas-ornament,.xmas-star,.xmas-comet,.xmas-hat { animation:none !important; }
+  .xmas-flake,.xmas-footer-flake { top:32%; }
 }
 
 /* =========================================================================

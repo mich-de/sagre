@@ -3,7 +3,6 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   Bell,
   CalendarDays,
-  CheckCircle2,
   Coffee,
   Download,
   Heart,
@@ -16,9 +15,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { BrandMark, Wordmark } from '../components/BrandMark'
-import { CreatorCredit } from '../components/CreatorCredit'
 import { DonateCoffeeCard } from '../components/DonateCoffeeCard'
-import { SocialLinks } from '../components/SocialLinks'
 import { FALLBACK_USER_APP, fetchUserAppRelease, type UserAppRelease } from '../lib/donate'
 
 export function AndroidApp() {
@@ -382,28 +379,6 @@ export function AndroidApp() {
 
       {/* --------------------------------------------- offrimi un caffè -- */}
       <DonateCoffeeCard id="caffe" className="mt-11 scroll-mt-24" />
-
-      <footer className="mt-12 border-t-2 border-ink pt-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            to="/"
-            className="text-[0.88rem] font-extrabold text-ink underline decoration-limone decoration-2 underline-offset-4 hover:text-vermiglio"
-          >
-            ← Torna al cartellone degli eventi
-          </Link>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8rem] font-bold text-ink-soft">
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 size={14} className="text-foglia" aria-hidden />
-              Nessun account · Nessun tracciamento pubblicitario
-            </span>
-            <Link to="/privacy" className="text-ink underline decoration-vermiglio decoration-2 underline-offset-2 hover:text-vermiglio">
-              Privacy, Cookie e Note Legali
-            </Link>
-          </div>
-        </div>
-        <SocialLinks className="mt-4" />
-        <CreatorCredit className="mt-3" />
-      </footer>
     </main>
   )
 }

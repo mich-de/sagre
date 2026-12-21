@@ -240,4 +240,9 @@ export const TRANSLATIONS_PAGES: Record<string, TranslationEntry> = {
   "Note legali, eventi e locandine di terzi": { en: "Legal notice, events and third-party posters", es: "Aviso legal, eventos y carteles de terceros", pt: "Aviso legal, eventos e cartazes de terceiros" },
   "Diritti degli interessati e segnalazioni": { en: "Data subject rights and requests", es: "Derechos de los interesados y solicitudes", pt: "Direitos dos titulares e pedidos" },
   "Nessun segreto, nessun tracciamento": { en: "No secrets, no tracking", es: "Ningún secreto, ningún rastreo", pt: "Nenhum segredo, nenhum rastreamento" },
+  "Esplora il cartellone": { en: "Explore the board", es: "Explora el cartel", pt: "Explora o cartaz" },
+  "App e informazioni": { en: "App & info", es: "App e información", pt: "App e informações" },
+  "App Android (APK gratuito)": { en: "Android App (free APK)", es: "App Android (APK gratis)", pt: "App Android (APK gratuito)" },
+  "Buone Feste · Penisola Sorrentina e dintorni": { en: "Happy Holidays · Sorrento Peninsula & beyond", es: "Felices Fiestas · Península Sorrentina y alrededores", pt: "Boas Festas · Península de Sorrento e arredores" },
+  "Buone Feste · Calendario popolare locale": { en: "Happy Holidays · Local events calendar", es: "Felices Fiestas · Calendario popular local", pt: "Boas Festas · Calendário popular local" },
 }

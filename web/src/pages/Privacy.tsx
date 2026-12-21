@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ArrowRight,
   AtSign,
   BarChart3,
   Cookie,
@@ -13,8 +12,6 @@ import {
   ShieldCheck,
   Smartphone,
 } from 'lucide-react'
-import { CreatorCredit } from '../components/CreatorCredit'
-import { SocialLinks } from '../components/SocialLinks'
 
 const LAST_UPDATED = '21 dicembre 2026'
 
@@ -94,9 +91,8 @@ export function Privacy() {
       <Block id="titolare" eyebrow="1 · Art. 13 GDPR" title="Titolare del trattamento e contatti">
         <p>
           Il Titolare del trattamento per il sito{' '}
-          <strong className="font-semibold text-ink">yammit.app</strong> (e il relativo mirror{' '}
-          <code className="font-mono text-[0.82em]">mich-de.github.io/sagre</code>) nonché per
-          l’app Android <strong className="font-semibold text-ink">YammIT!</strong> è{' '}
+          <strong className="font-semibold text-ink">yammit.app</strong> e per l’app Android{' '}
+          <strong className="font-semibold text-ink">YammIT!</strong> è{' '}
           <strong className="font-semibold text-ink">Michele De Angelis</strong>, nell’ambito di
           un progetto informativo personale, gratuito e senza finalità pubblicitarie.
         </p>
@@ -498,33 +494,6 @@ export function Privacy() {
           evoluzioni del progetto; la data in cima alla pagina indica sempre la versione in vigore.
         </p>
       </Block>
-
-      {/* ------------------------------------------------------- footer -- */}
-      <footer className="mt-12 border-t border-ink/15 pt-5 pb-2">
-        <div className="tile-strip mb-5" aria-hidden />
-        <SocialLinks className="mb-3" />
-        <CreatorCredit className="mb-4" />
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.82rem] font-bold">
-            <Link to="/cosa-e" className="text-ink-soft hover:text-vermiglio">
-              Cos’è YammIT!
-            </Link>
-            <Link to="/statistiche" className="text-ink-soft hover:text-vermiglio">
-              Statistiche
-            </Link>
-            <Link to="/app" className="text-ink-soft hover:text-vermiglio">
-              App Android
-            </Link>
-          </div>
-          <Link
-            to="/"
-            className="group flex items-center gap-1.5 text-[0.85rem] font-bold text-ink-soft transition-colors hover:text-vermiglio"
-          >
-            Torna al cartellone
-            <ArrowRight size={12} className="transition-transform group-hover:translate-x-1" />
-          </Link>
-        </div>
-      </footer>
     </main>
   )
 }
