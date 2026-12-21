@@ -245,4 +245,6 @@ export const TRANSLATIONS_PAGES: Record<string, TranslationEntry> = {
   "App Android (APK gratuito)": { en: "Android App (free APK)", es: "App Android (APK gratis)", pt: "App Android (APK gratuito)" },
   "Buone Feste · Penisola Sorrentina e dintorni": { en: "Happy Holidays · Sorrento Peninsula & beyond", es: "Felices Fiestas · Península Sorrentina y alrededores", pt: "Boas Festas · Península de Sorrento e arredores" },
   "Buone Feste · Calendario popolare locale": { en: "Happy Holidays · Local events calendar", es: "Felices Fiestas · Calendario popular local", pt: "Boas Festas · Calendário popular local" },
+  "Cybersecurity": { en: "Cybersecurity", es: "Ciberseguridad", pt: "Cibersegurança" },
+  "Sicurezza informatica e audit continui": { en: "Cybersecurity and ongoing security audits", es: "Seguridad informática y auditorías continuas", pt: "Segurança informática e auditorias contínuas" },
 }

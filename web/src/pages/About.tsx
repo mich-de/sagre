@@ -205,7 +205,7 @@ export function About() {
           esclusivamente per Android</strong>, senza pubblicità e senza account.{' '}
           <strong className="font-semibold text-ink">Non è caricata sul Google Play Store per una
           questione di budget</strong>: essendo un progetto locale indipendente e a zero pubblicità,
-          viene distribuita direttamente da qui e da GitHub Releases, con aggiornamenti automatici
+          viene distribuita direttamente da qui, con aggiornamenti automatici
           verificati dentro l’app.
         </p>
         <p>
@@ -271,7 +271,7 @@ export function About() {
           <Database size={15} className="mt-1 shrink-0 text-ink-faint" />
           <span>
             Le date, i luoghi, i programmi e le locandine stanno in un{' '}
-            <strong className="font-semibold text-ink">archivio pubblico su GitHub</strong>,
+            <strong className="font-semibold text-ink">archivio curato e verificato</strong>,
             aggiornato a mano dalle fonti ufficiali degli organizzatori. Il meteo al suolo arriva
             da{' '}
             <a

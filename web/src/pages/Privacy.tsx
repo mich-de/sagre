@@ -7,6 +7,7 @@ import {
   ExternalLink,
   FileWarning,
   Globe,
+  Lock,
   Scale,
   ShieldCheck,
   Smartphone,
@@ -18,6 +19,7 @@ const SECTIONS = [
   { id: 'titolare', label: 'Titolare e contatti' },
   { id: 'cookie', label: 'Cookie e memoria locale' },
   { id: 'statistiche', label: 'Statistiche anonime' },
+  { id: 'cybersecurity', label: 'Cybersecurity' },
   { id: 'app-android', label: 'App Android' },
   { id: 'note-legali', label: 'Note legali e locandine' },
   { id: 'diritti', label: 'Diritti e rimozioni' },
@@ -259,10 +261,63 @@ export function Privacy() {
         </p>
       </Block>
 
-      {/* ---------------------------------------------- 4. App Android -- */}
+      {/* -------------------------------------------- 4. Cybersecurity -- */}
+      <Block
+        id="cybersecurity"
+        eyebrow="4 · Cybersecurity"
+        title="Sicurezza informatica e audit continui"
+      >
+        <p className="flex items-start gap-2">
+          <Lock size={16} className="mt-1 shrink-0 text-vermiglio" aria-hidden />
+          <span>
+            Il sito <strong className="font-semibold text-ink">yammit.app</strong> e l’app Android
+            YammIT! sono soggetti a <strong className="font-semibold text-ink">continue sessioni
+            di audit e verifica per la cybersecurity</strong>, con controlli periodici di sicurezza,
+            revisione del codice, monitoraggio delle dipendenze e misure preventive di protezione.
+          </span>
+        </p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>
+            <strong className="text-ink">Minimizzazione della superficie d’attacco:</strong>{' '}
+            assenza di registrazioni utente, database di dati personali, form pubblici non filtrati
+            o script pubblicitari di terze parti.
+          </li>
+          <li>
+            <strong className="text-ink">Connessioni protette e verifiche continue:</strong>{' '}
+            traffico servito esclusivamente su protocollo cifrato HTTPS/TLS, font ospitati in
+            locale, aggiornamenti dell’app verificati tramite impronta crittografica SHA-256 e
+            riservatezza sui dettagli tecnici dell’infrastruttura a tutela della sicurezza del
+            servizio.
+          </li>
+          <li>
+            <strong className="text-ink">Segnalazione responsabile:</strong> se rilevi una
+            potenziale anomalia o vulnerabilità di sicurezza, segnalala subito in privato tramite{' '}
+            <a
+              href="https://www.instagram.com/yammit.app/"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-ink underline decoration-vermiglio decoration-2 underline-offset-2"
+            >
+              @yammit.app
+            </a>{' '}
+            o{' '}
+            <a
+              href="https://mdeangelis.me"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-ink underline decoration-vermiglio decoration-2 underline-offset-2"
+            >
+              mdeangelis.me
+            </a>
+            .
+          </li>
+        </ul>
+      </Block>
+
+      {/* ---------------------------------------------- 5. App Android -- */}
       <Block
         id="app-android"
-        eyebrow="4 · Applicazione mobile"
+        eyebrow="5 · Applicazione mobile"
         title="App Android YammIT!"
       >
         <p className="flex items-start gap-2">
@@ -275,8 +330,8 @@ export function Privacy() {
               className="font-semibold text-ink underline decoration-vermiglio decoration-2 underline-offset-2"
             >
               App Android
-            </Link>{' '}
-            e su GitHub Releases.
+            </Link>
+            .
           </span>
         </p>
         <ul className="list-disc space-y-1.5 pl-5">
@@ -301,10 +356,10 @@ export function Privacy() {
         </ul>
       </Block>
 
-      {/* ---------------------------- 5. Note legali e diritti locandine -- */}
+      {/* ---------------------------- 6. Note legali e diritti locandine -- */}
       <Block
         id="note-legali"
-        eyebrow="5 · Disclaimer e diritti d'autore"
+        eyebrow="6 · Disclaimer e diritti d'autore"
         title="Note legali, eventi e locandine di terzi"
       >
         <div className="flex items-start gap-2.5 border-l-4 border-vermiglio bg-paper-hi p-4 text-[0.88rem]">
@@ -366,10 +421,10 @@ export function Privacy() {
         </ul>
       </Block>
 
-      {/* ----------------------------------------- 6. Diritti e reclamo -- */}
+      {/* ----------------------------------------- 7. Diritti e reclamo -- */}
       <Block
         id="diritti"
-        eyebrow="6 · Artt. 15–22 GDPR"
+        eyebrow="7 · Artt. 15–22 GDPR"
         title="Diritti degli interessati e segnalazioni"
       >
         <p className="flex items-start gap-2">
