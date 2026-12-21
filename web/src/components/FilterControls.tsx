@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CalendarDays, Check, ChevronDown, MapPin, Search, X } from 'lucide-react'
+import { PLACE_AREAS, normalizePlace } from '../lib/places'
 
 function formatExactDay(day: string): string {
   const [y, m, d] = day.split('-').map(Number)
@@ -124,7 +125,11 @@ export function PlacePicker({ value, places, onChange, variant = 'quick' }: {
   }, [open])
 
   const needle = query.trim().toLowerCase()
-  const shown = needle ? places.filter((p) => p.toLowerCase().includes(needle)) : places
+  const areaNames = PLACE_AREAS.map((a) => a.name)
+  const areaKeys = new Set(areaNames.map((n) => normalizePlace(n)))
+  const shownAreas = needle ? areaNames.filter((a) => a.toLowerCase().includes(needle)) : areaNames
+  const individualPlaces = places.filter((p) => !areaKeys.has(normalizePlace(p)))
+  const shown = needle ? individualPlaces.filter((p) => p.toLowerCase().includes(needle)) : individualPlaces
 
   const choose = (next: string) => {
     onChange(next)
@@ -205,6 +210,29 @@ export function PlacePicker({ value, places, onChange, variant = 'quick' }: {
                 <span>Tutti i paesi</span>
                 {!value && <Check size={15} aria-hidden />}
               </button>
+              {shownAreas.length > 0 && (
+                <div className="border-y border-ink/15 bg-paper-hi/70 py-1">
+                  <p className="px-3 py-1 text-[0.64rem] font-black tracking-[0.1em] text-vermiglio uppercase">
+                    Zone (più paesi)
+                  </p>
+                  {shownAreas.map((areaName) => {
+                    const active = normalizePlace(value) === normalizePlace(areaName)
+                    return (
+                      <button
+                        key={areaName}
+                        type="button"
+                        role="option"
+                        aria-selected={active}
+                        onClick={() => choose(areaName)}
+                        className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-extrabold transition ${active ? 'bg-vermiglio text-white' : 'text-ink hover:bg-limone/40'}`}
+                      >
+                        <span className="min-w-0 truncate">{areaName}</span>
+                        {active && <Check size={15} className="shrink-0" aria-hidden />}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
               {shown.map((p) => {
                 const active = value === p
                 return (
@@ -221,7 +249,7 @@ export function PlacePicker({ value, places, onChange, variant = 'quick' }: {
                   </button>
                 )
               })}
-              {shown.length === 0 && (
+              {shown.length === 0 && shownAreas.length === 0 && (
                 <p className="px-3 py-4 text-center text-sm font-semibold text-ink-soft">Nessun paese trovato.</p>
               )}
             </div>

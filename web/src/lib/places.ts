@@ -93,12 +93,96 @@ export function collectPlaces(events: CalendarEvent[]): string[] {
   return groupByPlace(events).map((g) => g.name)
 }
 
+/** Zone geografiche che raggruppano più comuni e frazioni in un solo filtro
+ *  (es. "Penisola Sorrentina" include Sorrento, Sant'Agnello, Piano, Meta,
+ *  Vico Equense, Massa Lubrense e le loro frazioni). */
+export interface PlaceArea {
+  name: string
+  places: readonly string[]
+}
+
+export const PLACE_AREAS: readonly PlaceArea[] = [
+  {
+    name: 'Penisola Sorrentina',
+    places: [
+      'Penisola Sorrentina',
+      'Sorrento', 'Casarlano', 'Priora', 'Capo di Sorrento',
+      'Sant’Agnello', "Sant'Agnello", 'Trasaella',
+      'Piano di Sorrento', 'Mortora', 'Marina di Cassano', 'Colli di Fontanelle',
+      'Meta', 'Alberi',
+      'Vico Equense', 'Seiano', 'Massaquano', 'Moiano', 'Arola', 'Bonea',
+      'Fornacelle', 'Preazzano', 'Ticciano', 'Monte Faito', 'Pacognano', 'Montechiaro', 'Patierno',
+      'Massa Lubrense', 'Sant’Agata sui Due Golfi', "Sant'Agata sui Due Golfi", 'S. Agata sui Due Golfi',
+      'Monticchio', 'Schiazzano', 'Torca', 'Marina della Lobra', 'Marina del Cantone', 'Nerano', 'Termini', 'Marciano',
+    ],
+  },
+  {
+    name: 'Costiera Amalfitana',
+    places: [
+      'Costiera Amalfitana',
+      'Positano', 'Montepertuso', 'Nocelle',
+      'Praiano', 'Vettica Maggiore', 'Marina di Praia',
+      'Furore', 'Conca dei Marini',
+      'Amalfi', 'Pogerola', 'Tovere',
+      'Atrani', 'Ravello', 'Scala', 'Minori', 'Maiori', 'Erchie',
+      'Tramonti', 'Gete', 'Cetara', 'Vietri sul Mare',
+      'Agerola', 'Bomerano', 'Campora', 'Pianillo', 'San Lazzaro',
+    ],
+  },
+]
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+interface CompiledAreaTerm {
+  term: string
+  re: RegExp
+}
+
+const AREAS_BY_KEY = new Map<string, readonly CompiledAreaTerm[]>(
+  PLACE_AREAS.map((area) => [
+    normalizePlace(area.name),
+    [...new Set(area.places.map((p) => normalizePlace(p).replace(/’/g, "'")))].map((term) => ({
+      term,
+      re: new RegExp(`(^|[^a-z0-9])${escapeRegExp(term)}($|[^a-z0-9])`),
+    })),
+  ]),
+)
+
+function matchesPlaceTerm(normLocation: string, normSegments: string[], { term, re }: CompiledAreaTerm): boolean {
+  if (normSegments.some((seg) => seg === term)) return true
+  return re.test(normLocation)
+}
+
+/** I paesi più richiesti per la barra rapida in homepage, nell'ordine naturale
+ *  dalla penisola verso costiera, stabiese e Salerno. */
+export const QUICK_TOWNS: readonly string[] = [
+  'Sorrento',
+  'Piano di Sorrento',
+  'Vico Equense',
+  "Sant'Agnello",
+  'Meta',
+  'Massa Lubrense',
+  'Positano',
+  'Amalfi',
+  'Castellammare di Stabia',
+  'Pompei',
+  'Salerno',
+]
+
 export function inPlace(event: CalendarEvent, place: string): boolean {
   if (!place) return true
-  const key = normalizePlace(place)
+  const key = normalizePlace(place).replace(/’/g, "'")
+  const areaTerms = AREAS_BY_KEY.get(key)
+  if (areaTerms) {
+    const normLocation = normalizePlace(event.location).replace(/’/g, "'")
+    const normSegments = placeSegments(event.location).map((s) => normalizePlace(s).replace(/’/g, "'"))
+    return areaTerms.some((compiled) => matchesPlaceTerm(normLocation, normSegments, compiled))
+  }
   const own = placeOf(event.location)
-  if (own && normalizePlace(own) === key) return true
+  if (own && normalizePlace(own).replace(/’/g, "'") === key) return true
   /* Vale anche l'indirizzo intero: chi scrive "Spiaggia Grande, Positano" e
      chi scrive solo "Positano" parlano dello stesso paese. */
-  return normalizePlace(event.location).includes(key)
+  return normalizePlace(event.location).replace(/’/g, "'").includes(key)
 }

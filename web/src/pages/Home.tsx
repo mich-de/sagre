@@ -11,6 +11,7 @@ import {
   CloudSun,
   Coffee,
   Images,
+  MapPin,
   Smartphone,
 } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
@@ -34,7 +35,7 @@ import { SubscribeCalendar } from '../components/SubscribeCalendar'
 import { categorize } from '../lib/categorize'
 import { useSearchStats } from '../lib/searchStats'
 import { LIST_PAGE_SIZE, inTimeRange, sortEvents } from '../lib/filters'
-import { collectPlaces, inPlace, placeOf } from '../lib/places'
+import { PLACE_AREAS, QUICK_TOWNS, collectPlaces, inPlace, normalizePlace, placeOf } from '../lib/places'
 import { addDays, eventDayCount, eventStart, isOngoing, isOver, isoDay, occursOn, shortRange } from '../lib/dates'
 import { resolvePoster } from '../lib/postersPure'
 import { PosterImg } from '../components/PosterImg'
@@ -135,6 +136,43 @@ export function Home() {
     () => currentEvents.filter((e) => inTimeRange(e, 'weekend', '', '')).length,
     [currentEvents]
   )
+
+  /* Conteggi rapidi per zona e paese sulla finestra temporale attiva (così
+     se scegli Stasera o Weekend vedi subito quanti eventi ci sono in Penisola
+     Sorrentina o nei singoli paesi in quella finestra). */
+  const placeBaseEvents = useMemo(
+    () => (view !== 'grid' ? currentEvents.filter((e) => inTimeRange(e, range, from, to)) : currentEvents),
+    [currentEvents, view, range, from, to]
+  )
+
+  const quickAreas = useMemo(
+    () =>
+      PLACE_AREAS.map((area) => ({
+        name: area.name,
+        count: placeBaseEvents.filter((e) => inPlace(e, area.name)).length,
+      })),
+    [placeBaseEvents]
+  )
+
+  const quickTownChips = useMemo(() => {
+    const out: Array<{ name: string; count: number }> = []
+    const seen = new Set<string>(PLACE_AREAS.map((a) => normalizePlace(a.name)))
+    for (const town of QUICK_TOWNS) {
+      const count = placeBaseEvents.filter((e) => inPlace(e, town)).length
+      const active = Boolean(place) && normalizePlace(place) === normalizePlace(town)
+      if (count > 0 || active) {
+        out.push({ name: town, count })
+        seen.add(normalizePlace(town))
+      }
+    }
+    if (place && !seen.has(normalizePlace(place))) {
+      out.unshift({
+        name: place,
+        count: placeBaseEvents.filter((e) => inPlace(e, place)).length,
+      })
+    }
+    return out
+  }, [placeBaseEvents, place])
 
   /* Striscia rapida di 6 locandine vere (deduplicate per immagine) subito
      visibile in home: priorità alle feste fresche di oggi e dei prossimi giorni,
@@ -314,6 +352,84 @@ export function Home() {
               set({ range: range === 'weekend' ? 'futuri' : 'weekend', from: '', to: '', view: view === 'grid' ? 'list' : view })
             }
           />
+        </div>
+
+        {/* Filtro rapido per zona e paese: Penisola Sorrentina raggruppa tutti
+            i comuni della penisola in un solo tocco. */}
+        <div className="mt-2 flex items-center gap-2 border-2 border-ink/80 bg-paper-hi/90 px-2.5 py-2 shadow-[2px_2px_0_rgba(27,35,64,0.12)]">
+          <span className="hidden shrink-0 items-center gap-1 text-[0.72rem] font-black tracking-[0.08em] text-ink-soft uppercase sm:inline-flex">
+            <MapPin size={13} className="text-vermiglio" aria-hidden />
+            Zona / paese
+          </span>
+          <div
+            role="group"
+            aria-label="Filtra rapidamente per zona o paese"
+            className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible"
+          >
+            <button
+              type="button"
+              onClick={() => set({ place: '' })}
+              aria-pressed={!place}
+              className={`tap shrink-0 border-2 px-2.5 py-1 text-[0.78rem] font-extrabold whitespace-nowrap transition ${
+                !place
+                  ? 'border-ink bg-ink text-limone shadow-[2px_2px_0_#d93a2b]'
+                  : 'border-ink/30 bg-paper text-ink hover:border-ink hover:bg-limone/30'
+              }`}
+            >
+              Tutti · {loading ? '—' : placeBaseEvents.length}
+            </button>
+            {quickAreas.map((area) => {
+              const active = Boolean(place) && normalizePlace(place) === normalizePlace(area.name)
+              return (
+                <button
+                  key={area.name}
+                  type="button"
+                  onClick={() => set({ place: active ? '' : area.name })}
+                  aria-pressed={active}
+                  title={`Tutti i paesi di ${area.name}`}
+                  className={`tap inline-flex shrink-0 items-center gap-1 border-2 px-2.5 py-1 text-[0.78rem] font-black whitespace-nowrap transition ${
+                    active
+                      ? 'border-ink bg-vermiglio text-white shadow-[2px_2px_0_#1b2340]'
+                      : 'border-ink bg-limone/80 text-ink shadow-[2px_2px_0_rgba(27,35,64,0.2)] hover:bg-limone'
+                  }`}
+                >
+                  <MapPin size={12} strokeWidth={2.6} aria-hidden />
+                  <span data-no-translate>{area.name}</span>
+                  <span className={`ml-0.5 tabular-nums ${active ? 'text-limone' : 'text-vermiglio'}`}>
+                    {loading ? '—' : area.count}
+                  </span>
+                </button>
+              )
+            })}
+            <span aria-hidden className="mx-0.5 hidden h-5 w-px shrink-0 bg-ink/25 sm:inline-block" />
+            {quickTownChips.map((town) => {
+              const active = Boolean(place) && normalizePlace(place) === normalizePlace(town.name)
+              return (
+                <button
+                  key={town.name}
+                  type="button"
+                  onClick={() => set({ place: active ? '' : town.name })}
+                  aria-pressed={active}
+                  className={`tap shrink-0 border px-2.5 py-1 text-[0.76rem] font-bold whitespace-nowrap transition ${
+                    active
+                      ? 'border-ink bg-vermiglio text-white shadow-[2px_2px_0_#1b2340]'
+                      : 'border-ink/25 bg-paper text-ink-soft hover:border-ink hover:text-ink'
+                  }`}
+                >
+                  <span data-no-translate>{town.name}</span>
+                  <span className={`ml-1 text-[0.7rem] tabular-nums ${active ? 'text-white/90' : 'text-ink-faint'}`}>
+                    {town.count}
+                  </span>
+                </button>
+              )
+            })}
+            <Link
+              to="/paesi"
+              className="shrink-0 px-1.5 text-[0.75rem] font-extrabold whitespace-nowrap text-vermiglio hover:underline"
+            >
+              Tutti i paesi →
+            </Link>
+          </div>
         </div>
 
         {/* Vetrina compatta delle locandine, visibile subito senza scorrere */}

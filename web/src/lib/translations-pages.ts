@@ -219,4 +219,7 @@ export const TRANSLATIONS_PAGES: Record<string, TranslationEntry> = {
   "sabato e domenica": { en: "Saturday & Sunday", es: "sábado y domingo", pt: "sábado e domingo" },
   "Locandine in evidenza": { en: "Featured posters", es: "Carteles destacados", pt: "Cartazes em destaque" },
   "Vedi tutte le locandine": { en: "See all posters", es: "Ver todos los carteles", pt: "Ver todos os cartazes" },
+  "Zona / paese": { en: "Area / town", es: "Zona / pueblo", pt: "Zona / localidade" },
+  "Zone (più paesi)": { en: "Areas (multiple towns)", es: "Zonas (varios pueblos)", pt: "Zonas (várias localidades)" },
+  "Tutti i paesi →": { en: "All towns →", es: "Todos los pueblos →", pt: "Todas as localidades →" },
 }
