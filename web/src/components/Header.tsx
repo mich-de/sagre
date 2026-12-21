@@ -27,15 +27,15 @@ import { BrandMark, Wordmark } from './BrandMark'
 import { FlagIcon } from './FlagIcon'
 
 const NAV_MAIN = [
-  { to: '/', label: 'Calendario', icon: CalendarDays },
-  { to: '/paesi', label: 'Paesi', icon: MapPin },
-  { to: '/locandine', label: 'Locandine', icon: Images },
-  { to: '/meteo', label: 'Meteo', icon: CloudSun },
-  { to: '/fonti', label: 'Fonti', icon: AtSign },
-  { to: '/statistiche', label: 'Statistiche', icon: BarChart3 },
-  { to: '/app', label: 'App Android', icon: Smartphone },
-  { to: '/aggiornamenti', label: 'Ultimi aggiornamenti', icon: History },
-  { to: '/cosa-e', label: 'Cos’è', icon: Info },
+  { to: '/', label: 'Calendario', desktopLabel: 'Calendario', icon: CalendarDays },
+  { to: '/paesi', label: 'Paesi', desktopLabel: 'Paesi', icon: MapPin },
+  { to: '/locandine', label: 'Locandine', desktopLabel: 'Locandine', icon: Images },
+  { to: '/meteo', label: 'Meteo', desktopLabel: 'Meteo', icon: CloudSun },
+  { to: '/fonti', label: 'Fonti', desktopLabel: 'Fonti', icon: AtSign },
+  { to: '/statistiche', label: 'Statistiche', desktopLabel: 'Statistiche', icon: BarChart3 },
+  { to: '/app', label: 'App Android', desktopLabel: 'App Android', icon: Smartphone },
+  { to: '/aggiornamenti', label: 'Ultimi aggiornamenti', desktopLabel: 'Novità', icon: History },
+  { to: '/cosa-e', label: 'Cos’è', desktopLabel: 'Cos’è', icon: Info },
 ] as const
 
 const NAV_ADMIN = [
@@ -144,12 +144,13 @@ export function Header() {
     const nav = navRef.current
     if (!nav) return
     const active = nav.querySelector<HTMLElement>('[aria-current="page"]')
-    if (!active || nav.scrollWidth <= nav.clientWidth) {
-      nav.scrollTo({ left: 0, behavior: 'smooth' })
+    if (!active || nav.scrollWidth <= nav.clientWidth || active === nav.firstElementChild) {
+      nav.scrollLeft = 0
       return
     }
+    const activeLeft = active.offsetLeft - nav.offsetLeft
     nav.scrollTo({
-      left: active.offsetLeft - (nav.clientWidth - active.clientWidth) / 2,
+      left: Math.max(0, activeLeft - (nav.clientWidth - active.clientWidth) / 2),
       behavior: 'smooth',
     })
   }, [pathname, lang])
@@ -190,7 +191,7 @@ export function Header() {
     <header ref={ref} className="safe-x sticky top-0 z-40 overflow-visible bg-vermiglio shadow-[0_1px_0_rgba(27,35,64,0.35)] md:relative md:shadow-none">
       <div className="tile-strip relative z-10" aria-hidden />
       <MastScene />
-      <div className="animate-ink-rise relative z-10 mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2.5 sm:gap-3 sm:px-6 md:py-4">
+      <div className="animate-ink-rise relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2.5 sm:gap-3 sm:px-6 md:py-3.5">
           <Link to="/" className="group flex min-w-0 items-center gap-2.5 sm:gap-3.5" aria-label="YammIT! — Calendario">
             <span className="banditore-bob flex shrink-0 items-center justify-center border-2 border-ink bg-paper-hi px-1.5 py-1 shadow-[3px_3px_0_#1b2340] transition group-hover:-translate-y-px">
               <BrandMark className="h-8 w-auto sm:h-9 md:h-12" />
@@ -280,13 +281,13 @@ export function Header() {
     </header>
 
     <div ref={navBarRef} className="safe-x sticky top-0 z-40 hidden bg-ink shadow-[0_2px_0_rgba(27,35,64,0.25)] md:block">
-      <div className="mx-auto flex max-w-5xl items-stretch justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex max-w-7xl items-stretch justify-between gap-3 px-4 sm:px-6 lg:gap-4">
           <nav
             ref={navRef}
             aria-label="Sezioni del cartellone"
-            className="no-scrollbar flex items-stretch gap-5 overflow-x-auto lg:gap-6"
+            className="no-scrollbar relative flex min-w-0 flex-1 items-stretch gap-3.5 overflow-x-auto lg:gap-5"
           >
-            {NAV_MAIN.map(({ to, label }) => {
+            {NAV_MAIN.map(({ to, label, desktopLabel }) => {
               const active = isActive(to, pathname)
               return (
                 <Link
@@ -294,23 +295,23 @@ export function Header() {
                   to={to}
                   aria-label={label}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative flex min-h-12 shrink-0 items-center text-[0.85rem] font-extrabold whitespace-nowrap transition focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-limone ${
-                    active ? 'text-limone' : 'text-paper-hi/80 hover:text-white'
+                  className={`relative flex min-h-11 shrink-0 items-center text-[0.82rem] font-extrabold whitespace-nowrap transition focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-limone lg:text-[0.86rem] ${
+                    active ? 'text-limone' : 'text-paper-hi/85 hover:text-white'
                   }`}
                 >
-                  <span>{label}</span>
+                  <span>{desktopLabel}</span>
                   <span aria-hidden className={`absolute inset-x-0 bottom-0 h-[3px] bg-limone transition-opacity ${active ? 'opacity-100' : 'opacity-0'}`} />
                 </Link>
               )
             })}
           </nav>
-          <div className="flex shrink-0 items-center gap-4">
+          <div className="flex shrink-0 items-center gap-3 lg:gap-4">
             <Link
               to="/admin/csv"
               aria-label="Ufficio CSV e fonti"
               aria-current={pathname.startsWith('/admin') ? 'page' : undefined}
-              className={`relative flex min-h-12 items-center text-[0.85rem] font-extrabold whitespace-nowrap transition focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-limone ${
-                pathname.startsWith('/admin') ? 'text-limone' : 'text-paper-hi/80 hover:text-white'
+              className={`relative flex min-h-11 items-center text-[0.82rem] font-extrabold whitespace-nowrap transition focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-limone lg:text-[0.86rem] ${
+                pathname.startsWith('/admin') ? 'text-limone' : 'text-paper-hi/85 hover:text-white'
               }`}
             >
               <span>Ufficio</span>
@@ -320,9 +321,9 @@ export function Header() {
               href="https://chat.whatsapp.com/KBwseFF1v2m9xERd8jd3Z8?s=cl&p=a&iam=2"
               target="_blank"
               rel="noreferrer"
-              className="flex min-h-9 items-center gap-1 bg-limone px-3 text-[0.85rem] font-black whitespace-nowrap text-ink shadow-[2px_2px_0_#d93a2b] transition hover:-translate-y-px hover:bg-paper-hi focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-limone active:translate-x-px active:translate-y-px active:shadow-none"
+              className="flex min-h-8.5 items-center gap-1 bg-limone px-2.5 text-[0.8rem] font-black whitespace-nowrap text-ink shadow-[2px_2px_0_#d93a2b] transition hover:-translate-y-px hover:bg-paper-hi focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-limone active:translate-x-px active:translate-y-px active:shadow-none lg:px-3 lg:text-[0.84rem]"
             >
-              <Plus size={16} strokeWidth={3} aria-hidden />
+              <Plus size={15} strokeWidth={3} aria-hidden />
               <span>Segnala una festa</span>
             </a>
           </div>

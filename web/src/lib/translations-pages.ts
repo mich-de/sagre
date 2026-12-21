@@ -214,4 +214,9 @@ export const TRANSLATIONS_PAGES: Record<string, TranslationEntry> = {
   "Come installarla in un minuto": { en: "How to install it in one minute", es: "Cómo instalarla en un minuto", pt: "Como instalá-la num minuto" },
   "📲 Vedi le schermate e scarica l’app Android": { en: "📲 View screenshots and download the Android app", es: "📲 Ver las pantallas y descargar la app Android", pt: "📲 Ver os ecrãs e descarregar a app Android" },
   "L’app per Android (e perché non è sul Play Store)": { en: "The Android app (and why it is not on the Play Store)", es: "La app para Android (y por qué no está en Play Store)", pt: "A app para Android (e porque não está na Play Store)" },
+  "in giornata": { en: "all today", es: "durante el día", pt: "durante o dia" },
+  "dalle 18 in poi": { en: "from 6 pm onwards", es: "desde las 18:00", pt: "a partir das 18h" },
+  "sabato e domenica": { en: "Saturday & Sunday", es: "sábado y domingo", pt: "sábado e domingo" },
+  "Locandine in evidenza": { en: "Featured posters", es: "Carteles destacados", pt: "Cartazes em destaque" },
+  "Vedi tutte le locandine": { en: "See all posters", es: "Ver todos los carteles", pt: "Ver todos os cartazes" },
 }

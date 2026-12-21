@@ -144,7 +144,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
 
       {/* Riga sempre raggiungibile: su desktop resta attaccata sotto la
           barra di navigazione mentre si scorre il cartellone. */}
-      <div className="mt-3 flex items-center gap-2 border-t-2 border-dashed border-ink/20 bg-paper-hi pt-3 md:sticky md:top-[3.25rem] md:z-30 md:-mx-4 md:border-y-2 md:border-ink md:bg-paper md:px-4 md:py-2.5 md:shadow-[0_12px_20px_-16px_rgba(27,35,64,0.65)]">
+      <div className="mt-2.5 flex items-center gap-2 border-t-2 border-dashed border-ink/20 bg-paper-hi pt-2.5 md:sticky md:top-[var(--header-h)] md:z-30 md:-mx-4 md:border-y-2 md:border-ink md:bg-paper md:px-4 md:py-2 md:shadow-[0_12px_20px_-16px_rgba(27,35,64,0.65)]">
         <span className="hidden shrink-0 md:block">{filterButton('')}</span>
         {/* Desktop: i chip vanno a capo, nessuno tagliato a metà dal
             conteggio (segnalazione Michele 16/12). Mobile: riga scorrevole

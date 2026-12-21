@@ -59,9 +59,9 @@ export function AgendaList({ events, extrasOf, onSelectEvent, emptyText, flat, f
 
   if (flat) {
     return (
-      <ul>
+      <ul className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-6">
         {events.map((event) => (
-          <li key={event.id}>
+          <li key={event.id} className="min-w-0">
             <EventCard event={event} extras={extrasOf(event.id)} onSelect={onSelectEvent} />
           </li>
         ))}

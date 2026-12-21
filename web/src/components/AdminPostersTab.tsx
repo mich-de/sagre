@@ -4,6 +4,7 @@ import {
   ChevronRight,
   FileImage,
   ImagePlus,
+  Pencil,
   RefreshCw,
   RotateCcw,
   Save,
@@ -136,11 +137,13 @@ export function AdminPostersTab({
   writable,
   onFiles,
   onNotice,
+  onEditEvent,
 }: {
   files: AdminFile[]
   writable: boolean
   onFiles: (files: AdminFile[]) => void
   onNotice: (kind: 'ok' | 'error', text: string, commit?: CommitInfo | null) => void
+  onEditEvent: (event: CsvEvent) => void
 }) {
   const allEvents = useMemo(() => {
     const out: CsvEvent[] = []
@@ -218,8 +221,8 @@ export function AdminPostersTab({
           </div>
         </div>
         <p className="mt-1.5 text-[0.82rem] leading-relaxed text-ink-soft">
-          Solo eventi in corso o futuri. Chi non ha una locandina mostra quella standard YammIT!; clicca una card per
-          caricarla, cambiarla o rimuoverla.
+          Solo eventi in corso o futuri. Chi non ha una locandina mostra quella standard YammIT!; puoi modificare
+          l&apos;intero post (titolo, date, luogo, testo e locandine) oppure aggiornare al volo la sola locandina.
         </p>
 
         <div className="mt-3.5 flex flex-wrap items-center gap-2">
@@ -367,18 +370,35 @@ export function AdminPostersTab({
                   {placeName && (
                     <p className="line-clamp-1 text-[0.7rem] font-bold text-ink-soft">{placeName}</p>
                   )}
-                  <p className="mt-0.5 line-clamp-2 font-display text-[0.9rem] leading-snug font-bold text-ink">
-                    {item.event.titolo}
-                  </p>
                   <button
                     type="button"
                     disabled={!writable}
-                    onClick={() => setEditing(item)}
-                    className={`${btnGhost} mt-2 w-full justify-center`}
+                    onClick={() => onEditEvent(item.event)}
+                    className="mt-0.5 line-clamp-2 text-left font-display text-[0.9rem] leading-snug font-bold text-ink hover:text-vermiglio disabled:cursor-default disabled:hover:text-ink"
+                    title={writable ? 'Modifica titolo, date, luogo e testo del post' : undefined}
                   >
-                    {item.poster ? <Upload size={14} aria-hidden /> : <ImagePlus size={14} aria-hidden />}
-                    {item.poster ? 'Cambia locandina' : 'Carica locandina'}
+                    {item.event.titolo}
                   </button>
+                  <div className="mt-2 grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      disabled={!writable}
+                      onClick={() => onEditEvent(item.event)}
+                      className={`${btnPrimary} w-full justify-center px-2`}
+                    >
+                      <Pencil size={13} aria-hidden />
+                      Modifica post
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!writable}
+                      onClick={() => setEditing(item)}
+                      className={`${btnGhost} w-full justify-center px-2`}
+                    >
+                      {item.poster ? <Upload size={13} aria-hidden /> : <ImagePlus size={13} aria-hidden />}
+                      Locandina
+                    </button>
+                  </div>
                 </div>
               )
             })}
@@ -417,6 +437,10 @@ export function AdminPostersTab({
           item={editing}
           writable={writable}
           onClose={() => setEditing(null)}
+          onEditFullEvent={(ev) => {
+            setEditing(null)
+            onEditEvent(ev)
+          }}
           onSaved={(nextFiles, text, commit) => {
             onFiles(nextFiles)
             setEditing(null)
@@ -432,11 +456,13 @@ function AdminPosterEditorModal({
   item,
   writable,
   onClose,
+  onEditFullEvent,
   onSaved,
 }: {
   item: AdminPosterWallItem
   writable: boolean
   onClose: () => void
+  onEditFullEvent: (event: CsvEvent) => void
   onSaved: (files: AdminFile[], message: string, commit?: CommitInfo | null) => void
 }) {
   const [prepared, setPrepared] = useState<PreparedPoster | null>(null)
@@ -650,7 +676,39 @@ function AdminPosterEditorModal({
               Ripristina
             </button>
           )}
+
+          <button
+            type="button"
+            disabled={saving || !writable}
+            onClick={() => onEditFullEvent(item.event)}
+            className={btnGhost}
+          >
+            <Pencil size={14} aria-hidden />
+            Modifica tutto il post (date, luogo, testo…)
+          </button>
         </div>
+
+        {item.events.length > 1 && (
+          <div className="border border-ink/15 bg-paper p-2.5">
+            <p className="text-[0.68rem] font-extrabold tracking-[0.08em] text-ink-soft uppercase">
+              Modifica singola data della serie
+            </p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {item.events.map((ev, idx) => (
+                <button
+                  key={`${ev.id}|${ev.inizio}`}
+                  type="button"
+                  disabled={saving || !writable}
+                  onClick={() => onEditFullEvent(ev)}
+                  className="border border-ink/35 bg-paper-hi px-2.5 py-1 text-[0.74rem] font-bold text-ink hover:border-ink hover:bg-limone/40"
+                >
+                  <Pencil size={11} className="mr-1 inline" aria-hidden />
+                  {dateLabelOf(item.cals[idx])}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {error && <Notice kind="error">{error}</Notice>}
 

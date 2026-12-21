@@ -88,11 +88,19 @@ export function AdminCsv() {
   const [loadingData, setLoadingData] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [tab, setTab] = useState<'eventi' | 'locandine' | 'fonti' | 'csv' | 'sicurezza'>('eventi')
+  const [globalEditing, setGlobalEditing] = useState<{
+    event: CsvEvent
+    original: { id: string; inizio: string } | null
+  } | null>(null)
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string; commit?: CommitInfo | null } | null>(
     null,
   )
   const [params, setParams] = useSearchParams()
   const focusEventId = params.get('evento') || ''
+
+  useEffect(() => {
+    if (focusEventId) setTab('eventi')
+  }, [focusEventId])
   const clearFocusEvent = useCallback(() => {
     setParams(
       (prev) => {
@@ -175,7 +183,7 @@ export function AdminCsv() {
   }
 
   return (
-    <main className="page-x mx-auto max-w-5xl pt-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:pt-8">
+    <main data-no-translate className="page-x mx-auto max-w-6xl pt-5 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:pt-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/"
@@ -361,6 +369,12 @@ export function AdminCsv() {
               writable={writable}
               onFiles={(next) => setFiles(next)}
               onNotice={showNotice}
+              onEditEvent={(ev) =>
+                setGlobalEditing({
+                  event: { ...ev },
+                  original: { id: ev.id, inizio: ev.inizio },
+                })
+              }
             />
           )}
           {tab === 'fonti' && (
@@ -385,6 +399,22 @@ export function AdminCsv() {
               onTotpChange={(active) =>
                 setSession((s) => (s ? { ...s, totpRequired: active, totpConfigured: active } : s))
               }
+            />
+          )}
+          {globalEditing && (
+            <EventEditorModal
+              initial={globalEditing.event}
+              original={globalEditing.original}
+              onClose={() => setGlobalEditing(null)}
+              onSaved={(res, wasEdit) => {
+                setFiles(res.files)
+                setGlobalEditing(null)
+                showNotice(
+                  'ok',
+                  `${wasEdit ? 'Evento aggiornato' : 'Evento creato'}: ${res.event.titolo} (${monthFileOf(res.event.inizio) || 'file mensile'})${res.poster ? ' · locandina caricata' : ''}.`,
+                  res.commit,
+                )
+              }}
             />
           )}
         </>
@@ -824,7 +854,15 @@ function EventsTab({
                   </div>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                  <InstagramPostButton event={event} variant="admin" />
+                  <InstagramPostButton
+                    event={event}
+                    variant="admin"
+                    onEditEvent={
+                      writable
+                        ? () => setEditing({ event: { ...event }, original: { id: event.id, inizio: event.inizio } })
+                        : undefined
+                    }
+                  />
                   <button
                     type="button"
                     disabled={!writable}

@@ -10,6 +10,7 @@ import {
   CalendarArrowDown,
   CloudSun,
   Coffee,
+  Images,
   Smartphone,
 } from 'lucide-react'
 import { useCalendarEvents } from '../hooks/useCalendarEvents'
@@ -20,7 +21,7 @@ import { ChronoSections } from '../components/ChronoSections'
 import { SegnalaFesta } from '../components/SegnalaFesta'
 import { CreatorCredit } from '../components/CreatorCredit'
 import { SocialLinks } from '../components/SocialLinks'
-import { SITE_PAYOFF, SITE_SPIRIT, SITE_TITLE, SITE_WHERE } from '../lib/site'
+import { SITE_PAYOFF, SITE_TITLE, SITE_WHERE } from '../lib/site'
 import { EventModal } from '../components/EventModal'
 import { NotFound } from './NotFound'
 import { FilterBar } from '../components/FilterBar'
@@ -33,8 +34,10 @@ import { SubscribeCalendar } from '../components/SubscribeCalendar'
 import { categorize } from '../lib/categorize'
 import { useSearchStats } from '../lib/searchStats'
 import { LIST_PAGE_SIZE, inTimeRange, sortEvents } from '../lib/filters'
-import { collectPlaces, inPlace } from '../lib/places'
-import { isOver, occursOn } from '../lib/dates'
+import { collectPlaces, inPlace, placeOf } from '../lib/places'
+import { addDays, eventStart, isOngoing, isOver, isoDay, occursOn, shortRange } from '../lib/dates'
+import { resolvePoster } from '../lib/postersPure'
+import { PosterImg } from '../components/PosterImg'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { localizedDescription, localizedLocation, localizedTitle } from '../lib/eventI18n'
 
@@ -111,14 +114,49 @@ export function Home() {
     [filtered, selected]
   )
 
-  /* Ordinati, non solo filtrati. Finché il pannello mostrava tutto, l'ordine
-     era una questione di garbo; da quando ne mostra tre e annuncia il resto,
-     *quali* tre è una decisione, e va presa qui invece di lasciarla all'ordine
-     in cui il calendario ha risposto. */
+  const nowDate = useMemo(() => new Date(), [])
+  const todayIso = useMemo(() => isoDay(nowDate), [nowDate])
+  const tomorrowDate = useMemo(() => addDays(nowDate, 1), [nowDate])
+  const tomorrowIso = useMemo(() => isoDay(tomorrowDate), [tomorrowDate])
+
   const today = useMemo(
-    () => sortEvents(events.filter((e) => occursOn(e, new Date())), 'prossimi'),
-    [events]
+    () => sortEvents(currentEvents.filter((e) => occursOn(e, nowDate)), 'prossimi'),
+    [currentEvents, nowDate]
   )
+  const tonightCount = useMemo(
+    () => currentEvents.filter((e) => inTimeRange(e, 'stasera', '', '')).length,
+    [currentEvents]
+  )
+  const tomorrowCount = useMemo(
+    () => currentEvents.filter((e) => occursOn(e, tomorrowDate)).length,
+    [currentEvents, tomorrowDate]
+  )
+  const weekendCount = useMemo(
+    () => currentEvents.filter((e) => inTimeRange(e, 'weekend', '', '')).length,
+    [currentEvents]
+  )
+
+  /* Striscia rapida di 6 locandine vere (deduplicate per immagine) subito
+     visibile in home: fa vedere i manifesti senza nascondere il cartellone. */
+  const featuredPosters = useMemo(() => {
+    const seen = new Set<string>()
+    const sorted = [...currentEvents].sort((a, b) => {
+      const ao = isOngoing(a), bo = isOngoing(b)
+      if (ao !== bo) return ao ? -1 : 1
+      return eventStart(a).getTime() - eventStart(b).getTime()
+    })
+    const out: Array<{ event: CalendarEvent; poster: string }> = []
+    for (const ev of sorted) {
+      const poster = resolvePoster(ev, extrasOf(ev.id))
+      if (!poster) continue
+      const key = poster.split('?')[0]
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push({ event: ev, poster })
+      if (out.length >= 6) break
+    }
+    return out
+  }, [currentEvents, extrasOf])
 
 
   /* Vista predefinita: sezioni Oggi/Domani/Weekend/Prossimi, senza
@@ -166,89 +204,163 @@ export function Home() {
     return <NotFound kind="event" />
   }
 
+  const isTodayActive = range === 'intervallo' && from === todayIso && to === todayIso
+  const isTomorrowActive = range === 'intervallo' && from === tomorrowIso && to === tomorrowIso
+
   return (
-    <main className="page-x mx-auto max-w-5xl pb-[max(4rem,env(safe-area-inset-bottom))]">
+    <main className="page-x mx-auto max-w-7xl pb-[max(4rem,env(safe-area-inset-bottom))]">
       {/* Testata che compare solo sulla carta: dice che foglio è, di quando è
           e dove sta l'originale che si aggiorna da solo. */}
       <PrintMasthead filters={filters} shown={filtered.length} total={currentEvents.length} />
 
-      {/* ------------------------------------------------------ manifesto -- */}
-      {/* Sul foglio la testata la fa `PrintMasthead`: questa è tutta roba da
-          dito e da schermo, e il titolo cubitale due volte sarebbe uno spreco
-          di mezza pagina. */}
-      <section className="no-print relative animate-ink-rise pt-4 pb-4 sm:pt-8">
-        <p className="eyebrow ribbon leading-relaxed">Sagre · presepi viventi · tombolate scostumate · concerti</p>
-        <div className="mt-1.5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <h1 className="font-display text-[1.9rem] leading-[1.02] tracking-tight text-ink sm:text-6xl">
-            <BrandMark className="mr-3 inline-block h-[0.95em] w-auto align-[-0.12em]" />
-            Yamm<span className="text-vermiglio">IT!</span>
-            <span className="mt-1 block font-display text-[1.2rem] leading-tight font-semibold tracking-normal text-ottanio italic sm:text-2xl">
-              sagre ed eventi in {SITE_WHERE}
-            </span>
-          </h1>
-          <p className="hand hidden pb-1 text-[1.45rem] leading-tight text-ottanio sm:block">
-            appeso in piazza,
-            <br />
-            ma si aggiorna da solo
-          </p>
+      {/* ----------------------------------------------- panoramica rapida -- */}
+      {/* Niente seconda testata gigante sopra la piega (il marchio Banditore è
+          già nell'header rosso): subito contatori cliccabili, locandine e
+          cartellone degli eventi. */}
+      <section className="no-print animate-ink-rise pt-3 pb-3 sm:pt-5">
+        <h1 className="sr-only">
+          YammIT! — sagre ed eventi in {SITE_WHERE}
+        </h1>
+
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-ink/20 pb-2.5 text-[0.84rem] text-ink-soft">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <strong className="font-display text-[0.95rem] font-black text-ink">{SITE_PAYOFF}</strong>
+            <Link
+              to="/cosa-e"
+              className="font-bold text-vermiglio underline decoration-limone decoration-2 underline-offset-4 hover:text-ink"
+            >
+              Perché esiste
+            </Link>
+            <span className="hidden text-ink/30 sm:inline" aria-hidden>·</span>
+            <CreatorCredit className="hidden text-[0.8rem] lg:inline" />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link
+              to="/meteo"
+              className="group inline-flex items-center gap-1 font-bold text-ink underline decoration-limone decoration-2 underline-offset-4 hover:text-vermiglio"
+            >
+              <CloudSun size={15} className="text-ottanio" aria-hidden />
+              <span>Il meteo paese per paese</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                reload()
+                reloadExtras()
+              }}
+              disabled={loading}
+              className="tap inline-flex items-center gap-1.5 font-bold text-ink-soft hover:text-vermiglio"
+            >
+              <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+              <span>Aggiorna</span>
+            </button>
+          </div>
         </div>
 
-        {/* Lo spirito, detto una volta sola e senza rubare spazio al
-            cartellone: payoff in grassetto, due righe di spiegazione e il
-            rimando a Cos'è per chi vuole il resto. Niente pannelli nuovi:
-            la home era già stata alleggerita per eccesso di roba. */}
-        <p className="payoff-frame mt-3 max-w-2xl sm:mt-4 text-[0.95rem] leading-relaxed text-ink-soft">
-          <strong className="font-display text-[1.05rem] font-extrabold text-ink">
-            {SITE_PAYOFF}
-          </strong>{' '}
-          <span className="hidden sm:inline">{SITE_SPIRIT} </span>
-          <Link
-            to="/cosa-e"
-            className="font-bold whitespace-nowrap text-ink underline decoration-limone decoration-[3px] underline-offset-4 hover:text-vermiglio"
-          >
-            Perché esiste
-          </Link>
-        </p>
-
-        {/* Firma del creatore nella hero, su richiesta di Michele:
-            visibile ma elegante, stessa riga del footer. */}
-        <CreatorCredit className="mt-2 sm:mt-3" />
-
-        {/* Una riga sola per tutto il resto: quanti appuntamenti, il meteo
-            nella sua sezione, e l'aggiornamento del cartellone. */}
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-t-2 border-ink/70 pt-2.5 sm:mt-4 sm:pt-3 text-[0.9rem] text-ink-soft">
-          <span>
-            <strong className="font-display text-[1.15rem] font-black text-vermiglio">
-              {loading ? '—' : currentEvents.length}
-            </strong>{' '}
-            appuntamenti in cartellone
-            {!loading && today.length > 0 && (
-              <>
-                {' · '}
-                <strong className="font-display text-[1.15rem] font-black text-vermiglio">{today.length}</strong> oggi
-              </>
-            )}
-          </span>
-          <Link
-            to="/meteo"
-            className="group inline-flex items-center gap-1.5 font-bold text-ink underline decoration-limone decoration-[3px] underline-offset-4 hover:text-vermiglio"
-          >
-            <CloudSun size={16} className="text-ottanio" aria-hidden />
-            Il meteo paese per paese
-            <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" aria-hidden />
-          </Link>
-          <button
-            onClick={() => {
-              reload()
-              reloadExtras()
-            }}
-            disabled={loading}
-            className="tap ml-auto inline-flex items-center gap-1.5 font-bold text-ink-soft hover:text-vermiglio"
-          >
-            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-            Aggiorna
-          </button>
+        {/* 4 riquadri immediati: cosa c'è oggi, stasera, domani e nel weekend */}
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+          <QuickWindowCard
+            label="Oggi"
+            sub="in giornata"
+            count={loading ? null : today.length}
+            active={isTodayActive}
+            accent="bg-vermiglio text-white"
+            onClick={() =>
+              isTodayActive
+                ? set({ range: 'futuri', from: '', to: '' })
+                : set({ range: 'intervallo', from: todayIso, to: todayIso, view: view === 'grid' ? 'list' : view })
+            }
+          />
+          <QuickWindowCard
+            label="Stasera"
+            sub="dalle 18 in poi"
+            count={loading ? null : tonightCount}
+            active={range === 'stasera'}
+            accent="bg-ink text-limone"
+            onClick={() =>
+              set({ range: range === 'stasera' ? 'futuri' : 'stasera', from: '', to: '', view: view === 'grid' ? 'list' : view })
+            }
+          />
+          <QuickWindowCard
+            label="Domani"
+            sub="tutto il giorno"
+            count={loading ? null : tomorrowCount}
+            active={isTomorrowActive}
+            accent="bg-ottanio text-white"
+            onClick={() =>
+              isTomorrowActive
+                ? set({ range: 'futuri', from: '', to: '' })
+                : set({ range: 'intervallo', from: tomorrowIso, to: tomorrowIso, view: view === 'grid' ? 'list' : view })
+            }
+          />
+          <QuickWindowCard
+            label="Weekend"
+            sub="sabato e domenica"
+            count={loading ? null : weekendCount}
+            active={range === 'weekend'}
+            accent="bg-limone text-ink"
+            onClick={() =>
+              set({ range: range === 'weekend' ? 'futuri' : 'weekend', from: '', to: '', view: view === 'grid' ? 'list' : view })
+            }
+          />
         </div>
+
+        {/* Vetrina compatta delle locandine, visibile subito senza scorrere */}
+        {!loading && featuredPosters.length > 0 && isDefaultList && safePage === 1 && (
+          <div className="mt-3.5 border-2 border-ink bg-paper-hi/85 p-3 shadow-[3px_3px_0_rgba(27,35,64,0.14)]">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-display text-[0.95rem] font-black text-ink">
+                <Images size={15} className="text-vermiglio" aria-hidden />
+                Locandine in evidenza
+              </span>
+              <Link
+                to="/locandine"
+                className="group inline-flex items-center gap-1 text-[0.8rem] font-extrabold text-vermiglio hover:underline"
+              >
+                <span>Vedi tutte le locandine</span>
+                <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
+              </Link>
+            </div>
+            <div className="no-scrollbar -mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1 sm:grid sm:grid-cols-6 sm:overflow-visible sm:px-0 sm:pb-0">
+              {featuredPosters.map(({ event: ev, poster }) => {
+                const town = placeOf(ev.location)
+                return (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    onClick={() => setSelected(ev)}
+                    className="group flex w-28 shrink-0 flex-col text-left sm:w-auto sm:min-w-0"
+                  >
+                    <span className="relative aspect-[4/5] w-full overflow-hidden border border-ink/35 bg-white shadow-[2px_2px_0_rgba(27,35,64,0.18)] transition group-hover:-translate-y-0.5 group-hover:border-ink">
+                      <PosterImg
+                        src={poster}
+                        fallback={ev.photoUrl}
+                        alt={localizedTitle(ev)}
+                        className="h-full w-full object-contain"
+                      />
+                      {isOngoing(ev) && (
+                        <span className="absolute top-1 left-1 border border-ink bg-limone px-1 py-px text-[0.52rem] font-black text-ink uppercase">
+                          In corso
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-1 line-clamp-1 text-[0.68rem] font-extrabold text-vermiglio">
+                      {shortRange(ev)}
+                      {town ? ` · ${town}` : ''}
+                    </span>
+                    <span
+                      className="line-clamp-1 font-display text-[0.75rem] leading-tight font-bold text-ink group-hover:text-vermiglio"
+                      data-no-translate
+                    >
+                      {localizedTitle(ev)}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       {error && (
@@ -496,5 +608,52 @@ export function Home() {
         />
       )}
     </main>
+  )
+}
+
+function QuickWindowCard({
+  label,
+  sub,
+  count,
+  active,
+  accent,
+  onClick,
+}: {
+  label: string
+  sub: string
+  count: number | null
+  active: boolean
+  accent: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`tap group flex items-center justify-between gap-2 border-2 border-ink px-3 py-2.5 text-left transition ${
+        active
+          ? `${accent} shadow-[3px_3px_0_#1b2340]`
+          : 'bg-paper-hi text-ink shadow-[2px_2px_0_rgba(27,35,64,0.16)] hover:-translate-y-0.5 hover:bg-limone/35 hover:shadow-[3px_3px_0_#1b2340]'
+      }`}
+    >
+      <span className="min-w-0">
+        <span className="block font-display text-[1rem] leading-tight font-black sm:text-[1.08rem]">{label}</span>
+        <span
+          className={`block truncate text-[0.72rem] font-semibold ${
+            active ? 'opacity-90' : 'text-ink-soft'
+          }`}
+        >
+          {sub}
+        </span>
+      </span>
+      <span
+        className={`flex h-9 min-w-9 shrink-0 items-center justify-center border-[1.5px] border-ink px-1.5 font-display text-[1.1rem] leading-none font-black tabular-nums ${
+          active ? 'bg-paper-hi text-ink' : accent
+        }`}
+      >
+        {count === null ? '—' : count}
+      </span>
+    </button>
   )
 }

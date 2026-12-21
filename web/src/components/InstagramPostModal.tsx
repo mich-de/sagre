@@ -3,7 +3,8 @@
 // tra ufficio CSV e pagine pubbliche (aggiornamenti, locandine, scheda evento).
 
 import { useEffect, useRef, useState } from 'react'
-import { Camera, ChevronLeft, ChevronRight, ExternalLink, FileImage, Images, RefreshCw, Send } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Camera, ChevronLeft, ChevronRight, ExternalLink, FileImage, Images, Pencil, RefreshCw, Send } from 'lucide-react'
 import {
   adminApi,
   type InstagramPreviewResponse,
@@ -22,10 +23,11 @@ interface InstagramPostButtonProps {
   event: CsvEvent
   /** 'compact' per gli elenchi pubblici, 'public' per la riga azioni della scheda. */
   variant?: 'compact' | 'public' | 'admin'
+  onEditEvent?: () => void
 }
 
 /** Pulsante riservato all'admin: senza sessione valida non renderizza nulla. */
-export function InstagramPostButton({ event, variant = 'compact' }: InstagramPostButtonProps) {
+export function InstagramPostButton({ event, variant = 'compact', onEditEvent }: InstagramPostButtonProps) {
   const isAdmin = useAdminSession()
   const [open, setOpen] = useState(false)
   if (!isAdmin) return null
@@ -58,12 +60,33 @@ export function InstagramPostButton({ event, variant = 'compact' }: InstagramPos
         <Camera size={iconSize} aria-hidden />
         Post Instagram
       </button>
-      {open && <InstagramPostModal event={event} onClose={() => setOpen(false)} />}
+      {open && (
+        <InstagramPostModal
+          event={event}
+          onClose={() => setOpen(false)}
+          onEditEvent={
+            onEditEvent
+              ? () => {
+                  setOpen(false)
+                  onEditEvent()
+                }
+              : undefined
+          }
+        />
+      )}
     </>
   )
 }
 
-export function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClose: () => void }) {
+export function InstagramPostModal({
+  event,
+  onClose,
+  onEditEvent,
+}: {
+  event: CsvEvent
+  onClose: () => void
+  onEditEvent?: () => void
+}) {
   const [caption, setCaption] = useState(() => buildInstagramCaption(event))
   const [status, setStatus] = useState<InstagramStatus | null>(null)
   const [statusError, setStatusError] = useState<string | null>(null)
@@ -263,6 +286,23 @@ export function InstagramPostModal({ event, onClose }: { event: CsvEvent; onClos
               <p className="mt-1 break-all text-[0.74rem] text-ink-faint">
                 {eventCanonicalUrl({ id: event.id, title: event.titolo, location: event.luogo })}
               </p>
+              <div className="mt-2">
+                {onEditEvent ? (
+                  <button type="button" onClick={onEditEvent} className={btnGhost}>
+                    <Pencil size={13} aria-hidden />
+                    Modifica titolo e tutto il post
+                  </button>
+                ) : (
+                  <Link
+                    to={`/admin/csv?evento=${encodeURIComponent(event.id)}`}
+                    onClick={onClose}
+                    className={btnGhost}
+                  >
+                    <Pencil size={13} aria-hidden />
+                    Modifica titolo e tutto il post
+                  </Link>
+                )}
+              </div>
             </div>
             {posterCount > 1 && (
               <div className="flex flex-wrap gap-2" role="group" aria-label="Formato post Instagram">

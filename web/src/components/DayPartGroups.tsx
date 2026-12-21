@@ -44,9 +44,9 @@ export function DayPartGroups({
                 <span className="text-[0.82rem] font-bold text-ink-soft tabular-nums">{partEvents.length}</span>
               </h4>
             )}
-            <ul>
+            <ul className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-6">
               {partEvents.map((e) => (
-                <li key={e.id}>
+                <li key={e.id} className="min-w-0">
                   <EventCard event={e} extras={extrasOf(e.id)} onSelect={onSelectEvent} hideDate
                     weather={weatherDay && <DayWeatherTag event={e} day={weatherDay} />} />
                 </li>
