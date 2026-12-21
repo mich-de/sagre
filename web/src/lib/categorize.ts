@@ -33,10 +33,10 @@ const RULES: Array<{ match: RegExp; key: string; titleOnly?: boolean }> = [
      citato in descrizione parla di una tombolata. */
   { match: /\bbrunch\b|\bbranch\b|christmas breakfast|babbo natale a colazione/i, key: 'brunch-natalizi', titleOnly: true },
   /* Ogni tombola o tombolata esplicita nel titolo (scostumata, d'artista,
-     napoletana, solidale, in piazza) finisce nella sezione dedicata; per le
-     tombolate scostumate vale anche la descrizione. */
-  { match: /\btombol(?:a|ata|ate|e)\b/i, key: 'tombolata', titleOnly: true },
-  { match: /tombol(?:a|ata|ate|e)\s+scostumat/i, key: 'tombolata' },
+     napoletana, solidale, alcolica, tombolone, in piazza) e qualsiasi
+     tombola/tombolata scostumata anche in descrizione (pure con parole in mezzo). */
+  { match: /\btombol(?:a|ata|ate|e|on[ei]|in[aeio]|acci[ae])\b|\bscostumat[aeio]\b/i, key: 'tombolata', titleOnly: true },
+  { match: /tombol(?:a|ata|ate|e|on[ei]|in[aeio])(?:\s+\S+){0,4}\s+scostumat/i, key: 'tombolata' },
   /* Subito dopo: un presepe vivente è anche Natale e spettacolo, ma
      Michele lo vuole in una sezione sua. */
   { match: /presep(?:e|i)\s+viventi?|['’]o\s+presepio/i, key: 'presepe-vivente' },

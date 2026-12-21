@@ -83,17 +83,29 @@ export function Home() {
      mostrare conteggi coerenti sia nella barra Zona/paese sia nei 4 riquadri
      temporali quando c'è già un filtro attivo. */
   const baseContentEvents = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const tokens = query
+      .trim()
+      .toLowerCase()
+      .replace(/’/g, "'")
+      .split(/\s+/)
+      .filter(Boolean)
     return currentEvents.filter((event) => {
       const extras = extrasOf(event.id)
-      if (
-        categories.length > 0 &&
-        !categories.includes(categorize(event.title, event.description, extras.category).key)
-      ) {
+      const cat = categorize(event.title, event.description, extras.category)
+      if (categories.length > 0 && !categories.includes(cat.key)) {
         return false
       }
-      if (q && !`${event.title} ${event.location} ${event.description} ${Object.values(event.i18n || {}).map((t) => `${t.title} ${t.location} ${t.description}`).join(' ')}`.toLowerCase().includes(q)) {
-        return false
+      if (tokens.length > 0) {
+        const hay = `${event.title} ${event.location} ${event.description} ${cat.label} ${Object.values(event.i18n || {}).map((t) => `${t.title} ${t.location} ${t.description}`).join(' ')}`
+          .toLowerCase()
+          .replace(/’/g, "'")
+        const matchesAll = tokens.every((tok) => {
+          if (hay.includes(tok)) return true
+          /* Chi cerca "tombolata" trova anche "tombola" e viceversa. */
+          if (/^tombol(?:a|ata|ate|e)$/.test(tok)) return /\btombol(?:a|ata|ate|e|on[ei]|in[aeio])\b/.test(hay)
+          return false
+        })
+        if (!matchesAll) return false
       }
       if (ai && !event.autoAi) return false
       return true

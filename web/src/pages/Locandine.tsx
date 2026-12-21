@@ -148,18 +148,28 @@ export function Locandine() {
 
   const baseFiltered = useMemo(() => {
     const dayDate = day ? parseEventDate(day) : null
-    const q = query.trim().toLowerCase()
+    const tokens = query
+      .trim()
+      .toLowerCase()
+      .replace(/’/g, "'")
+      .split(/\s+/)
+      .filter(Boolean)
     return upcoming.filter((item) => {
       if (onlyReal && !item.poster) return false
       if (dayDate && !item.dates.some((d) => occursOn(d, dayDate))) return false
       if (when === 'weekend' && !item.dates.some((d) => inTimeRange(d, 'weekend', '', ''))) return false
       if (place && !item.dates.some((d) => inPlace(d, place))) return false
-      if (q) {
-        const hay = item.dates
-          .map((d) => `${d.title} ${d.location} ${d.description}`)
-          .join(' ')
+      if (tokens.length > 0) {
+        const catLabel = categoryByKey(item.category)?.label ?? ''
+        const hay = `${catLabel} ${item.dates.map((d) => `${d.title} ${d.location} ${d.description}`).join(' ')}`
           .toLowerCase()
-        if (!hay.includes(q)) return false
+          .replace(/’/g, "'")
+        const matchesAll = tokens.every((tok) => {
+          if (hay.includes(tok)) return true
+          if (/^tombol(?:a|ata|ate|e)$/.test(tok)) return /\btombol(?:a|ata|ate|e|on[ei]|in[aeio])\b/.test(hay)
+          return false
+        })
+        if (!matchesAll) return false
       }
       return true
     })
