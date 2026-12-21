@@ -99,7 +99,7 @@ function sourceOf(req, body) {
   return 'diretto'
 }
 
-const LANDINGS = new Set(['home','evento','locandine','paesi','fonti','meteo','statistiche','cosa-e','altro'])
+const LANDINGS = new Set(['home','evento','locandine','paesi','fonti','meteo','statistiche','cosa-e','app','privacy','aggiornamenti','altro'])
 function landingOf(value) {
   const raw = String(value || '/').split('?')[0].replace(/^#/, '')
   if (raw === '/' || raw === '') return 'home'

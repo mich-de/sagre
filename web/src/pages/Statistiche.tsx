@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { currentLocale } from '../lib/i18n'
 import { statsApiUrl } from '../lib/statsApi'
 import { ArrowRight, Bot, Compass, Globe2, Link2, Monitor, Search, Share2, ShieldCheck, Smartphone, Sparkles } from 'lucide-react'
@@ -97,6 +98,9 @@ const LANDING_META: Record<string, string> = {
   meteo: 'Meteo',
   statistiche: 'Statistiche',
   'cosa-e': 'Cos’è',
+  app: 'App Android',
+  privacy: 'Privacy e Note Legali',
+  aggiornamenti: 'Novità',
   altro: 'Altra pagina',
   'non-rilevata': 'Non rilevata (prima di oggi)',
 }
@@ -449,7 +453,14 @@ export function Statistiche() {
               telefoni e link, senza collegarle a visita o visitatore.
               L’indirizzo completo della pagina di provenienza non viene salvato, e
               non conserviamo IP, città, cronologia, nome o identificativi.
-              Una sessione del browser viene contata una sola volta.
+              Una sessione del browser viene contata una sola volta.{' '}
+              <Link
+                to="/privacy"
+                className="font-semibold text-ink underline decoration-vermiglio decoration-2 underline-offset-2 hover:text-vermiglio"
+              >
+                Privacy, Cookie e Note Legali
+              </Link>
+              .
             </p>
           </section>
         </>

@@ -63,9 +63,7 @@ export function buildNotFoundPage({ base, slugById }) {
 <meta name="robots" content="noindex, follow">
 <meta name="theme-color" content="#D93A2B">
 <link rel="icon" type="image/svg+xml" href="${safeBase}favicon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="${safeBase}fonts/fonts.css">
 <style>
   * { box-sizing: border-box; }
   html { background: #fff3dc; }

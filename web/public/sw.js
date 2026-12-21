@@ -1,6 +1,6 @@
 /* Service worker PWA: shell offline, pagine network-first.
    I dati eventi restano sempre freschi quando c'è rete. */
-const CACHE = 'eventi-sagre-v6'
+const CACHE = 'eventi-sagre-v7'
 const scope = self.registration.scope
 const shell = [scope, `${scope}manifest.webmanifest`, `${scope}icons/icon-192.svg`, `${scope}icons/icon-512.svg`]
 

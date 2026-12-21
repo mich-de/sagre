@@ -12,6 +12,7 @@ const Fonti = lazy(() => import('./pages/Fonti').then(m => ({ default: m.Fonti }
 const Statistiche = lazy(() => import('./pages/Statistiche').then(m => ({ default: m.Statistiche })))
 const Aggiornamenti = lazy(() => import('./pages/Aggiornamenti').then(m => ({ default: m.Aggiornamenti })))
 const AndroidApp = lazy(() => import('./pages/AndroidApp').then(m => ({ default: m.AndroidApp })))
+const Privacy = lazy(() => import('./pages/Privacy').then(m => ({ default: m.Privacy })))
 const AdminCsv = lazy(() => import('./pages/AdminCsv').then(m => ({ default: m.AdminCsv })))
 import { InstallApp } from './components/InstallApp'
 import { OggiBot } from './components/OggiBot'
@@ -36,6 +37,7 @@ function App() {
           <Route path="/statistiche" element={<Statistiche />} />
           <Route path="/app" element={<AndroidApp />} />
           <Route path="/cosa-e" element={<About />} />
+          <Route path="/privacy" element={<Privacy />} />
           <Route path="/aggiornamenti" element={<Aggiornamenti />} />
           <Route path="/admin/csv" element={<AdminCsv />} />
           <Route path="*" element={<NotFound />} />

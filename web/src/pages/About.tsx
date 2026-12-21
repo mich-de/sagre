@@ -267,15 +267,14 @@ export function About() {
       </Block>
 
       {/* --------------------------------------------------- da dove -- */}
-      <Block eyebrow="Da dove arrivano i dati" title="Nessun segreto, nessun archivio nostro">
+      <Block eyebrow="Da dove arrivano i dati" title="Nessun segreto, nessun tracciamento">
         <p className="flex items-start gap-2">
           <Database size={15} className="mt-1 shrink-0 text-ink-faint" />
           <span>
-            Le date, i luoghi e i titoli stanno su un{' '}
-            <strong className="font-semibold text-ink">calendario Google condiviso</strong>: il sito
-            lo legge, non ne tiene una copia. Le locandine, le note e i programmi stanno su
-            Firestore, uno per festa; quando una festa non ce l’ha ancora, vale la foto allegata
-            all’evento sul calendario. Il meteo lo chiede a{' '}
+            Le date, i luoghi, i programmi e le locandine stanno in un{' '}
+            <strong className="font-semibold text-ink">archivio pubblico su GitHub</strong>,
+            aggiornato a mano dalle fonti ufficiali degli organizzatori. Il meteo al suolo arriva
+            da{' '}
             <a
               href="https://open-meteo.com/"
               target="_blank"
@@ -284,7 +283,16 @@ export function About() {
             >
               Open-Meteo
             </a>
-            , che risponde senza chiedere chi sei. Le mattonelle della mappa sono di{' '}
+            , il satellite da{' '}
+            <a
+              href="https://www.eumetsat.int/"
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-ink underline decoration-vermiglio decoration-2 underline-offset-2"
+            >
+              EUMETSAT
+            </a>
+            , il radar pioggia da RainViewer e le mappe da{' '}
             <a
               href="https://www.openstreetmap.org/copyright"
               target="_blank"
@@ -293,13 +301,21 @@ export function About() {
             >
               OpenStreetMap
             </a>
-            , disegnata da volontari e libera da usare.
+            .
           </span>
         </p>
         <p>
-          Di te il sito non sa niente: nessun conto da aprire, nessuna traccia, nessuna pubblicità.
-          L’unica cosa che resta sul tuo telefono sono le coordinate dei paesi già cercati, per non
-          richiederle ogni volta.
+          Di te il sito non sa niente: nessun account da aprire, nessuna pubblicità, nessun cookie
+          di profilazione e nemmeno chiamate a Google Fonts (i caratteri sono ospitati in locale).
+          Nel browser restano solo le preferenze tecniche (lingua, vista e cache meteo). Tutti i
+          dettagli sono nella pagina{' '}
+          <Link
+            to="/privacy"
+            className="font-semibold text-ink underline decoration-vermiglio decoration-2 underline-offset-2"
+          >
+            Privacy, Cookie e Note Legali
+          </Link>
+          .
         </p>
       </Block>
 
@@ -308,7 +324,16 @@ export function About() {
         <SocialLinks className="mb-3" />
         <CreatorCredit className="mb-4" />
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-          <p className="eyebrow">Calendario popolare · Edizione locale</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="eyebrow">Calendario popolare · Edizione locale</p>
+            <span className="text-ink-faint" aria-hidden>·</span>
+            <Link
+              to="/privacy"
+              className="text-[0.82rem] font-bold text-ink-soft transition-colors hover:text-vermiglio"
+            >
+              Privacy, Cookie e Note Legali
+            </Link>
+          </div>
           <Link
             to="/"
             className="group flex items-center gap-1.5 text-[0.85rem] font-bold text-ink-soft transition-colors hover:text-vermiglio"

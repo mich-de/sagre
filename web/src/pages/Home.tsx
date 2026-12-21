@@ -830,9 +830,13 @@ export function Home() {
             · ☕ Offrimi un caffè
           </Link>
         </p>
-        <p className="no-print mt-3 text-[0.85rem] font-bold">
+        <p className="no-print mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.85rem] font-bold">
           <Link to="/aggiornamenti" className="text-ink-soft transition-colors hover:text-vermiglio">
             Ultimi aggiornamenti
+          </Link>
+          <span className="text-ink-faint" aria-hidden>·</span>
+          <Link to="/privacy" className="text-ink-soft transition-colors hover:text-vermiglio">
+            Privacy, Cookie e Note Legali
           </Link>
         </p>
         <SocialLinks className="mt-3" />

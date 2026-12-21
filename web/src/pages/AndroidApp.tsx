@@ -391,10 +391,15 @@ export function AndroidApp() {
           >
             ← Torna al cartellone degli eventi
           </Link>
-          <span className="inline-flex items-center gap-1.5 text-[0.8rem] font-bold text-ink-soft">
-            <CheckCircle2 size={14} className="text-foglia" aria-hidden />
-            Nessun account · Nessun tracciamento pubblicitario
-          </span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8rem] font-bold text-ink-soft">
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 size={14} className="text-foglia" aria-hidden />
+              Nessun account · Nessun tracciamento pubblicitario
+            </span>
+            <Link to="/privacy" className="text-ink underline decoration-vermiglio decoration-2 underline-offset-2 hover:text-vermiglio">
+              Privacy, Cookie e Note Legali
+            </Link>
+          </div>
         </div>
         <SocialLinks className="mt-4" />
         <CreatorCredit className="mt-3" />
