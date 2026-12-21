@@ -164,15 +164,17 @@ function localAdminApi(env: Record<string, string>): Plugin {
 /** Aggiorna il nome cache in dist/sw.js a ogni build di produzione così
  *  i browser con il sito già aperto rilevano subito il nuovo deploy e ricaricano. */
 function stampServiceWorker(): Plugin {
+  let rootDir = process.cwd()
   let outDir = 'dist'
   return {
     name: 'yammit-stamp-sw',
     apply: 'build',
     configResolved(config) {
+      rootDir = config.root
       outDir = config.build.outDir
     },
     async closeBundle() {
-      const swPath = resolve(process.cwd(), outDir, 'sw.js')
+      const swPath = resolve(rootDir, outDir, 'sw.js')
       try {
         const src = await readFile(swPath, 'utf8')
         const stamp = Date.now().toString(36)

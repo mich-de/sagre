@@ -15,6 +15,25 @@ const ALT_MAX = 1000
 const MAX_REMOTE_BYTES = 15 * 1024 * 1024
 const POLL_ATTEMPTS = 20
 const POLL_MS = 1500
+const MEDIA_CACHE_MS = 30_000
+const MAX_MEDIA_CHECK = 150
+
+function normalizePermalink(url) {
+  return String(url || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^http:\/\//, 'https://')
+    .replace(/\/+$/, '')
+}
+
+function normalizeMatchText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -246,6 +265,41 @@ export function createInstagramService({
   const graph = (pathname, opts = {}) =>
     graphCall(pathname, { token: tokenClean, base, fetchImpl, ...opts })
 
+  let mediaCache = null
+
+  /** Legge i post realmente presenti sul profilo @yammit.app (fino a 150 recenti). */
+  async function listAccountMedia({ maxItems = MAX_MEDIA_CHECK, force = false } = {}) {
+    if (!force && mediaCache && Date.now() - mediaCache.at < MEDIA_CACHE_MS) {
+      return mediaCache.items
+    }
+    const items = []
+    let after = ''
+    for (let page = 0; page < 2 && items.length < maxItems; page += 1) {
+      const res = await graph(`/${version}/${encodeURIComponent(userIdClean)}/media`, {
+        query: {
+          fields: 'id,caption,permalink,timestamp,media_type',
+          limit: Math.min(100, maxItems - items.length),
+          ...(after ? { after } : {}),
+        },
+      })
+      const batch = Array.isArray(res?.data) ? res.data : []
+      for (const item of batch) {
+        if (item && typeof item === 'object') {
+          items.push({
+            id: String(item.id || ''),
+            permalink: String(item.permalink || ''),
+            caption: String(item.caption || ''),
+            timestamp: String(item.timestamp || ''),
+          })
+        }
+      }
+      after = String(res?.paging?.cursors?.after || '')
+      if (!after || batch.length === 0) break
+    }
+    mediaCache = { at: Date.now(), items }
+    return items
+  }
+
   async function verifyAccount() {
     const account = await graph(`/${version}/${encodeURIComponent(userIdClean)}`, {
       query: { fields: 'id,username' },
@@ -303,6 +357,61 @@ export function createInstagramService({
   return {
     status() {
       return { configured: missing.length === 0, missing: [...missing], account: `@${ACCOUNT_USERNAME}` }
+    },
+
+    /** Controlla direttamente sul profilo @yammit.app se esiste già un post
+     *  pubblicato per questo evento/serie (permalink, link yammit.app o titolo). */
+    async findPublishedDuplicate({ event, series = [], recordedPermalink = '', force = false } = {}) {
+      const fallbackUrl = String(recordedPermalink || '').trim()
+      if (missing.length > 0) {
+        return { checked: false, checkedCount: 0, duplicateUrl: fallbackUrl, reason: fallbackUrl ? 'csv' : '' }
+      }
+      let mediaList
+      try {
+        mediaList = await listAccountMedia({ force })
+      } catch {
+        return { checked: false, checkedCount: 0, duplicateUrl: fallbackUrl, reason: fallbackUrl ? 'csv' : 'error' }
+      }
+
+      const events = (Array.isArray(series) && series.length ? series : [event]).filter(Boolean)
+      const recordedNorm = normalizePermalink(fallbackUrl)
+      const eventIds = new Set(
+        events
+          .map((e) => String(e?.id || '').trim().toLowerCase())
+          .filter((id) => id.length >= 4),
+      )
+      const normTitles = [
+        ...new Set(
+          events
+            .map((e) => normalizeMatchText(String(e?.titolo || '').replace(/\s*\(copia\)\s*$/i, '')))
+            .filter((t) => t.length >= 16),
+        ),
+      ]
+
+      for (const post of mediaList) {
+        const permalink = post.permalink || ''
+        if (!permalink) continue
+        if (recordedNorm && normalizePermalink(permalink) === recordedNorm) {
+          return { checked: true, checkedCount: mediaList.length, duplicateUrl: permalink, reason: 'permalink' }
+        }
+        const captionLower = post.caption.toLowerCase()
+        for (const id of eventIds) {
+          if (captionLower.includes(`--${id}`) || captionLower.includes(`/evento/${id}`)) {
+            return { checked: true, checkedCount: mediaList.length, duplicateUrl: permalink, reason: 'url' }
+          }
+        }
+        if (normTitles.length) {
+          const captionNorm = normalizeMatchText(post.caption)
+          for (const title of normTitles) {
+            if (captionNorm.includes(title)) {
+              return { checked: true, checkedCount: mediaList.length, duplicateUrl: permalink, reason: 'title' }
+            }
+          }
+        }
+      }
+
+      // Il profilo @yammit.app è stato controllato e non contiene alcun doppione live.
+      return { checked: true, checkedCount: mediaList.length, duplicateUrl: '', reason: '' }
     },
 
     async previewEvent({ event, readTextFile, mode, posterOrder }) {
@@ -406,6 +515,7 @@ export function createInstagramService({
         form: { creation_id: containerId },
       })
       if (!published?.id) throw new AdminError('Instagram non ha restituito l\'ID del post pubblicato.', 502)
+      mediaCache = null
 
       let permalink = ''
       try {

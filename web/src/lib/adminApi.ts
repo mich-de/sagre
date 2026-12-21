@@ -133,6 +133,8 @@ export interface InstagramPreviewResponse {
   images?: Array<{ dataUrl: string; width: number; height: number }>
   series?: InstagramSeriesEvent[]
   existingPostUrl?: string
+  checkedInstagramProfile?: boolean
+  checkedPostsCount?: number
   dataUrl: string
   width: number
   height: number

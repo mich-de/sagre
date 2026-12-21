@@ -94,6 +94,7 @@ export function InstagramPostModal({
   const [previewError, setPreviewError] = useState<string | null>(null)
   const [previewLoading, setPreviewLoading] = useState(true)
   const [confirming, setConfirming] = useState(false)
+  const [forceRepublish, setForceRepublish] = useState(false)
   const [publishing, setPublishing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<InstagramPublishResponse | null>(null)
@@ -153,6 +154,8 @@ export function InstagramPostModal({
   const previewSrc = previewImages[safeSlide]?.dataUrl || (previewError ? (event.locandina ? posterUrl(event.locandina) : '') : '')
   const seriesCount = preview?.series?.length || 1
   const existingPostUrl = preview?.existingPostUrl || ''
+  const checkedProfile = Boolean(preview?.checkedInstagramProfile)
+  const checkedPostsCount = Number(preview?.checkedPostsCount || 0)
   const hasPoster = Boolean(event.locandina)
   const configured = Boolean(status?.configured)
   const allDay = event.tutto_giorno === 'si' || (Boolean(event.inizio) && !event.inizio.includes('T'))
@@ -160,7 +163,7 @@ export function InstagramPostModal({
   const canPublish =
     hasPoster &&
     configured &&
-    !existingPostUrl &&
+    (!existingPostUrl || forceRepublish) &&
     caption.trim().length > 0 &&
     caption.length <= INSTAGRAM_CAPTION_MAX &&
     !publishing &&
@@ -195,6 +198,7 @@ export function InstagramPostModal({
         mode,
         posterOrder,
         confirmed: true,
+        ...(forceRepublish ? { forceRepublish: true } : {}),
       })
       setResult(res)
       setConfirming(false)
@@ -338,13 +342,33 @@ export function InstagramPostModal({
                 Serie di {seriesCount} date con le stesse locandine: didascalia unica con tutto il programma.
               </Notice>
             )}
+            {checkedProfile && !existingPostUrl && (
+              <Notice kind="ok">
+                Controllato il profilo <strong>@yammit.app</strong> ({checkedPostsCount} post): nessun doppione trovato.
+              </Notice>
+            )}
             {existingPostUrl && (
               <Notice kind="warn">
-                Post già pubblicato per questa serie:{' '}
-                <a href={existingPostUrl} target="_blank" rel="noreferrer" className="font-bold underline underline-offset-2">
-                  apri su Instagram
-                </a>
-                . Pubblicazione bloccata per non fare doppioni.
+                <p>
+                  Post già presente sul tuo Instagram <strong>@yammit.app</strong>:{' '}
+                  <a href={existingPostUrl} target="_blank" rel="noreferrer" className="font-bold underline underline-offset-2">
+                    apri su Instagram
+                  </a>
+                  .
+                </p>
+                <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-[0.78rem] font-bold text-ink">
+                  <input
+                    type="checkbox"
+                    checked={forceRepublish}
+                    disabled={publishing || Boolean(result)}
+                    onChange={(e) => {
+                      setForceRepublish(e.target.checked)
+                      setConfirming(false)
+                    }}
+                    className="h-4 w-4 accent-vermiglio"
+                  />
+                  Pubblica comunque (ignora avviso doppione)
+                </label>
               </Notice>
             )}
             <Field

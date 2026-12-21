@@ -35,7 +35,7 @@ import { categorize } from '../lib/categorize'
 import { useSearchStats } from '../lib/searchStats'
 import { LIST_PAGE_SIZE, inTimeRange, sortEvents } from '../lib/filters'
 import { collectPlaces, inPlace, placeOf } from '../lib/places'
-import { addDays, eventStart, isOngoing, isOver, isoDay, occursOn, shortRange } from '../lib/dates'
+import { addDays, eventDayCount, eventStart, isOngoing, isOver, isoDay, occursOn, shortRange } from '../lib/dates'
 import { resolvePoster } from '../lib/postersPure'
 import { PosterImg } from '../components/PosterImg'
 import type { CalendarEvent } from '../lib/googleCalendar'
@@ -137,12 +137,22 @@ export function Home() {
   )
 
   /* Striscia rapida di 6 locandine vere (deduplicate per immagine) subito
-     visibile in home: fa vedere i manifesti senza nascondere il cartellone. */
+     visibile in home: priorità alle feste fresche di oggi e dei prossimi giorni,
+     non alle mostre plurimese iniziate settimane fa. */
   const featuredPosters = useMemo(() => {
     const seen = new Set<string>()
+    const todayStart = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate()).getTime()
+    const rankOf = (ev: CalendarEvent) => {
+      const startMs = eventStart(ev).getTime()
+      const days = eventDayCount(ev)
+      const isLongExhibition = isOngoing(ev) && days > 5 && startMs < todayStart
+      if (isLongExhibition) return 2
+      if (occursOn(ev, nowDate)) return 0
+      return 1
+    }
     const sorted = [...currentEvents].sort((a, b) => {
-      const ao = isOngoing(a), bo = isOngoing(b)
-      if (ao !== bo) return ao ? -1 : 1
+      const ra = rankOf(a), rb = rankOf(b)
+      if (ra !== rb) return ra - rb
       return eventStart(a).getTime() - eventStart(b).getTime()
     })
     const out: Array<{ event: CalendarEvent; poster: string }> = []
@@ -156,7 +166,7 @@ export function Home() {
       if (out.length >= 6) break
     }
     return out
-  }, [currentEvents, extrasOf])
+  }, [currentEvents, extrasOf, nowDate])
 
 
   /* Vista predefinita: sezioni Oggi/Domani/Weekend/Prossimi, senza
@@ -217,12 +227,12 @@ export function Home() {
       {/* Niente seconda testata gigante sopra la piega (il marchio Banditore è
           già nell'header rosso): subito contatori cliccabili, locandine e
           cartellone degli eventi. */}
-      <section className="no-print animate-ink-rise pt-3 pb-3 sm:pt-5">
+      <section className="no-print animate-ink-rise pt-2.5 pb-2.5 sm:pt-3.5">
         <h1 className="sr-only">
           YammIT! — sagre ed eventi in {SITE_WHERE}
         </h1>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-ink/20 pb-2.5 text-[0.84rem] text-ink-soft">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-ink/20 pb-2 text-[0.82rem] text-ink-soft">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <strong className="font-display text-[0.95rem] font-black text-ink">{SITE_PAYOFF}</strong>
             <Link
@@ -259,7 +269,7 @@ export function Home() {
         </div>
 
         {/* 4 riquadri immediati: cosa c'è oggi, stasera, domani e nel weekend */}
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+        <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
           <QuickWindowCard
             label="Oggi"
             sub="in giornata"
@@ -308,21 +318,21 @@ export function Home() {
 
         {/* Vetrina compatta delle locandine, visibile subito senza scorrere */}
         {!loading && featuredPosters.length > 0 && isDefaultList && safePage === 1 && (
-          <div className="mt-3.5 border-2 border-ink bg-paper-hi/85 p-3 shadow-[3px_3px_0_rgba(27,35,64,0.14)]">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-display text-[0.95rem] font-black text-ink">
+          <div className="mt-2.5 border-2 border-ink bg-paper-hi/85 p-2.5 shadow-[3px_3px_0_rgba(27,35,64,0.14)]">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-display text-[0.9rem] font-black text-ink">
                 <Images size={15} className="text-vermiglio" aria-hidden />
                 Locandine in evidenza
               </span>
               <Link
                 to="/locandine"
-                className="group inline-flex items-center gap-1 text-[0.8rem] font-extrabold text-vermiglio hover:underline"
+                className="group inline-flex items-center gap-1 text-[0.78rem] font-extrabold text-vermiglio hover:underline"
               >
                 <span>Vedi tutte le locandine</span>
                 <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
               </Link>
             </div>
-            <div className="no-scrollbar -mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1 sm:grid sm:grid-cols-6 sm:overflow-visible sm:px-0 sm:pb-0">
+            <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 sm:grid sm:grid-cols-6 sm:overflow-visible sm:px-0 sm:pb-0">
               {featuredPosters.map(({ event: ev, poster }) => {
                 const town = placeOf(ev.location)
                 return (
@@ -332,7 +342,7 @@ export function Home() {
                     onClick={() => setSelected(ev)}
                     className="group flex w-28 shrink-0 flex-col text-left sm:w-auto sm:min-w-0"
                   >
-                    <span className="relative aspect-[4/5] w-full overflow-hidden border border-ink/35 bg-white shadow-[2px_2px_0_rgba(27,35,64,0.18)] transition group-hover:-translate-y-0.5 group-hover:border-ink">
+                    <span className="relative h-32 w-full overflow-hidden border border-ink/35 bg-white shadow-[2px_2px_0_rgba(27,35,64,0.18)] transition group-hover:-translate-y-0.5 group-hover:border-ink sm:h-36">
                       <PosterImg
                         src={poster}
                         fallback={ev.photoUrl}
@@ -345,12 +355,12 @@ export function Home() {
                         </span>
                       )}
                     </span>
-                    <span className="mt-1 line-clamp-1 text-[0.68rem] font-extrabold text-vermiglio">
+                    <span className="mt-1 line-clamp-1 text-[0.66rem] font-extrabold text-vermiglio">
                       {shortRange(ev)}
                       {town ? ` · ${town}` : ''}
                     </span>
                     <span
-                      className="line-clamp-1 font-display text-[0.75rem] leading-tight font-bold text-ink group-hover:text-vermiglio"
+                      className="line-clamp-1 font-display text-[0.74rem] leading-tight font-bold text-ink group-hover:text-vermiglio"
                       data-no-translate
                     >
                       {localizedTitle(ev)}
@@ -631,16 +641,16 @@ function QuickWindowCard({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`tap group flex items-center justify-between gap-2 border-2 border-ink px-3 py-2.5 text-left transition ${
+      className={`tap group flex items-center justify-between gap-2 border-2 border-ink px-2.5 py-2 text-left transition ${
         active
           ? `${accent} shadow-[3px_3px_0_#1b2340]`
           : 'bg-paper-hi text-ink shadow-[2px_2px_0_rgba(27,35,64,0.16)] hover:-translate-y-0.5 hover:bg-limone/35 hover:shadow-[3px_3px_0_#1b2340]'
       }`}
     >
       <span className="min-w-0">
-        <span className="block font-display text-[1rem] leading-tight font-black sm:text-[1.08rem]">{label}</span>
+        <span className="block font-display text-[0.95rem] leading-tight font-black sm:text-[1.02rem]">{label}</span>
         <span
-          className={`block truncate text-[0.72rem] font-semibold ${
+          className={`block truncate text-[0.7rem] font-semibold ${
             active ? 'opacity-90' : 'text-ink-soft'
           }`}
         >
@@ -648,7 +658,7 @@ function QuickWindowCard({
         </span>
       </span>
       <span
-        className={`flex h-9 min-w-9 shrink-0 items-center justify-center border-[1.5px] border-ink px-1.5 font-display text-[1.1rem] leading-none font-black tabular-nums ${
+        className={`flex h-8 min-w-8 shrink-0 items-center justify-center border-[1.5px] border-ink px-1.5 font-display text-[1rem] leading-none font-black tabular-nums ${
           active ? 'bg-paper-hi text-ink' : accent
         }`}
       >

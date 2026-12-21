@@ -536,12 +536,19 @@ export function createAdminActions({ storage, mode = 'github', writable = true }
       if (!parsed.headerOk) continue
       let changed = false
       const rows = parsed.rows.map(normalizeEvent).map((row) => {
-        if (!keys.has(rowKey(row)) || instagramPostUrl(row)) return row
+        if (!keys.has(rowKey(row))) return row
+        const existing = instagramPostUrl(row)
+        if (existing && existing.replace(/\/+$/, '').toLowerCase() === permalink.replace(/\/+$/, '').toLowerCase()) {
+          return row
+        }
         changed = true
         updated += 1
+        const cleaned = String(row.descrizione || '')
+          .replace(PUBLISHED_INSTAGRAM_POST_RE, '')
+          .trim()
         return {
           ...row,
-          descrizione: `${row.descrizione.trim()}\nPost Instagram: ${permalink}`.trim(),
+          descrizione: `${cleaned}\nPost Instagram: ${permalink}`.trim(),
         }
       })
       if (changed) changes[`data/${f.name}`] = (f.bom ? '\uFEFF' : '') + serializeEventRows(rows)

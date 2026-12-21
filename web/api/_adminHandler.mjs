@@ -422,12 +422,21 @@ export function createAdminHandler({
           const found = actions.findEventSeries
             ? await actions.findEventSeries(body)
             : { event: await actions.findEvent(body), series: [], existingPostUrl: '' }
-          const preview = await instagram.previewEvent({
-            event: found.event,
-            mode: body.mode,
-            posterOrder: body.posterOrder,
-            readTextFile: (rel) => storage.readTextFile(rel),
-          })
+          const [preview, dup] = await Promise.all([
+            instagram.previewEvent({
+              event: found.event,
+              mode: body.mode,
+              posterOrder: body.posterOrder,
+              readTextFile: (rel) => storage.readTextFile(rel),
+            }),
+            instagram.findPublishedDuplicate
+              ? instagram.findPublishedDuplicate({
+                  event: found.event,
+                  series: found.series,
+                  recordedPermalink: found.existingPostUrl,
+                })
+              : Promise.resolve({ checked: false, checkedCount: 0, duplicateUrl: found.existingPostUrl || '', reason: '' }),
+          ])
           result = {
             ...preview,
             series: (found.series || []).map((row) => ({
@@ -439,7 +448,9 @@ export function createAdminHandler({
               luogo: row.luogo,
               descrizione: row.descrizione,
             })),
-            existingPostUrl: found.existingPostUrl || '',
+            existingPostUrl: dup.duplicateUrl || '',
+            checkedInstagramProfile: Boolean(dup.checked),
+            checkedPostsCount: Number(dup.checkedCount || 0),
           }
           break
         }
@@ -453,10 +464,19 @@ export function createAdminHandler({
           const found = actions.findEventSeries
             ? await actions.findEventSeries(body)
             : { event: await actions.findEvent(body), series: [], existingPostUrl: '' }
-          if (found.existingPostUrl) {
+          const dup = instagram.findPublishedDuplicate
+            ? await instagram.findPublishedDuplicate({
+                event: found.event,
+                series: found.series,
+                recordedPermalink: found.existingPostUrl,
+                force: true,
+              })
+            : { checked: false, checkedCount: 0, duplicateUrl: found.existingPostUrl || '', reason: '' }
+          if (dup.duplicateUrl && body.forceRepublish !== true) {
             return send(res, 409, {
-              error: `Post Instagram già pubblicato per questa serie: ${found.existingPostUrl}`,
-              existingPostUrl: found.existingPostUrl,
+              error: `Post già presente sul tuo Instagram @yammit.app: ${dup.duplicateUrl}`,
+              existingPostUrl: dup.duplicateUrl,
+              checkedInstagramProfile: Boolean(dup.checked),
             })
           }
           const caption = String(body.caption ?? '').replace(/\r\n/g, '\n').trim()
