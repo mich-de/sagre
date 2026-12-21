@@ -38,9 +38,11 @@ import {
 } from '../lib/dates'
 import { addDaysIso } from '../lib/romeTime'
 import { posterUrl } from '../lib/dataSource'
+import { normalizePosterUrl } from '../lib/postersPure'
 import { formatBytes, preparePoster, type PreparedPoster } from '../lib/posterPrep'
 import { ExactDayPicker, PlacePicker } from './FilterControls'
 import { btnDanger, btnGhost, btnPrimary, Field, inputCls, Modal, Notice } from './AdminUi'
+import { PosterImg } from './PosterImg'
 import { StandardPoster } from './StandardPoster'
 
 const ADMIN_WALL_PAGE_SIZE = 24
@@ -90,7 +92,7 @@ function buildAdminPosterWall(events: CsvEvent[], now: Date): AdminPosterWallIte
     .filter((e) => e.inizio.trim() !== '' && !Number.isNaN(parseEventDate(e.inizio).getTime()))
     .map((csv) => {
       const cal = calendarFromCsv(csv)
-      const poster = csv.locandina.trim() || null
+      const poster = normalizePosterUrl(csv.locandina)
       const categoryKey = categorize(csv.titolo, csv.descrizione).key
       return { csv, cal, poster, categoryKey }
     })
@@ -331,11 +333,18 @@ export function AdminPostersTab({
                     className="group relative aspect-[4/5] w-full overflow-hidden border border-ink/30 bg-paper-hi text-left transition hover:border-ink"
                   >
                     {item.poster ? (
-                      <img
+                      <PosterImg
                         src={posterUrl(item.poster)}
                         alt={`Locandina di ${item.event.titolo}`}
-                        loading="lazy"
                         className="h-full w-full object-contain p-1"
+                        fallbackNode={
+                          <StandardPoster
+                            title={item.event.titolo}
+                            dateLabel={dateLabelOf(item.cal)}
+                            location={item.event.luogo}
+                            className="h-full w-full"
+                          />
+                        }
                       />
                     ) : (
                       <StandardPoster
@@ -566,7 +575,19 @@ function AdminPosterEditorModal({
             {prepared ? (
               <img src={prepared.dataUrl} alt="Nuova locandina" className="h-full w-full object-contain" />
             ) : hasPoster && item.poster ? (
-              <img src={posterUrl(item.poster)} alt="Locandina attuale" className="h-full w-full object-contain" />
+              <PosterImg
+                src={posterUrl(item.poster)}
+                alt="Locandina attuale"
+                className="h-full w-full object-contain"
+                fallbackNode={
+                  <StandardPoster
+                    title={event.titolo}
+                    dateLabel={dateLabelOf(item.cal)}
+                    location={event.luogo}
+                    className="h-full w-full"
+                  />
+                }
+              />
             ) : (
               <StandardPoster
                 title={event.titolo}

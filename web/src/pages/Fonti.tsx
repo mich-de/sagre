@@ -30,6 +30,7 @@ import { extractContacts, type ContactKind } from '../lib/social'
 import { useSearchStats } from '../lib/searchStats'
 import { eventSlug } from '../lib/eventUrl'
 import { resolvePoster } from '../lib/postersPure'
+import { PosterImg } from '../components/PosterImg'
 import {
   loadFontiConfig,
   platformProfileUrl,
@@ -866,7 +867,12 @@ function SourceCard({ source }: { source: SourceProfile }) {
                   >
                     <span className="flex h-14 w-11 shrink-0 items-center justify-center overflow-hidden bg-paper-2 text-center">
                       {poster ? (
-                        <img src={poster} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+                        <PosterImg
+                          src={poster}
+                          alt=""
+                          className="h-full w-full object-cover"
+                          fallbackNode={<CalendarDays size={18} className="text-ink-faint" />}
+                        />
                       ) : (
                         <CalendarDays size={18} className="text-ink-faint" />
                       )}

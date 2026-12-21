@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { normalizePosterUrl } from '../lib/postersPure'
 
 interface PosterImgProps {
   src: string
@@ -6,22 +7,28 @@ interface PosterImgProps {
       se la prima immagine non si carica — 404, hotlink bloccato, rete —
       si prova questa invece di lasciare un riquadro vuoto. */
   fallback?: string | null
+  /** Contenuto sostitutivo (es. StandardPoster) se anche la riserva fallisce. */
+  fallbackNode?: ReactNode
   alt: string
   className?: string
   loading?: 'lazy' | 'eager'
 }
 
 /** Locandina con rete di sicurezza: mai un'immagine rotta in cartellone. */
-export function PosterImg({ src, fallback, alt, className, loading = 'lazy' }: PosterImgProps) {
-  const [current, setCurrent] = useState(src)
-  const [failed, setFailed] = useState(false)
+export function PosterImg({ src, fallback, fallbackNode, alt, className, loading = 'lazy' }: PosterImgProps) {
+  const safeSrc = normalizePosterUrl(src)
+  const safeFallback = normalizePosterUrl(fallback)
+  const [current, setCurrent] = useState<string | null>(safeSrc ?? safeFallback)
+  const [failed, setFailed] = useState(!safeSrc && !safeFallback)
 
   useEffect(() => {
-    setCurrent(src)
-    setFailed(false)
-  }, [src])
+    const next = safeSrc ?? safeFallback
+    setCurrent(next)
+    setFailed(!next)
+  }, [safeSrc, safeFallback])
 
-  if (failed) {
+  if (failed || !current) {
+    if (fallbackNode) return <>{fallbackNode}</>
     return (
       <span
         className={`flex items-center justify-center bg-paper-2 text-center text-[0.6rem] font-extrabold tracking-[0.12em] text-ink-soft uppercase ${className ?? ''}`}
@@ -41,7 +48,7 @@ export function PosterImg({ src, fallback, alt, className, loading = 'lazy' }: P
       alt={alt}
       className={className}
       onError={() => {
-        if (fallback && current !== fallback) setCurrent(fallback)
+        if (safeFallback && current !== safeFallback) setCurrent(safeFallback)
         else setFailed(true)
       }}
     />

@@ -39,6 +39,7 @@ import { PLACE_AREAS, QUICK_TOWNS, collectPlaces, inPlace, normalizePlace, place
 import { addDays, eventDayCount, eventStart, isOngoing, isOver, isoDay, occursOn, shortRange } from '../lib/dates'
 import { resolvePoster } from '../lib/postersPure'
 import { PosterImg } from '../components/PosterImg'
+import { StandardPoster } from '../components/StandardPoster'
 import type { CalendarEvent } from '../lib/googleCalendar'
 import { localizedDescription, localizedLocation, localizedTitle } from '../lib/eventI18n'
 
@@ -462,6 +463,7 @@ export function Home() {
                       <PosterImg
                         src={poster}
                         fallback={ev.photoUrl}
+                        fallbackNode={<StandardPoster title={localizedTitle(ev)} compact className="h-full w-full" />}
                         alt={localizedTitle(ev)}
                         className="h-full w-full object-contain"
                       />

@@ -389,6 +389,14 @@ function Wall({
                   <PosterImg
                     src={poster}
                     fallback={poster === event.photoUrl ? null : event.photoUrl}
+                    fallbackNode={
+                      <StandardPoster
+                        title={localizedTitle(event)}
+                        dateLabel={posterDateLabel(event)}
+                        location={localizedLocation(event)}
+                        className="aspect-[4/5] w-full"
+                      />
+                    }
                     alt={`Locandina di ${localizedTitle(event)}`}
                     className="aspect-[4/5] w-full bg-white object-contain"
                   />

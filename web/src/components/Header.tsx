@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react'
 import { SITE_PAYOFF, SITE_WHERE_SHORT, SITE_WHERE_REST } from '../lib/site'
+import { isChristmasHeaderActive } from '../lib/season'
 import { BrandMark, Wordmark } from './BrandMark'
 import { FlagIcon } from './FlagIcon'
 
@@ -71,6 +72,271 @@ function MastScene() {
   )
 }
 
+/* Luci della ghirlanda natalizia lungo il bordo superiore della testata:
+   posizionate in percentuale lungo le 4 arcate del filo per non deformarsi
+   mai, dal telefono allo schermo largo. */
+const XMAS_GARLAND_BULBS: ReadonlyArray<{ left: number; top: number; color: string; glow: string; delay: string; dur: string }> = [
+  { left: 3, top: 8, color: '#f2c230', glow: 'rgba(242,194,48,0.85)', delay: '0s', dur: '1.7s' },
+  { left: 9, top: 14, color: '#fff8e7', glow: 'rgba(255,248,231,0.9)', delay: '0.35s', dur: '2.1s' },
+  { left: 15, top: 16, color: '#2ea85d', glow: 'rgba(46,168,93,0.85)', delay: '0.7s', dur: '1.85s' },
+  { left: 21, top: 11, color: '#f2c230', glow: 'rgba(242,194,48,0.85)', delay: '1.05s', dur: '2.2s' },
+  { left: 28, top: 9, color: '#fff8e7', glow: 'rgba(255,248,231,0.9)', delay: '0.2s', dur: '1.9s' },
+  { left: 34, top: 15, color: '#ff9b7a', glow: 'rgba(255,155,122,0.85)', delay: '0.85s', dur: '1.65s' },
+  { left: 40, top: 16, color: '#f2c230', glow: 'rgba(242,194,48,0.85)', delay: '0.45s', dur: '2.05s' },
+  { left: 46, top: 10, color: '#2ea85d', glow: 'rgba(46,168,93,0.85)', delay: '1.2s', dur: '1.8s' },
+  { left: 53, top: 9, color: '#fff8e7', glow: 'rgba(255,248,231,0.9)', delay: '0.15s', dur: '2.15s' },
+  { left: 59, top: 15, color: '#f2c230', glow: 'rgba(242,194,48,0.85)', delay: '0.6s', dur: '1.75s' },
+  { left: 65, top: 16, color: '#ff9b7a', glow: 'rgba(255,155,122,0.85)', delay: '1.1s', dur: '2.0s' },
+  { left: 71, top: 10, color: '#fff8e7', glow: 'rgba(255,248,231,0.9)', delay: '0.3s', dur: '1.85s' },
+  { left: 78, top: 9, color: '#2ea85d', glow: 'rgba(46,168,93,0.85)', delay: '0.9s', dur: '2.1s' },
+  { left: 84, top: 15, color: '#f2c230', glow: 'rgba(242,194,48,0.85)', delay: '0.5s', dur: '1.7s' },
+  { left: 90, top: 15, color: '#fff8e7', glow: 'rgba(255,248,231,0.9)', delay: '1.3s', dur: '1.95s' },
+  { left: 96, top: 9, color: '#f2c230', glow: 'rgba(242,194,48,0.85)', delay: '0.25s', dur: '2.2s' },
+]
+
+/* Nevicata leggera distribuita su tutta la fascia della testata; delay negativi
+   così i fiocchi sono già in volo fin dal primo fotogramma. */
+const XMAS_SNOWFLAKES: ReadonlyArray<{ left: number; size: number; dur: string; delay: string; opacity: number; crystal?: boolean; alt?: boolean }> = [
+  { left: 4, size: 5, dur: '6.2s', delay: '-1.1s', opacity: 0.72 },
+  { left: 10, size: 10, dur: '8.4s', delay: '-4.2s', opacity: 0.78, crystal: true, alt: true },
+  { left: 16, size: 4, dur: '5.5s', delay: '-2.7s', opacity: 0.58 },
+  { left: 22, size: 6, dur: '7.3s', delay: '-0.5s', opacity: 0.74, alt: true },
+  { left: 29, size: 9, dur: '9.1s', delay: '-5.8s', opacity: 0.72, crystal: true },
+  { left: 35, size: 4, dur: '5.8s', delay: '-3.4s', opacity: 0.62, alt: true },
+  { left: 41, size: 6, dur: '6.9s', delay: '-1.9s', opacity: 0.78 },
+  { left: 47, size: 11, dur: '8.8s', delay: '-6.1s', opacity: 0.82, crystal: true, alt: true },
+  { left: 53, size: 5, dur: '6.1s', delay: '-2.3s', opacity: 0.66 },
+  { left: 58, size: 4, dur: '5.2s', delay: '-0.8s', opacity: 0.56, alt: true },
+  { left: 63, size: 10, dur: '7.9s', delay: '-4.9s', opacity: 0.85, crystal: true },
+  { left: 69, size: 5, dur: '6.5s', delay: '-3.1s', opacity: 0.7, alt: true },
+  { left: 74, size: 6, dur: '7.4s', delay: '-1.4s', opacity: 0.76 },
+  { left: 80, size: 10, dur: '9.2s', delay: '-5.2s', opacity: 0.78, crystal: true, alt: true },
+  { left: 86, size: 4, dur: '5.9s', delay: '-2.5s', opacity: 0.62 },
+  { left: 91, size: 6, dur: '7.1s', delay: '-4.4s', opacity: 0.74, alt: true },
+  { left: 96, size: 9, dur: '8.3s', delay: '-1.7s', opacity: 0.72, crystal: true },
+]
+
+/** Cappuccio natalizio leggero posato sull'angolo del marchio Banditore. */
+function SantaHat({ className = '' }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 36 30" className={className}>
+      <path
+        d="M5 21 C7 9, 17 3, 29 8 C26 11, 25 14, 27 17 C21 15, 13 17, 7 22 Z"
+        fill="#b82418"
+        stroke="#1b2340"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path d="M9 19 C11 11, 18 7, 25 9" fill="none" stroke="#f2c230" strokeWidth="1.2" strokeLinecap="round" opacity="0.55" />
+      <rect x="3" y="19" width="23" height="6.5" rx="3.2" fill="#fffaf0" stroke="#1b2340" strokeWidth="2" transform="rotate(-11 14 22)" />
+      <circle cx="30" cy="11.5" r="4" fill="#fffaf0" stroke="#1b2340" strokeWidth="2" />
+    </svg>
+  )
+}
+
+/** Testata natalizia animata (attiva fino al 6 gennaio 2027): ghirlanda di
+ *  lucine calde, fiocchi di neve, Stella Cometa, albero di Natale e borgo
+ *  della penisola innevato con agrifoglio e limoni. Solo CSS/SVG leggero. */
+function ChristmasMastScene() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+      {/* Velatura notturna calda in alto per far risaltare luci e neve */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(27,35,64,0.28) 0%, rgba(27,35,64,0.06) 48%, rgba(255,250,240,0.08) 100%)',
+        }}
+      />
+
+      {/* Filo ondulato + lucine natalizie ancorate sotto la tile-strip */}
+      <svg
+        viewBox="0 0 1200 28"
+        preserveAspectRatio="none"
+        className="absolute inset-x-0 top-[8px] h-7 w-full opacity-80"
+      >
+        <path
+          d="M0 4 Q150 26 300 5 Q450 26 600 5 Q750 26 900 5 Q1050 26 1200 4"
+          fill="none"
+          stroke="#fff3dc"
+          strokeWidth="1.6"
+          opacity="0.72"
+        />
+      </svg>
+      <div className="absolute inset-x-0 top-[8px] h-8">
+        {XMAS_GARLAND_BULBS.map((bulb, i) => (
+          <span
+            key={i}
+            className="xmas-bulb absolute rounded-full"
+            style={{
+              left: `${bulb.left}%`,
+              top: `${bulb.top}px`,
+              width: '7px',
+              height: '7px',
+              backgroundColor: bulb.color,
+              boxShadow: `0 0 8px 2px ${bulb.glow}`,
+              animationDelay: bulb.delay,
+              animationDuration: bulb.dur,
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Paesaggio natalizio della penisola: Stella Cometa, albero illuminato e tetti innevati */}
+      <svg
+        viewBox="0 0 640 120"
+        preserveAspectRatio="xMaxYMax meet"
+        className="absolute right-0 bottom-0 hidden h-full w-auto max-w-[72%] opacity-90 sm:block"
+      >
+        <defs>
+          <linearGradient id="xmas-comet-tail" x1="0%" y1="50%" x2="100%" y2="50%">
+            <stop offset="0%" stopColor="#f2c230" stopOpacity="0" />
+            <stop offset="60%" stopColor="#f2c230" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#fff8e7" stopOpacity="0.95" />
+          </linearGradient>
+        </defs>
+
+        {/* Colline innevate in sfondo */}
+        <path
+          d="M0 120 L0 100 Q110 74 230 94 T470 84 T640 94 L640 120 Z"
+          fill="#1b2340"
+          opacity="0.24"
+        />
+        <path
+          d="M0 100 Q110 74 230 94 T470 84 T640 94"
+          fill="none"
+          stroke="#fffaf0"
+          strokeWidth="2.4"
+          opacity="0.45"
+        />
+
+        {/* Case del borgo e campanile con tetti innevati e finestre accese */}
+        <g fill="#1b2340" opacity="0.34">
+          <rect x="240" y="76" width="44" height="44" />
+          <rect x="292" y="60" width="52" height="60" />
+          <rect x="354" y="82" width="54" height="38" />
+          <rect x="420" y="48" width="28" height="72" />
+          <rect x="458" y="72" width="56" height="48" />
+          <rect x="526" y="64" width="48" height="56" />
+          <rect x="582" y="80" width="52" height="40" />
+        </g>
+        {/* Tetti imbiancati */}
+        <g fill="none" stroke="#fffaf0" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" opacity="0.48">
+          <path d="M236 76 L262 62 L288 76" />
+          <path d="M286 60 L318 42 L350 60" />
+          <path d="M414 48 L434 28 L454 48" />
+          <path d="M520 64 L550 48 L580 64" />
+        </g>
+        {/* Finestre calde nel borgo */}
+        <g fill="#f2c230" opacity="0.9">
+          <rect x="304" y="74" width="8" height="11" rx="1" />
+          <rect x="322" y="74" width="8" height="11" rx="1" />
+          <rect x="430" y="62" width="8" height="12" rx="4" />
+          <rect x="472" y="86" width="8" height="10" rx="1" />
+          <rect x="490" y="86" width="8" height="10" rx="1" />
+          <rect x="542" y="80" width="8" height="11" rx="1" />
+        </g>
+
+        {/* Albero di Natale illuminato tra il marchio e la data */}
+        <g>
+          <rect x="176" y="106" width="12" height="14" fill="#5e361c" opacity="0.9" />
+          <polygon points="182,36 150,74 214,74" fill="#1d683d" stroke="#1b2340" strokeWidth="1.5" strokeLinejoin="round" />
+          <polygon points="182,56 144,94 220,94" fill="#185a34" stroke="#1b2340" strokeWidth="1.5" strokeLinejoin="round" />
+          <polygon points="182,74 138,110 226,110" fill="#144d2c" stroke="#1b2340" strokeWidth="1.5" strokeLinejoin="round" />
+          {/* Spolverata di neve sui rami */}
+          <path d="M162 64 Q182 70 202 64 M154 84 Q182 91 210 84 M148 102 Q182 109 216 102" fill="none" stroke="#fffaf0" strokeWidth="2.2" strokeLinecap="round" opacity="0.72" />
+          {/* Palline scintillanti */}
+          <circle cx="172" cy="64" r="3.2" fill="#f2c230" className="xmas-ornament" />
+          <circle cx="192" cy="68" r="3" fill="#fff8e7" className="xmas-ornament" style={{ animationDelay: '0.5s' }} />
+          <circle cx="164" cy="84" r="3.4" fill="#ff7666" className="xmas-ornament" style={{ animationDelay: '0.9s' }} />
+          <circle cx="184" cy="82" r="3.2" fill="#f2c230" className="xmas-ornament" style={{ animationDelay: '0.25s' }} />
+          <circle cx="199" cy="88" r="3" fill="#fff8e7" className="xmas-ornament" style={{ animationDelay: '1.15s' }} />
+          <circle cx="158" cy="102" r="3.2" fill="#f2c230" className="xmas-ornament" style={{ animationDelay: '0.7s' }} />
+          <circle cx="179" cy="100" r="3.4" fill="#ff7666" className="xmas-ornament" style={{ animationDelay: '0.35s' }} />
+          <circle cx="204" cy="103" r="3.2" fill="#f2c230" className="xmas-ornament" style={{ animationDelay: '1.35s' }} />
+          {/* Puntale a stella dorata */}
+          <polygon
+            points="182,22 184.8,29.5 192.5,29.5 186.2,34.2 188.6,41.6 182,37 175.4,41.6 177.8,34.2 171.5,29.5 179.2,29.5"
+            fill="#f2c230"
+            stroke="#fff8e7"
+            strokeWidth="0.9"
+            className="xmas-star"
+          />
+        </g>
+
+        {/* Stella Cometa animata nel cielo sopra il borgo */}
+        <g className="xmas-comet">
+          <path d="M225 46 Q292 22 362 30" fill="none" stroke="url(#xmas-comet-tail)" strokeWidth="4.5" strokeLinecap="round" />
+          <path d="M242 50 Q302 30 356 34" fill="none" stroke="url(#xmas-comet-tail)" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+          <polygon
+            points="364,19 367,27.5 376,30 367,32.5 364,41 361,32.5 352,30 361,27.5"
+            fill="#fff8e7"
+            className="xmas-star"
+          />
+          <circle cx="326" cy="27" r="1.8" fill="#fff8e7" className="xmas-ornament" style={{ animationDelay: '0.4s' }} />
+          <circle cx="298" cy="31" r="1.5" fill="#f2c230" className="xmas-ornament" style={{ animationDelay: '0.9s' }} />
+        </g>
+
+        {/* Stelle fisse scintillanti */}
+        <circle cx="110" cy="36" r="2" fill="#fff8e7" className="xmas-ornament" style={{ animationDelay: '0.2s' }} />
+        <circle cx="496" cy="30" r="2.2" fill="#f2c230" className="xmas-ornament" style={{ animationDelay: '0.8s' }} />
+        <circle cx="578" cy="36" r="1.8" fill="#fff8e7" className="xmas-ornament" style={{ animationDelay: '1.3s' }} />
+
+        {/* Tocco locale: limone sorrentino + agrifoglio natalizio in basso a destra */}
+        <g className="mast-lemon">
+          <ellipse cx="600" cy="100" rx="14" ry="10" fill="#f2c230" transform="rotate(-20 600 100)" />
+          <path d="M610 91 q12-9 20-1 q-9 9-20 1" fill="#2ea85d" />
+          <circle cx="611" cy="92" r="2.6" fill="#fff8e7" />
+          <circle cx="615" cy="95" r="2.4" fill="#d93a2b" />
+        </g>
+      </svg>
+
+      {/* Fiocchi di neve animati su tutta la larghezza */}
+      {XMAS_SNOWFLAKES.map((flake, i) => (
+        <span
+          key={i}
+          className={`xmas-flake ${flake.alt ? 'xmas-flake-alt' : ''} absolute top-0 select-none`}
+          style={{
+            left: `${flake.left}%`,
+            opacity: flake.opacity,
+            animationDuration: flake.dur,
+            animationDelay: flake.delay,
+          }}
+        >
+          {flake.crystal ? (
+            <svg viewBox="0 0 16 16" style={{ width: flake.size, height: flake.size }} className="block text-paper-hi">
+              <g stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                <line x1="8" y1="1.5" x2="8" y2="14.5" />
+                <line x1="2.4" y1="4.75" x2="13.6" y2="11.25" />
+                <line x1="13.6" y1="4.75" x2="2.4" y2="11.25" />
+              </g>
+            </svg>
+          ) : (
+            <span
+              className="block rounded-full bg-paper-hi"
+              style={{
+                width: `${flake.size}px`,
+                height: `${flake.size}px`,
+                boxShadow: '0 0 6px rgba(255,250,240,0.85)',
+              }}
+            />
+          )}
+        </span>
+      ))}
+
+      {/* Bordo innevato leggero lungo la base della testata */}
+      <div
+        className="absolute inset-x-0 bottom-0 h-[3px]"
+        style={{
+          background:
+            'repeating-radial-gradient(circle at 12px 4px, rgba(255,250,240,0.42) 0 4px, transparent 4.5px)',
+          backgroundSize: '24px 6px',
+        }}
+      />
+    </div>
+  )
+}
+
 export function Header() {
   const { pathname } = useLocation()
   const ref = useRef<HTMLElement | null>(null)
@@ -83,7 +349,9 @@ export function Header() {
   const [langOpen, setLangOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const { lang, setLang } = useLanguage()
-  const todayLine = new Date().toLocaleDateString(currentLocale(), {
+  const now = new Date()
+  const christmas = isChristmasHeaderActive(now)
+  const todayLine = now.toLocaleDateString(currentLocale(), {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   })
 
@@ -192,11 +460,14 @@ export function Header() {
         (lingua sempre visibile) e naviga la bottom nav. */}
     <header ref={ref} className="safe-x sticky top-0 z-40 overflow-visible bg-vermiglio shadow-[0_1px_0_rgba(27,35,64,0.35)] md:relative md:shadow-none">
       <div className="tile-strip relative z-10" aria-hidden />
-      <MastScene />
+      {christmas ? <ChristmasMastScene /> : <MastScene />}
       <div className="animate-ink-rise relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2.5 sm:gap-3 sm:px-6 md:py-3.5">
           <Link to="/" className="group flex min-w-0 items-center gap-2.5 sm:gap-3.5" aria-label="YammIT! — Calendario">
-            <span className="banditore-bob flex shrink-0 items-center justify-center border-2 border-ink bg-paper-hi px-1.5 py-1 shadow-[3px_3px_0_#1b2340] transition group-hover:-translate-y-px">
+            <span className="banditore-bob relative flex shrink-0 items-center justify-center border-2 border-ink bg-paper-hi px-1.5 py-1 shadow-[3px_3px_0_#1b2340] transition group-hover:-translate-y-px">
               <BrandMark className="h-8 w-auto sm:h-9 md:h-12" />
+              {christmas && (
+                <SantaHat className="xmas-hat pointer-events-none absolute -top-2.5 -right-2.5 h-6 w-7 sm:-top-3 sm:-right-3 sm:h-7 sm:w-8 md:-top-3.5 md:-right-3.5 md:h-8 md:w-9" />
+              )}
             </span>
             <span className="min-w-0">
               <Wordmark light className="block text-[1.45rem] leading-none md:text-4xl" />
@@ -212,7 +483,7 @@ export function Header() {
           </Link>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <span className="hidden text-[0.72rem] font-semibold text-paper-hi/85 capitalize lg:block">{todayLine}</span>
+            <span className={`hidden text-[0.72rem] font-semibold text-paper-hi/90 capitalize lg:block ${christmas ? 'drop-shadow-[0_1px_2px_rgba(27,35,64,0.85)]' : ''}`}>{todayLine}</span>
             <div ref={langRef} className="relative" data-no-translate>
               <button
                 type="button"

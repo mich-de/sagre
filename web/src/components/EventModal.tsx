@@ -34,6 +34,7 @@ import type { CalendarEvent } from '../lib/googleCalendar'
 import { googleCalendarAddUrl } from '../lib/googleCalendar'
 import {
   resolvePoster,
+  resolvePosterUrls,
   EMPTY_EXTRAS,
 } from '../lib/postersPure'
 import { extractContacts, type ContactKind } from '../lib/social'
@@ -88,6 +89,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
   const pinchDist = useRef(0)
   const dragStart = useRef<{ x: number; y: number; panX: number; panY: number; moved: boolean } | null>(null)
   const [index, setIndex] = useState(0)
+  const [brokenUrls, setBrokenUrls] = useState<Record<string, boolean>>({})
   const [shared, setShared] = useState(false)
   const androidApp = (window as unknown as { AndroidApp?: { scheduleReminder: (id: string, title: string, loc: string, start: number, url: string) => boolean; cancelReminder: (id: string) => boolean; hasReminder: (id: string) => boolean } }).AndroidApp
   const [reminder, setReminder] = useState(() => androidApp?.hasReminder(event.id) ?? false)
@@ -105,11 +107,12 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
   const multiDay = isMultiDay(event)
   const ongoing = isOngoing(event)
 
-  const images = useMemo(() => {
-    const poster = resolvePoster(event, EMPTY_EXTRAS)
-    const all = event.photoUrls?.length ? event.photoUrls : poster ? [poster] : []
-    return [...new Set(all.filter(Boolean))]
-  }, [event])
+  const rawImages = useMemo(() => resolvePosterUrls(event, EMPTY_EXTRAS), [event])
+  const images = useMemo(
+    () => rawImages.filter((url) => !brokenUrls[url]),
+    [rawImages, brokenUrls],
+  )
+  const safeIndex = images.length > 0 ? Math.min(index, images.length - 1) : 0
 
   /* Profili e contatti ricavati dalla descrizione (riga Fonte, URL, telefoni).
      La descrizione mostrata è quella ripulita: la riga Fonte grezza non si
@@ -123,7 +126,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
     const translated = localizedDescription(event, lang)
     return extractContacts(translated).text || translateEventText(originalDescriptionText, lang)
   }, [event, lang, originalDescriptionText])
-  const current = images[index] ?? null
+  const current = images[safeIndex] ?? null
   /* Il luogo si legge come un indirizzo sul biglietto: prima il posto,
      poi via e paese. La virgola separa quasi sempre le due cose nei dati;
      senza virgola resta il solo nome della località, senza inventare vie. */
@@ -168,6 +171,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
     /* Passando alla sagra dopo, la pellicola riparte dalla prima foto: la
        terza dell'evento di prima qui potrebbe non esistere nemmeno. */
     setIndex(0)
+    setBrokenUrls({})
     zoomedRef.current = false
     setZoomed(false)
     setZoomScale(1); setZoomPan({ x: 0, y: 0 })
@@ -415,6 +419,9 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                 <img referrerPolicy="no-referrer"
                   src={current}
                   alt={`Locandina di ${displayTitle}`}
+                  onError={() => {
+                    setBrokenUrls((prev) => (prev[current] ? prev : { ...prev, [current]: true }))
+                  }}
                   className="poster-pin mx-auto block max-h-[50dvh] w-auto max-w-full object-contain p-2 sm:max-h-[56dvh] sm:p-3 lg:max-h-[58dvh]"
                 />
               </button>
@@ -452,7 +459,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
               className="tap flex w-full items-center justify-center gap-1.5 bg-[#2b1d12] pb-3 text-[0.85rem] font-bold text-paper-hi"
             >
               <Expand size={13} />
-              {images.length > 1 ? `Locandina ${index + 1} di ${images.length} · scorri · ingrandisci` : 'Ingrandisci la locandina'}
+              {images.length > 1 ? `Locandina ${safeIndex + 1} di ${images.length} · scorri · ingrandisci` : 'Ingrandisci la locandina'}
             </button>
           )}
 
@@ -465,9 +472,9 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
                   type="button"
                   onClick={() => setIndex(i)}
                   aria-label={`Foto ${i + 1}`}
-                  aria-current={i === index}
+                  aria-current={i === safeIndex}
                   className={`h-14 w-11 shrink-0 overflow-hidden border-2 transition ${
-                    i === index
+                    i === safeIndex
                       ? 'border-vermiglio'
                       : 'border-ink/40 opacity-70 hover:opacity-100'
                   }`}
@@ -793,7 +800,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
               style={{ transform: `translate(${zoomPan.x}px, ${zoomPan.y}px) scale(${zoomScale})`, transition: pointers.current.size ? 'none' : 'transform 260ms cubic-bezier(.22,1,.36,1)' }}
             />
             <figcaption className="pointer-events-none max-w-[92vw] text-center text-[0.85rem] font-semibold text-paper-hi/90">
-              <span className="block truncate">{displayTitle}{images.length > 1 && ` · ${index + 1} di ${images.length}`}</span>
+              <span className="block truncate">{displayTitle}{images.length > 1 && ` · ${safeIndex + 1} di ${images.length}`}</span>
               <span className="text-paper-hi/60">Doppio tocco o pizzica per zoomare · trascina per guardare · scorri giù per chiudere</span>
             </figcaption>
           </figure>

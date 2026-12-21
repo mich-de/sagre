@@ -219,6 +219,7 @@ export function Aggiornamenti() {
                         <PosterImg
                           src={resolvePoster(item.event, extrasOf(item.event.id)) as string}
                           fallback={item.event.photoUrl}
+                          fallbackNode={<StandardPoster title={localizedTitle(item.event)} compact className="h-full w-full" />}
                           alt=""
                           className="h-full w-full bg-paper-2 object-contain"
                         />

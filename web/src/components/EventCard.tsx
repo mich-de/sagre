@@ -70,6 +70,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
           <PosterImg
             src={thumb}
             fallback={thumb === event.photoUrl ? extras.thumb : event.photoUrl}
+            fallbackNode={<StandardPoster title={localizedTitle(event)} compact className="h-full w-full" />}
             alt=""
             className="h-full w-full bg-paper-2 object-contain"
           />
