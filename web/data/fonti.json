@@ -3026,6 +3026,18 @@
    "label": "Instagram · Libreria",
    "detail": "@ubikcastellammare",
    "group": "libreria-ubik-castellammare"
+  },
+  {
+   "id": "modo-club-salerno",
+   "name": "Modo Club & Dinner Show",
+   "category": "locali",
+   "platform": "instagram",
+   "handle": "modoclubdinnershow",
+   "town": "Salerno",
+   "keywords": "club dinner show skizzekea musica serata",
+   "label": "Instagram · Locale",
+   "detail": "@modoclubdinnershow",
+   "group": "modo-club-salerno"
   }
  ],
  "aliases": [
