@@ -273,7 +273,7 @@ export function InstagramPostModal({
               {previewLoading
                 ? 'Anteprima post 1080×1350…'
                 : mode === 'carousel'
-                  ? `Carosello con ${posterCount} locandine intere, senza tagli.`
+                  ? `Carosello con ${posterCount} card 1080×1350 in formato Banditore, con indirizzo e fonte Instagram.`
                   : 'Anteprima post 1080×1350 in formato Banditore, con indirizzo e fonte Instagram.'}
             </p>
           </div>

@@ -5,7 +5,7 @@
 
 import { AdminError } from './_adminCore.mjs'
 import { validatePosterBase64 } from './_poster.mjs'
-import { composeInstagramCard, composeInstagramPosterSlide, CARD_HEIGHT, CARD_WIDTH } from './_instagramCard.mjs'
+import { composeInstagramCard, CARD_HEIGHT, CARD_WIDTH } from './_instagramCard.mjs'
 
 const ACCOUNT_USERNAME = 'yammit.app'
 const DEFAULT_VERSION = 'v27.0'
@@ -181,12 +181,6 @@ async function loadPosterBuffer(event, readTextFile, fetchImpl, posterValue) {
   )
 }
 
-async function renderCard(event, readTextFile, fetchImpl) {
-  if (typeof readTextFile !== 'function') throw new AdminError('Archivio eventi non disponibile.', 503)
-  const posterBuffer = await loadPosterBuffer(event, readTextFile, fetchImpl)
-  return composeInstagramCard(posterBuffer, event)
-}
-
 /** Copertina + locandine extra dell'evento, deduplicate, massimo 4. */
 export function eventPosters(event) {
   const extra = String(event?.locandine_extra || '').split('|').map((x) => x.trim()).filter(Boolean)
@@ -217,15 +211,18 @@ async function renderSlides(event, readTextFile, fetchImpl, mode, posterOrder) {
   if (typeof readTextFile !== 'function') throw new AdminError('Archivio eventi non disponibile.', 503)
   const resolved = resolveMode(event, mode, posterOrder)
   if (resolved.mode === 'card') {
-    const card = await renderCard(event, readTextFile, fetchImpl)
+    const posterBuffer = await loadPosterBuffer(event, readTextFile, fetchImpl, resolved.posters[0])
+    const card = await composeInstagramCard(posterBuffer, event)
     return { ...resolved, slides: [card], card }
   }
+  /* Anche nei caroselli ogni slide mantiene la cornice Banditore YammIT!
+     (testata con marchio, cornice inchiostro e fascia inferiore con data/luogo/fonte). */
   const slides = []
   for (const poster of resolved.posters) {
     const buffer = await loadPosterBuffer(event, readTextFile, fetchImpl, poster)
-    slides.push(await composeInstagramPosterSlide(buffer))
+    slides.push(await composeInstagramCard(buffer, event))
   }
-  return { ...resolved, slides, card: null }
+  return { ...resolved, slides, card: slides[0] ?? null }
 }
 
 export function createInstagramService({
