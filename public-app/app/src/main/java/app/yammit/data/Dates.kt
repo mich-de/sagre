@@ -50,9 +50,12 @@ object EventDates {
             exclusive.atStartOfDay(ROME).toInstant()
         } else {
             try {
-                parseInstant(raw)
+                val parsed = parseInstant(raw)
+                // Se un evento con orario ha fine mancante o uguale all'inizio (es. pranzo ore 12:30),
+                // lascia una finestra minima di 3 ore così non scompare un secondo dopo l'apertura.
+                if (!parsed.isAfter(start)) start.plusSeconds(3L * 3600L) else parsed
             } catch (_: Exception) {
-                start
+                start.plusSeconds(3L * 3600L)
             }
         }
         return if (end.isBefore(start)) start else end
@@ -109,6 +112,40 @@ object EventDates {
         }
         val sat = today.plusDays(toSat)
         return sat to sat.plusDays(1)
+    }
+
+    /** Versione veloce su istanti e date già calcolati (zero parsing ISO). */
+    fun inTimeRangeFast(
+        startInstant: Instant,
+        endExclusiveInstant: Instant,
+        startDay: LocalDate,
+        endDay: LocalDate,
+        range: TimeRange,
+        from: LocalDate?,
+        to: LocalDate?,
+        now: Instant,
+        today: LocalDate,
+        eveningStart: Instant,
+        nightEnd: Instant,
+        tomorrow: LocalDate,
+        weekendSat: LocalDate,
+        weekendSun: LocalDate,
+        nextWeekLimit: LocalDate,
+    ): Boolean {
+        if (!endExclusiveInstant.isAfter(now)) return false
+        return when (range) {
+            TimeRange.UPCOMING -> true
+            TimeRange.TODAY -> !startDay.isAfter(today) && !endDay.isBefore(today)
+            TimeRange.TONIGHT -> startInstant.isBefore(nightEnd) && endExclusiveInstant.isAfter(eveningStart)
+            TimeRange.TOMORROW -> !startDay.isAfter(tomorrow) && !endDay.isBefore(tomorrow)
+            TimeRange.WEEKEND -> !endDay.isBefore(weekendSat) && !startDay.isAfter(weekendSun)
+            TimeRange.NEXT_WEEK -> !startDay.isAfter(nextWeekLimit)
+            TimeRange.CUSTOM -> {
+                if (from != null && endDay.isBefore(from)) return false
+                if (to != null && startDay.isAfter(to)) return false
+                true
+            }
+        }
     }
 
     /** Finestra del filtro data, stessa semantica del sito: sovrapposizione. */

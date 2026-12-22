@@ -286,6 +286,24 @@ object UiStrings {
             "Conheces uma festa ou concerto em falta? Envia em 30 segundos.",
         ),
         "show_all" to listOf("Mostra tutto", "Show all", "Ver todo", "Ver tudo"),
+        "search_other_filters" to listOf(
+            "Trovati {n} eventi per «{q}» in altre date o zone",
+            "Found {n} events for “{q}” in other dates or areas",
+            "Encontrados {n} eventos para «{q}» en otras fechas o zonas",
+            "Encontrados {n} eventos para «{q}» noutras datas ou zonas",
+        ),
+        "search_show_all_matches" to listOf(
+            "Mostra tutti ({n})",
+            "Show all ({n})",
+            "Ver todos ({n})",
+            "Ver todos ({n})",
+        ),
+        "search_results_for" to listOf(
+            "Risultati per «{q}»",
+            "Results for “{q}”",
+            "Resultados para «{q}»",
+            "Resultados para «{q}»",
+        ),
     )
 
     fun t(lang: String, key: String): String {

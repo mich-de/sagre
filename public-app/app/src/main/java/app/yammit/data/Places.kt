@@ -10,6 +10,8 @@ object Places {
     private val CAP_TOWN = Regex("^(\\d{5})\\s+(.+?)(?:\\s+[A-Z]{2})?$")
     private val SIGLA = Regex("^[a-z]{2}$", RegexOption.IGNORE_CASE)
     private val HAS_LETTERS = Regex("[A-Za-zÀ-ÿ]")
+    private val COMBINING_MARKS = Regex("\\p{M}+")
+    private val MULTI_SPACE = Regex("\\s+")
 
     val AREAS: List<PlaceArea> = listOf(
         PlaceArea(
@@ -77,8 +79,22 @@ object Places {
     fun placeOf(location: String): String? = placeSegments(location).firstOrNull()
 
     fun normalize(value: String): String {
-        val nfd = Normalizer.normalize(value.replace('’', '\''), Normalizer.Form.NFD)
-        return nfd.replace(Regex("\\p{M}+"), "").lowercase().replace(Regex("\\s+"), " ").trim()
+        if (value.isEmpty()) return ""
+        var asciiOnly = true
+        for (i in value.indices) {
+            val c = value[i]
+            if (c.code >= 128) {
+                asciiOnly = false
+                break
+            }
+        }
+        val lowered = if (asciiOnly) {
+            value.lowercase()
+        } else {
+            val nfd = Normalizer.normalize(value.replace('’', '\''), Normalizer.Form.NFD)
+            COMBINING_MARKS.replace(nfd, "").lowercase()
+        }
+        return MULTI_SPACE.replace(lowered, " ").trim()
     }
 
     fun collectPlaces(events: List<Event>): List<String> {
@@ -93,17 +109,22 @@ object Places {
 
     fun isArea(place: String): Boolean = normalize(place) in AREA_BY_KEY
 
+    fun inPlaceNormalized(ownNorm: String?, fullNorm: String, placeKey: String): Boolean {
+        if (placeKey.isEmpty()) return true
+        val areaTowns = AREA_BY_KEY[placeKey]
+        if (areaTowns != null) {
+            if (ownNorm != null && ownNorm in areaTowns) return true
+            return areaTowns.any { town -> fullNorm.contains(town) }
+        }
+        if (ownNorm != null && ownNorm == placeKey) return true
+        return fullNorm.contains(placeKey)
+    }
+
     fun inPlace(event: Event, place: String): Boolean {
         if (place.isBlank()) return true
         val key = normalize(place)
-        val areaTowns = AREA_BY_KEY[key]
         val own = placeOf(event.location)?.let { normalize(it) }
         val full = normalize(event.location)
-        if (areaTowns != null) {
-            if (own != null && own in areaTowns) return true
-            return areaTowns.any { town -> full.contains(town) }
-        }
-        if (own != null && own == key) return true
-        return full.contains(key)
+        return inPlaceNormalized(own, full, key)
     }
 }

@@ -34,6 +34,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
@@ -87,8 +89,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -114,38 +118,9 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
     val context = LocalContext.current
     val listState = rememberLazyListState()
 
-    val isFiltering = vm.activeFilterCount > 0 || vm.query.isNotBlank()
-    val timeBase = vm.timeBaseEvents()
-    val placeBase = vm.placeBaseEvents()
-    val now = Instant.now()
-
-    val todayCount = remember(timeBase) {
-        timeBase.count { EventDates.inTimeRange(it, TimeRange.TODAY, null, null, now) }
-    }
-    val tonightCount = remember(timeBase) {
-        timeBase.count { EventDates.inTimeRange(it, TimeRange.TONIGHT, null, null, now) }
-    }
-    val tomorrowCount = remember(timeBase) {
-        timeBase.count { EventDates.inTimeRange(it, TimeRange.TOMORROW, null, null, now) }
-    }
-    val weekendCount = remember(timeBase) {
-        timeBase.count { EventDates.inTimeRange(it, TimeRange.WEEKEND, null, null, now) }
-    }
-
-    val hotEvents = remember(vm.events) {
-        val t = Instant.now()
-        vm.visibleEvents
-            .filter {
-                EventDates.isOngoing(it, t) ||
-                    EventDates.isToday(it) ||
-                    EventDates.inTimeRange(it, TimeRange.TONIGHT, null, null, t)
-            }
-            .sortedWith(
-                compareByDescending<Event> { EventDates.isToday(it) && !EventDates.isMultiDay(it) }
-                    .thenBy { EventDates.startInstant(it) },
-            )
-            .take(8)
-    }
+    val isSearching = vm.query.isNotBlank()
+    val isFiltering = vm.activeFilterCount > 0 || isSearching
+    val hotEvents = vm.hotEvents
 
     LaunchedEffect(vm.currentPage) {
         listState.scrollToItem(0)
@@ -166,10 +141,10 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
             contentPadding = PaddingValues(bottom = 28.dp),
         ) {
             item(key = "hero") {
-                HeroHeader(vm = vm, totalCount = vm.visibleEvents.size)
+                HeroHeader(vm = vm, totalCount = vm.visibleEvents.size, compact = isSearching)
             }
 
-            if (!vm.notificationsAllowed) {
+            if (!vm.notificationsAllowed && !isSearching) {
                 item(key = "notif_banner") {
                     NoticeBanner(
                         text = UiStrings.t(lang, "notifications_off_banner"),
@@ -180,16 +155,17 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
                 }
             }
 
-            // 4 riquadri rapidi: Oggi, Stasera, Domani, Weekend (coerenti coi filtri attivi)
-            if (!vm.loading && vm.events.isNotEmpty()) {
+            // 4 riquadri rapidi + fascia zone: nascosti mentre si cerca testo così
+            // i risultati compaiono subito sotto la barra di ricerca anche con la tastiera aperta.
+            if (!vm.loading && vm.events.isNotEmpty() && !isSearching) {
                 item(key = "quick_windows") {
                     QuickWindowsGrid(
                         lang = lang,
                         selected = vm.range,
-                        todayCount = todayCount,
-                        tonightCount = tonightCount,
-                        tomorrowCount = tomorrowCount,
-                        weekendCount = weekendCount,
+                        todayCount = vm.todayCount,
+                        tonightCount = vm.tonightCount,
+                        tomorrowCount = vm.tomorrowCount,
+                        weekendCount = vm.weekendCount,
                         onSelect = { target ->
                             vm.updateRange(if (vm.range == target) TimeRange.UPCOMING else target)
                         },
@@ -199,10 +175,7 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
 
                 // Fascia rapida Zona / paese: Penisola Sorrentina, Costiera Amalfitana e comuni principali
                 item(key = "quick_places") {
-                    QuickPlaceRail(
-                        vm = vm,
-                        baseEvents = placeBase,
-                    )
+                    QuickPlaceRail(vm = vm)
                 }
             }
 
@@ -252,8 +225,10 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
                         HotRail(vm = vm, events = hotEvents)
                     }
                 }
-                item(key = "vibes") {
-                    VibesRail(vm)
+                if (!isSearching) {
+                    item(key = "vibes") {
+                        VibesRail(vm)
+                    }
                 }
                 item(key = "toolbar") {
                     ResultsToolbar(
@@ -294,13 +269,32 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
                 else -> {
                     val list = vm.pagedEvents
                     if (list.isEmpty()) {
+                        val otherMatches = if (isSearching) vm.queryOnlyMatchCount else 0
                         item(key = "empty") {
-                            EmptyState(
-                                title = UiStrings.t(lang, "no_events"),
-                                modifier = Modifier.padding(horizontal = 14.dp),
-                                actionLabel = if (isFiltering) UiStrings.t(lang, "clear_filters") else null,
-                                onAction = if (isFiltering) ({ vm.clearFilters() }) else null,
-                            )
+                            if (otherMatches > 0) {
+                                EmptyState(
+                                    title = UiStrings.t(
+                                        lang,
+                                        "search_other_filters",
+                                        "n" to otherMatches.toString(),
+                                        "q" to vm.query.trim(),
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                    actionLabel = UiStrings.t(
+                                        lang,
+                                        "search_show_all_matches",
+                                        "n" to otherMatches.toString(),
+                                    ),
+                                    onAction = { vm.clearNonQueryFilters() },
+                                )
+                            } else {
+                                EmptyState(
+                                    title = UiStrings.t(lang, "no_events"),
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                    actionLabel = if (isFiltering) UiStrings.t(lang, "clear_filters") else null,
+                                    onAction = if (isFiltering) ({ vm.clearFilters() }) else null,
+                                )
+                            }
                         }
                     } else {
                         val featured = vm.currentPage == 0 && list.isNotEmpty()
@@ -337,7 +331,7 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
                         item(key = "report_footer") {
                             ReportEventBanner(
                                 lang = lang,
-                                onClick = { openExternalUrl(context, "${EventLinks.SITE_ORIGIN}/#/segnala") },
+                                onClick = { openExternalUrl(context, "${EventLinks.SITE_ORIGIN}/#/cosa-e") },
                                 modifier = Modifier.padding(horizontal = 14.dp),
                             )
                         }
@@ -499,30 +493,10 @@ private fun WindowCounterCard(
 }
 
 @Composable
-private fun QuickPlaceRail(
-    vm: PublicViewModel,
-    baseEvents: List<Event>,
-) {
+private fun QuickPlaceRail(vm: PublicViewModel) {
     val lang = vm.lang
-    val areaCounts = remember(baseEvents) {
-        Places.AREAS.map { area -> area.name to baseEvents.count { Places.inPlace(it, area.name) } }
-    }
-    val townCounts = remember(baseEvents, vm.place) {
-        val seen = Places.AREAS.map { Places.normalize(it.name) }.toMutableSet()
-        val out = ArrayList<Pair<String, Int>>()
-        for (town in Places.QUICK_TOWNS) {
-            val count = baseEvents.count { Places.inPlace(it, town) }
-            val active = vm.place.isNotBlank() && Places.normalize(vm.place) == Places.normalize(town)
-            if (count > 0 || active) {
-                out += town to count
-                seen += Places.normalize(town)
-            }
-        }
-        if (vm.place.isNotBlank() && Places.normalize(vm.place) !in seen) {
-            out.add(0, vm.place to baseEvents.count { Places.inPlace(it, vm.place) })
-        }
-        out
-    }
+    val areaCounts = vm.quickAreaCounts
+    val townCounts = vm.quickTownCounts
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
@@ -536,7 +510,7 @@ private fun QuickPlaceRail(
             // Tutti
             val allActive = vm.place.isBlank()
             YammChip(
-                text = "${UiStrings.t(lang, "range_all")} · ${baseEvents.size}",
+                text = "${UiStrings.t(lang, "range_all")} · ${vm.placeBaseCount}",
                 selected = allActive,
                 onClick = { vm.updatePlace("") },
                 selectedColor = Limone,
@@ -819,7 +793,7 @@ private fun CoffeeFooterBanner(
 }
 
 @Composable
-private fun HeroHeader(vm: PublicViewModel, totalCount: Int) {
+private fun HeroHeader(vm: PublicViewModel, totalCount: Int, compact: Boolean = false) {
     val lang = vm.lang
     Box(
         modifier = Modifier
@@ -842,56 +816,58 @@ private fun HeroHeader(vm: PublicViewModel, totalCount: Int) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 15.dp),
+                .padding(start = 16.dp, end = 16.dp, top = if (compact) 10.dp else 14.dp, bottom = if (compact) 12.dp else 15.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = Limone,
-                    border = BorderStroke(1.2.dp, Ink),
+            if (!compact) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Limone,
+                        border = BorderStroke(1.2.dp, Ink),
                     ) {
-                        Box(
-                            Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(Vermiglio),
-                        )
-                        Text(
-                            text = UiStrings.t(lang, "hero_kicker"),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 0.7.sp,
-                            color = Ink,
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(Vermiglio),
+                            )
+                            Text(
+                                text = UiStrings.t(lang, "hero_kicker"),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = 0.7.sp,
+                                color = Ink,
+                            )
+                        }
                     }
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = UiStrings.t(lang, "results_count", "n" to totalCount.toString()),
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = PaperHi.copy(alpha = 0.88f),
+                    )
                 }
-                Spacer(Modifier.weight(1f))
                 Text(
-                    text = UiStrings.t(lang, "results_count", "n" to totalCount.toString()),
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = PaperHi.copy(alpha = 0.88f),
+                    text = UiStrings.t(lang, "hero_title").replace('\n', ' '),
+                    fontFamily = YammDisplay,
+                    fontSize = 26.sp,
+                    lineHeight = 28.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (-0.5).sp,
+                    color = PaperHi,
                 )
             }
-            Text(
-                text = UiStrings.t(lang, "hero_title").replace('\n', ' '),
-                fontFamily = YammDisplay,
-                fontSize = 26.sp,
-                lineHeight = 28.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = (-0.5).sp,
-                color = PaperHi,
-            )
             HeroSearch(vm)
         }
     }
@@ -900,6 +876,7 @@ private fun HeroHeader(vm: PublicViewModel, totalCount: Int) {
 @Composable
 private fun HeroSearch(vm: PublicViewModel) {
     val lang = vm.lang
+    val focusManager = LocalFocusManager.current
     val shape = RoundedCornerShape(14.dp)
     Row(
         modifier = Modifier
@@ -937,6 +914,8 @@ private fun HeroSearch(vm: PublicViewModel) {
                 value = vm.query,
                 onValueChange = { vm.updateQuery(it) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                 textStyle = TextStyle(
                     color = Ink,
                     fontSize = 14.sp,

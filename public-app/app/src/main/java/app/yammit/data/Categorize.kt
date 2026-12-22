@@ -53,12 +53,15 @@ object Categorize {
         Rule(Regex("teatro|spettacolo|danza|cinema", RegexOption.IGNORE_CASE), "spettacolo"),
     )
 
+    private val RE_BRUNCH_TITLE = Regex("\\bbrunch\\b|babbo natale a colazione", RegexOption.IGNORE_CASE)
+    private val RE_CENONE_TITLE = Regex("cenone|gran veglione|veglione di (?:capodanno|san silvestro)", RegexOption.IGNORE_CASE)
+    private val RE_CAPODANNO_TITLE = Regex("(?:capodanno|san silvestro)", RegexOption.IGNORE_CASE)
+    private val RE_CENONE_DESC = Regex("cenone|\\bcena\\b", RegexOption.IGNORE_CASE)
+
     fun of(title: String, description: String): EventCategory {
-        if (!Regex("\\bbrunch\\b|babbo natale a colazione", RegexOption.IGNORE_CASE).containsMatchIn(title)) {
-            val isCenone = Regex("cenone|gran veglione|veglione di (?:capodanno|san silvestro)", RegexOption.IGNORE_CASE)
-                .containsMatchIn(title) ||
-                (Regex("(?:capodanno|san silvestro)", RegexOption.IGNORE_CASE).containsMatchIn(title) &&
-                    Regex("cenone|\\bcena\\b", RegexOption.IGNORE_CASE).containsMatchIn(description))
+        if (!RE_BRUNCH_TITLE.containsMatchIn(title)) {
+            val isCenone = RE_CENONE_TITLE.containsMatchIn(title) ||
+                (RE_CAPODANNO_TITLE.containsMatchIn(title) && RE_CENONE_DESC.containsMatchIn(description))
             if (isCenone) return BY_KEY.getValue("cenoni-capodanno")
         }
         val haystack = "$title $description"

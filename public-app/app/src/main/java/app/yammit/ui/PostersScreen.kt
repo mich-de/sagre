@@ -27,6 +27,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Image
@@ -44,7 +46,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import app.yammit.IndexedEvent
 import app.yammit.data.TimeRange
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -74,49 +79,54 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
+private val POSTER_TOMBOLA_QUERY_RE = Regex("^tombol(?:a|ata|ate|e)$")
+private val POSTER_TOMBOLA_BLOB_RE = Regex("\\btombol(?:a|ata|ate|e|on[ei]|in[aeio])\\b")
+
 private data class PosterWallItem(
     val event: Event,
     val posterUrl: String?,
     val categoryKey: String,
     val dates: List<Event>,
+    val indexedDates: List<IndexedEvent>,
+    val searchBlob: String,
 )
 
-private fun buildPosterWall(events: List<Event>, now: Instant): List<PosterWallItem> {
-    val eligible = events
-        .filter { !EventDates.isOver(it, now) }
-        .map { event ->
-            val url = EventLinks.posterUrl(event.photoUrl)
-            Triple(event, url, Categorize.of(event.title, event.description).key)
-        }
-        .sortedBy { EventDates.startInstant(it.first) }
+private fun buildPosterWall(indexed: List<IndexedEvent>, now: Instant): List<PosterWallItem> {
+    val eligible = indexed
+        .map { item -> item to EventLinks.posterUrl(item.event.photoUrl) }
+        .sortedBy { it.first.startInstant }
 
-    val grouped = LinkedHashMap<String, MutableList<Triple<Event, String?, String>>>()
-    for (item in eligible) {
-        val (event, url, category) = item
+    val grouped = LinkedHashMap<String, MutableList<Pair<IndexedEvent, String?>>>()
+    for (pair in eligible) {
+        val (item, url) = pair
         val key = if (url != null) {
-            "${url.substringBefore('?')}|$category"
+            "${url.substringBefore('?')}|${item.categoryKey}"
         } else {
-            "standard|${event.id}|$category"
+            "standard|${item.event.id}|${item.categoryKey}"
         }
-        grouped.getOrPut(key) { mutableListOf() }.add(item)
+        grouped.getOrPut(key) { mutableListOf() }.add(pair)
     }
 
     return grouped.values.map { list ->
-        val dates = list.map { it.first }.sortedBy { EventDates.startInstant(it) }
+        val sortedItems = list.map { it.first }.sortedBy { it.startInstant }
         val first = list.first()
         PosterWallItem(
-            event = dates.first(),
+            event = sortedItems.first().event,
             posterUrl = first.second,
-            categoryKey = first.third,
-            dates = dates,
+            categoryKey = sortedItems.first().categoryKey,
+            dates = sortedItems.map { it.event },
+            indexedDates = sortedItems,
+            searchBlob = sortedItems.joinToString(" ") { it.searchBlob },
         )
     }.sortedWith { a, b ->
-        val aOngoing = EventDates.isOngoing(a.event, now)
-        val bOngoing = EventDates.isOngoing(b.event, now)
+        val aFirst = a.indexedDates.first()
+        val bFirst = b.indexedDates.first()
+        val aOngoing = !aFirst.startInstant.isAfter(now) && aFirst.endExclusiveInstant.isAfter(now)
+        val bOngoing = !bFirst.startInstant.isAfter(now) && bFirst.endExclusiveInstant.isAfter(now)
         when {
             aOngoing != bOngoing -> if (aOngoing) -1 else 1
-            aOngoing -> EventDates.endInclusiveDate(a.event).compareTo(EventDates.endInclusiveDate(b.event))
-            else -> EventDates.startInstant(a.event).compareTo(EventDates.startInstant(b.event))
+            aOngoing -> aFirst.endInclusiveDate.compareTo(bFirst.endInclusiveDate)
+            else -> aFirst.startInstant.compareTo(bFirst.startInstant)
         }
     }
 }
@@ -135,24 +145,24 @@ fun PostersScreen(vm: PublicViewModel) {
     var pickingDay by remember { mutableStateOf(false) }
     var placeMenu by remember { mutableStateOf(false) }
 
-    val items = remember(vm.events) { buildPosterWall(vm.events, Instant.now()) }
+    val items = remember(vm.indexedVisible) { buildPosterWall(vm.indexedVisible, Instant.now()) }
     val realCount = remember(items) { items.count { it.posterUrl != null } }
     val places = remember(items) { Places.collectPlaces(items.flatMap { it.dates }) }
     val today = EventDates.todayInRome()
+    val focusManager = LocalFocusManager.current
 
     val dayPlaceFiltered = remember(items, day, weekendOnly, place, query, onlyReal) {
         val tokens = Places.normalize(query).split(' ').filter { it.isNotBlank() }
-        val now = Instant.now()
+        val placeKey = Places.normalize(place)
+        val (sat, sun) = EventDates.weekendWindow(today)
         items.filter { item ->
             if (onlyReal && item.posterUrl == null) return@filter false
-            val dayOk = day == null || item.dates.any { EventDates.occursOn(it, day!!) }
-            val wkOk = !weekendOnly || item.dates.any { EventDates.inTimeRange(it, TimeRange.WEEKEND, null, null, now) }
-            val placeOk = place.isBlank() || item.dates.any { Places.inPlace(it, place) }
-            val queryOk = tokens.isEmpty() || run {
-                val hay = Places.normalize(
-                    item.dates.joinToString(" ") { "${it.title} ${it.location} ${it.description}" },
-                )
-                tokens.all { hay.contains(it) }
+            val dayOk = day == null || item.indexedDates.any { !it.startDate.isAfter(day!!) && !it.endInclusiveDate.isBefore(day!!) }
+            val wkOk = !weekendOnly || item.indexedDates.any { !it.endInclusiveDate.isBefore(sat) && !it.startDate.isAfter(sun) }
+            val placeOk = placeKey.isEmpty() || item.indexedDates.any { Places.inPlaceNormalized(it.ownPlaceNorm, it.fullLocationNorm, placeKey) }
+            val queryOk = tokens.isEmpty() || tokens.all { tok ->
+                item.searchBlob.contains(tok) ||
+                    (POSTER_TOMBOLA_QUERY_RE.matches(tok) && POSTER_TOMBOLA_BLOB_RE.containsMatchIn(item.searchBlob))
             }
             dayOk && wkOk && placeOk && queryOk
         }
@@ -267,6 +277,8 @@ fun PostersScreen(vm: PublicViewModel) {
                                     value = query,
                                     onValueChange = { query = it },
                                     singleLine = true,
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                                     textStyle = TextStyle(color = Ink, fontSize = 13.5.sp, fontWeight = FontWeight.Bold),
                                     cursorBrush = SolidColor(Vermiglio),
                                     modifier = Modifier.fillMaxWidth(),

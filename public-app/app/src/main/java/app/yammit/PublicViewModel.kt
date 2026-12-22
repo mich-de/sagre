@@ -3,6 +3,7 @@ package app.yammit
 import android.app.Application
 import android.content.Context
 import android.util.Log
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -43,8 +44,87 @@ import java.io.File
 import java.text.Collator
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 
 enum class MainTab { EVENTS, POSTERS, FAVORITES, NEWS, SETTINGS }
+
+/** Evento pre-indicizzato una sola volta fuori dal thread UI:
+ *  date già parsate, categoria già calcolata e testo già normalizzato per
+ *  rendere la ricerca istantanea (< 1 ms per tasto digitato). */
+data class IndexedEvent(
+    val event: Event,
+    val display: Event,
+    val categoryKey: String,
+    val startInstant: Instant,
+    val endExclusiveInstant: Instant,
+    val startDate: LocalDate,
+    val endInclusiveDate: LocalDate,
+    val ownPlaceNorm: String?,
+    val fullLocationNorm: String,
+    val searchBlob: String,
+)
+
+private val TOMBOLA_QUERY_RE = Regex("^tombol(?:a|ata|ate|e)$")
+private val TOMBOLA_BLOB_RE = Regex("\\btombol(?:a|ata|ate|e|on[ei]|in[aeio])\\b")
+
+private fun buildSearchIndex(
+    rawEvents: List<Event>,
+    lang: String,
+    translations: Map<String, EventTranslation>,
+    now: Instant,
+): List<IndexedEvent> {
+    val out = ArrayList<IndexedEvent>(rawEvents.size)
+    for (event in rawEvents) {
+        val startInst = EventDates.startInstant(event)
+        val endExcl = EventDates.endExclusiveInstant(event)
+        if (!endExcl.isAfter(now)) continue
+        val startDay = startInst.atZone(EventDates.ROME).toLocalDate()
+        val endDay = EventDates.endInclusiveDate(event)
+        val cat = Categorize.of(event.title, event.description)
+        val tr = if (lang == "it") null else translations[event.key]
+        val display = if (tr == null) {
+            event
+        } else {
+            event.copy(
+                title = tr.title.takeIf { it.isNotBlank() } ?: event.title,
+                description = tr.description.takeIf { it.isNotBlank() } ?: event.description,
+                location = tr.location.takeIf { it.isNotBlank() } ?: event.location,
+            )
+        }
+        val catLabel = Categorize.label(lang, cat.key)
+        val ownNorm = Places.placeOf(event.location)?.let { Places.normalize(it) }
+        val fullNorm = Places.normalize(event.location)
+        val blobSource = if (display === event) {
+            "${event.title} ${event.location} ${event.description} $catLabel ${event.id}"
+        } else {
+            "${display.title} ${display.location} ${display.description} $catLabel " +
+                "${event.title} ${event.location} ${event.description} ${event.id}"
+        }
+        out += IndexedEvent(
+            event = event,
+            display = display,
+            categoryKey = cat.key,
+            startInstant = startInst,
+            endExclusiveInstant = endExcl,
+            startDate = startDay,
+            endInclusiveDate = endDay,
+            ownPlaceNorm = ownNorm,
+            fullLocationNorm = fullNorm,
+            searchBlob = Places.normalize(blobSource),
+        )
+    }
+    return out
+}
+
+private fun matchesTokens(blob: String, tokens: List<String>): Boolean {
+    if (tokens.isEmpty()) return true
+    for (tok in tokens) {
+        if (blob.contains(tok)) continue
+        if (TOMBOLA_QUERY_RE.matches(tok) && TOMBOLA_BLOB_RE.containsMatchIn(blob)) continue
+        return false
+    }
+    return true
+}
 
 class PublicViewModel(application: Application) : AndroidViewModel(application) {
     private val appContext: Context = application.applicationContext
@@ -72,6 +152,8 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
 
     var events by mutableStateOf<List<Event>>(emptyList())
         private set
+    var indexedVisible by mutableStateOf<List<IndexedEvent>>(emptyList())
+        private set
     var loading by mutableStateOf(true)
         private set
     var refreshing by mutableStateOf(false)
@@ -82,6 +164,8 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
         private set
     private var translationsJob: Job? = null
     private var eventsJob: Job? = null
+    private var indexJob: Job? = null
+    private var lastEventsFetchedAt = 0L
 
     var query by mutableStateOf("")
         private set
@@ -206,6 +290,12 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
         ReminderScheduler.rescheduleAll(appContext)
         refreshLocalState()
         checkUpdate()
+        // Se l'app resta aperta in background per più di 5 minuti, aggiorna in silenzio
+        // gli eventi così quelli nuovi (es. aggiunti in giornata) compaiono subito in ricerca.
+        val elapsed = System.currentTimeMillis() - lastEventsFetchedAt
+        if (events.isNotEmpty() && elapsed > 300_000L) {
+            loadEvents(isRefresh = false, silent = true)
+        }
     }
 
     fun refreshLocalState() {
@@ -240,16 +330,23 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
 
     // --------------------------------------------------------------- eventi --
 
-    fun loadEvents(isRefresh: Boolean = false) {
+    fun loadEvents(isRefresh: Boolean = false, silent: Boolean = false) {
         if (eventsJob?.isActive == true) return
-        loadError = false
-        if (events.isEmpty()) loading = true else if (isRefresh) refreshing = true
+        if (!silent) loadError = false
+        if (events.isEmpty() && !silent) loading = true else if (isRefresh && !silent) refreshing = true
         eventsJob = viewModelScope.launch {
             try {
                 val fetched = PublicApi.fetchEvents()
+                val activeLang = lang
+                val currentTr = if (activeLang == "it") emptyMap() else translations
+                val builtIndex = withContext(Dispatchers.Default) {
+                    buildSearchIndex(fetched, activeLang, currentTr, Instant.now())
+                }
                 events = fetched
+                indexedVisible = builtIndex
+                lastEventsFetchedAt = System.currentTimeMillis()
                 loadError = false
-                if (lang != "it") loadTranslations() else translations = emptyMap()
+                if (activeLang != "it") loadTranslations() else translations = emptyMap()
                 viewModelScope.launch(Dispatchers.IO) {
                     try {
                         NewEventsChecker.check(appContext, fetched)
@@ -263,10 +360,25 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                loadError = true
+                if (!silent) loadError = true
             } finally {
                 loading = false
                 refreshing = false
+            }
+        }
+    }
+
+    private fun rebuildIndexAsync() {
+        val snapshot = events
+        val activeLang = lang
+        val tr = translations
+        indexJob?.cancel()
+        indexJob = viewModelScope.launch {
+            val built = withContext(Dispatchers.Default) {
+                buildSearchIndex(snapshot, activeLang, tr, Instant.now())
+            }
+            if (events === snapshot && lang == activeLang && translations === tr) {
+                indexedVisible = built
             }
         }
     }
@@ -320,7 +432,12 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
                         location = entry.translation.location.takeIf { it.isNotBlank() } ?: event.location,
                     )
                 }
-                if (lang == targetLang) translations = validated
+                if (lang == targetLang) {
+                    translations = validated
+                    indexedVisible = withContext(Dispatchers.Default) {
+                        buildSearchIndex(snapshot, targetLang, validated, Instant.now())
+                    }
+                }
                 Log.i("YammitPublic", "traduzioni $targetLang: ${validated.size}/${snapshot.size} eventi")
             } catch (e: CancellationException) {
                 throw e
@@ -337,7 +454,7 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
         page = 0
         translations = emptyMap()
         EventNotifier.ensureChannels(appContext, next)
-        if (next != "it" && events.isNotEmpty()) loadTranslations()
+        if (next != "it" && events.isNotEmpty()) loadTranslations() else if (events.isNotEmpty()) rebuildIndexAsync()
     }
 
     fun titleOf(event: Event): String =
@@ -425,95 +542,250 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
         page = 0
     }
 
+    /** Mantiene la parola cercata ma toglie data, zona e categoria (es. "Mostra tutti i risultati per zeppolotto"). */
+    fun clearNonQueryFilters() {
+        range = TimeRange.UPCOMING
+        fromDate = null
+        toDate = null
+        categoryKey = null
+        place = ""
+        page = 0
+    }
+
     fun goToPage(value: Int) {
         page = value.coerceIn(0, pageCount - 1)
     }
 
-    val activePlaces: List<String>
-        get() = Places.collectPlaces(events.filter { !EventDates.isOver(it) })
+    val visibleEvents: List<Event> by derivedStateOf {
+        indexedVisible.map { it.event }
+    }
 
-    val visibleEvents: List<Event>
-        get() = events.filter { !EventDates.isOver(it) }
+    val activePlaces: List<String> by derivedStateOf {
+        Places.collectPlaces(visibleEvents)
+    }
 
-    fun contentFilteredEvents(): List<Event> {
-        val tokens = Places.normalize(query).split(' ').filter { it.isNotBlank() }
-        return visibleEvents.filter { event ->
-            val cat = Categorize.of(event.title, event.description)
-            if (categoryKey != null && cat.key != categoryKey) return@filter false
-            val textOk = tokens.isEmpty() || run {
-                val display = displayEvent(event)
-                val catLabel = Categorize.label(lang, cat.key)
-                val haystack = Places.normalize(
-                    "${display.title} ${display.description} ${display.location} $catLabel " +
-                        "${event.title} ${event.description} ${event.location}",
-                )
-                tokens.all { tok ->
-                    haystack.contains(tok) ||
-                        (Regex("^tombol(?:a|ata|ate|e)$").matches(tok) &&
-                            Regex("\\btombol(?:a|ata|ate|e|on[ei]|in[aeio])\\b").containsMatchIn(haystack))
-                }
+    private val queryTokens: List<String> by derivedStateOf {
+        Places.normalize(query).split(' ').filter { it.isNotBlank() }
+    }
+
+    /** Quanti eventi futuri corrispondono alla sola ricerca testuale, ignorando data/zona/categoria. */
+    val queryOnlyMatchCount: Int by derivedStateOf {
+        val tokens = queryTokens
+        if (tokens.isEmpty()) return@derivedStateOf indexedVisible.size
+        var n = 0
+        for (item in indexedVisible) {
+            if (matchesTokens(item.searchBlob, tokens)) n++
+        }
+        n
+    }
+
+    private val contentFilteredIndexed: List<IndexedEvent> by derivedStateOf {
+        val tokens = queryTokens
+        val catFilter = categoryKey
+        if (tokens.isEmpty() && catFilter == null) return@derivedStateOf indexedVisible
+        val out = ArrayList<IndexedEvent>(indexedVisible.size)
+        for (item in indexedVisible) {
+            if (catFilter != null && item.categoryKey != catFilter) continue
+            if (!matchesTokens(item.searchBlob, tokens)) continue
+            out += item
+        }
+        out
+    }
+
+    private val timeBaseIndexed: List<IndexedEvent> by derivedStateOf {
+        val base = contentFilteredIndexed
+        val placeKey = Places.normalize(place)
+        if (placeKey.isEmpty()) return@derivedStateOf base
+        base.filter { Places.inPlaceNormalized(it.ownPlaceNorm, it.fullLocationNorm, placeKey) }
+    }
+
+    private val placeBaseIndexed: List<IndexedEvent> by derivedStateOf {
+        val base = contentFilteredIndexed
+        if (range == TimeRange.UPCOMING) return@derivedStateOf base
+        val now = Instant.now()
+        val today = now.atZone(EventDates.ROME).toLocalDate()
+        val eveningStart = today.atTime(LocalTime.of(18, 0)).atZone(EventDates.ROME).toInstant()
+        val nightEnd = today.plusDays(1).atTime(LocalTime.of(6, 0)).atZone(EventDates.ROME).toInstant()
+        val tomorrow = today.plusDays(1)
+        val (sat, sun) = EventDates.weekendWindow(today)
+        val nextWeekLimit = today.plusDays(7)
+        base.filter { item ->
+            EventDates.inTimeRangeFast(
+                startInstant = item.startInstant,
+                endExclusiveInstant = item.endExclusiveInstant,
+                startDay = item.startDate,
+                endDay = item.endInclusiveDate,
+                range = range,
+                from = fromDate,
+                to = toDate,
+                now = now,
+                today = today,
+                eveningStart = eveningStart,
+                nightEnd = nightEnd,
+                tomorrow = tomorrow,
+                weekendSat = sat,
+                weekendSun = sun,
+                nextWeekLimit = nextWeekLimit,
+            )
+        }
+    }
+
+    val todayCount: Int by derivedStateOf {
+        val now = Instant.now()
+        val today = now.atZone(EventDates.ROME).toLocalDate()
+        timeBaseIndexed.count { it.endExclusiveInstant.isAfter(now) && !it.startDate.isAfter(today) && !it.endInclusiveDate.isBefore(today) }
+    }
+
+    val tonightCount: Int by derivedStateOf {
+        val now = Instant.now()
+        val today = now.atZone(EventDates.ROME).toLocalDate()
+        val eveningStart = today.atTime(LocalTime.of(18, 0)).atZone(EventDates.ROME).toInstant()
+        val nightEnd = today.plusDays(1).atTime(LocalTime.of(6, 0)).atZone(EventDates.ROME).toInstant()
+        timeBaseIndexed.count { it.endExclusiveInstant.isAfter(now) && it.startInstant.isBefore(nightEnd) && it.endExclusiveInstant.isAfter(eveningStart) }
+    }
+
+    val tomorrowCount: Int by derivedStateOf {
+        val now = Instant.now()
+        val tomorrow = now.atZone(EventDates.ROME).toLocalDate().plusDays(1)
+        timeBaseIndexed.count { it.endExclusiveInstant.isAfter(now) && !it.startDate.isAfter(tomorrow) && !it.endInclusiveDate.isBefore(tomorrow) }
+    }
+
+    val weekendCount: Int by derivedStateOf {
+        val now = Instant.now()
+        val (sat, sun) = EventDates.weekendWindow(now.atZone(EventDates.ROME).toLocalDate())
+        timeBaseIndexed.count { it.endExclusiveInstant.isAfter(now) && !it.endInclusiveDate.isBefore(sat) && !it.startDate.isAfter(sun) }
+    }
+
+    val placeBaseCount: Int by derivedStateOf { placeBaseIndexed.size }
+
+    val quickAreaCounts: List<Pair<String, Int>> by derivedStateOf {
+        val base = placeBaseIndexed
+        Places.AREAS.map { area ->
+            val key = Places.normalize(area.name)
+            area.name to base.count { Places.inPlaceNormalized(it.ownPlaceNorm, it.fullLocationNorm, key) }
+        }
+    }
+
+    val quickTownCounts: List<Pair<String, Int>> by derivedStateOf {
+        val base = placeBaseIndexed
+        val activeKey = Places.normalize(place)
+        val seen = Places.AREAS.map { Places.normalize(it.name) }.toMutableSet()
+        val out = ArrayList<Pair<String, Int>>()
+        for (town in Places.QUICK_TOWNS) {
+            val key = Places.normalize(town)
+            val count = base.count { Places.inPlaceNormalized(it.ownPlaceNorm, it.fullLocationNorm, key) }
+            if (count > 0 || (activeKey.isNotEmpty() && activeKey == key)) {
+                out += town to count
+                seen += key
             }
-            textOk
         }
-    }
-
-    fun timeBaseEvents(): List<Event> {
-        val content = contentFilteredEvents()
-        return if (place.isNotBlank()) content.filter { Places.inPlace(it, place) } else content
-    }
-
-    fun placeBaseEvents(now: Instant = Instant.now()): List<Event> =
-        contentFilteredEvents().filter { EventDates.inTimeRange(it, range, fromDate, toDate, now) }
-
-    fun filteredEvents(now: Instant = Instant.now()): List<Event> {
-        val filtered = timeBaseEvents().filter { event ->
-            EventDates.inTimeRange(event, range, fromDate, toDate, now)
+        if (activeKey.isNotEmpty() && activeKey !in seen) {
+            out.add(0, place to base.count { Places.inPlaceNormalized(it.ownPlaceNorm, it.fullLocationNorm, activeKey) })
         }
-        return sortEvents(filtered, sort, now)
+        out
     }
 
-    private fun sortEvents(list: List<Event>, key: SortKey, now: Instant): List<Event> {
+    val hotEvents: List<Event> by derivedStateOf {
+        val now = Instant.now()
+        val today = now.atZone(EventDates.ROME).toLocalDate()
+        val eveningStart = today.atTime(LocalTime.of(18, 0)).atZone(EventDates.ROME).toInstant()
+        val nightEnd = today.plusDays(1).atTime(LocalTime.of(6, 0)).atZone(EventDates.ROME).toInstant()
+        indexedVisible
+            .filter { item ->
+                val ongoing = !item.startInstant.isAfter(now) && item.endExclusiveInstant.isAfter(now)
+                val isToday = !item.startDate.isAfter(today) && !item.endInclusiveDate.isBefore(today)
+                val isTonight = item.startInstant.isBefore(nightEnd) && item.endExclusiveInstant.isAfter(eveningStart)
+                ongoing || isToday || isTonight
+            }
+            .sortedWith(
+                compareByDescending<IndexedEvent> {
+                    !it.startDate.isAfter(today) && !it.endInclusiveDate.isBefore(today) &&
+                        !it.endInclusiveDate.isAfter(it.startDate)
+                }.thenBy { it.startInstant },
+            )
+            .take(8)
+            .map { it.event }
+    }
+
+    private val filteredIndexedList: List<IndexedEvent> by derivedStateOf {
+        val base = timeBaseIndexed
+        val now = Instant.now()
+        val matched = if (range == TimeRange.UPCOMING) {
+            base
+        } else {
+            val today = now.atZone(EventDates.ROME).toLocalDate()
+            val eveningStart = today.atTime(LocalTime.of(18, 0)).atZone(EventDates.ROME).toInstant()
+            val nightEnd = today.plusDays(1).atTime(LocalTime.of(6, 0)).atZone(EventDates.ROME).toInstant()
+            val tomorrow = today.plusDays(1)
+            val (sat, sun) = EventDates.weekendWindow(today)
+            val nextWeekLimit = today.plusDays(7)
+            base.filter { item ->
+                EventDates.inTimeRangeFast(
+                    startInstant = item.startInstant,
+                    endExclusiveInstant = item.endExclusiveInstant,
+                    startDay = item.startDate,
+                    endDay = item.endInclusiveDate,
+                    range = range,
+                    from = fromDate,
+                    to = toDate,
+                    now = now,
+                    today = today,
+                    eveningStart = eveningStart,
+                    nightEnd = nightEnd,
+                    tomorrow = tomorrow,
+                    weekendSat = sat,
+                    weekendSun = sun,
+                    nextWeekLimit = nextWeekLimit,
+                )
+            }
+        }
+        sortIndexed(matched, sort, now)
+    }
+
+    val filteredEventsList: List<Event> by derivedStateOf {
+        filteredIndexedList.map { it.event }
+    }
+
+    fun filteredEvents(now: Instant = Instant.now()): List<Event> = filteredEventsList
+
+    private fun sortIndexed(list: List<IndexedEvent>, key: SortKey, now: Instant): List<IndexedEvent> {
         return when (key) {
             SortKey.ALPHA -> {
                 val collator = Collator.getInstance(EventDates.localeOf(lang)).apply { strength = Collator.PRIMARY }
-                list.sortedWith { a, b -> collator.compare(titleOf(a), titleOf(b)) }
+                list.sortedWith { a, b -> collator.compare(a.display.title, b.display.title) }
             }
             SortKey.RECENT -> list.sortedWith(
-                compareByDescending<Event> { it.created }.thenBy { EventDates.startInstant(it) },
+                compareByDescending<IndexedEvent> { it.event.created }.thenBy { it.startInstant },
             )
             SortKey.NEXT -> list.sortedWith { a, b ->
-                val aOngoing = EventDates.isOngoing(a, now)
-                val bOngoing = EventDates.isOngoing(b, now)
+                val aOngoing = !a.startInstant.isAfter(now) && a.endExclusiveInstant.isAfter(now)
+                val bOngoing = !b.startInstant.isAfter(now) && b.endExclusiveInstant.isAfter(now)
                 when {
                     aOngoing != bOngoing -> if (aOngoing) -1 else 1
                     aOngoing -> {
-                        val byEnd = EventDates.endInclusiveDate(a).compareTo(EventDates.endInclusiveDate(b))
-                        if (byEnd != 0) byEnd else titleOf(a).compareTo(titleOf(b), ignoreCase = true)
+                        val byEnd = a.endInclusiveDate.compareTo(b.endInclusiveDate)
+                        if (byEnd != 0) byEnd else a.display.title.compareTo(b.display.title, ignoreCase = true)
                     }
                     else -> {
-                        val byStart = EventDates.startInstant(a).compareTo(EventDates.startInstant(b))
-                        if (byStart != 0) byStart else titleOf(a).compareTo(titleOf(b), ignoreCase = true)
+                        val byStart = a.startInstant.compareTo(b.startInstant)
+                        if (byStart != 0) byStart else a.display.title.compareTo(b.display.title, ignoreCase = true)
                     }
                 }
             }
         }
     }
 
-    val filteredCount: Int
-        get() = filteredEvents().size
+    val filteredCount: Int by derivedStateOf { filteredIndexedList.size }
 
-    val pageCount: Int
-        get() = maxOf(1, (filteredCount + PAGE_SIZE - 1) / PAGE_SIZE)
+    val pageCount: Int by derivedStateOf { maxOf(1, (filteredCount + PAGE_SIZE - 1) / PAGE_SIZE) }
 
-    val currentPage: Int
-        get() = page.coerceIn(0, pageCount - 1)
+    val currentPage: Int by derivedStateOf { page.coerceIn(0, pageCount - 1) }
 
-    val pagedEvents: List<Event>
-        get() {
-            val all = filteredEvents()
-            val p = page.coerceIn(0, maxOf(1, (all.size + PAGE_SIZE - 1) / PAGE_SIZE) - 1)
-            return all.drop(p * PAGE_SIZE).take(PAGE_SIZE)
-        }
+    val pagedEvents: List<Event> by derivedStateOf {
+        val all = filteredEventsList
+        val p = page.coerceIn(0, maxOf(1, (all.size + PAGE_SIZE - 1) / PAGE_SIZE) - 1)
+        all.drop(p * PAGE_SIZE).take(PAGE_SIZE)
+    }
 
     // -------------------------------------------------------------- preferiti --
 
@@ -522,8 +794,10 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
         favorites = prefs.favorites
     }
 
-    val favoriteEvents: List<Event>
-        get() = sortEvents(visibleEvents.filter { it.key in favorites }, SortKey.NEXT, Instant.now())
+    val favoriteEvents: List<Event> by derivedStateOf {
+        val favs = favorites
+        sortIndexed(indexedVisible.filter { it.event.key in favs }, SortKey.NEXT, Instant.now()).map { it.event }
+    }
 
     // -------------------------------------------------------------- dettaglio --
 
