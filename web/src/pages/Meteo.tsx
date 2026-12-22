@@ -1,9 +1,11 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  AlertTriangle,
   ArrowRight,
   CloudRain,
   Droplets,
+  ExternalLink,
   MapPin,
   RefreshCw,
   Thermometer,
@@ -11,6 +13,7 @@ import {
   Wind,
 } from 'lucide-react'
 import { useNowWeather } from '../hooks/useNowWeather'
+import { useLanguage } from '../hooks/useLanguage'
 import { SkyIcon } from '../components/SkyIcon'
 import { GUSTY_KMH, skyOf, windFrom, type NowWeather } from '../lib/weather'
 
@@ -19,6 +22,86 @@ import { GUSTY_KMH, skyOf, windFrom, type NowWeather } from '../lib/weather'
 const WeatherSatelliteMap = lazy(() =>
   import('../components/WeatherSatelliteMap').then((m) => ({ default: m.WeatherSatelliteMap }))
 )
+
+/* Avviso allerta meteo temporaneo (notizia Positanonews segnalata da
+   Michele il 21/12/2026): visibile solo nella finestra dell'allerta,
+   poi sparisce da solo senza bisogno di un nuovo deploy. */
+const METEO_ALERT = {
+  startsAt: '2026-12-21T18:00:00+01:00',
+  endsAt: '2026-12-22T18:00:00+01:00',
+  sourceUrl:
+    'https://www.positanonews.it/2026/12/campania-nuova-allerta-meteo-gialla-piogge-e-rischio-idrogeologico-fino-a-martedi-chiusa-la-statale-amalfitana-a-tordigliano/3870967/',
+  text: {
+    it: {
+      badge: 'Allerta gialla',
+      title: 'Allerta gialla fino a martedì 22 dicembre alle 18:00',
+      body: 'Piogge anche a rovescio e rischio idrogeologico localizzato in Penisola sorrentino-amalfitana. Possibili allagamenti e ruscellamenti: prudenza in strada e vicino a corsi d’acqua.',
+      roads: 'Viabilità: SS163 Amalfitana chiusa a Tordigliano fino al termine dell’allerta.',
+      source: 'Fonte: Positanonews — leggi la notizia',
+    },
+    en: {
+      badge: 'Yellow alert',
+      title: 'Yellow weather alert until Tuesday 22 December at 6:00 pm',
+      body: 'Rain showers and localised hydrogeological risk on the Sorrento-Amalfi Peninsula. Possible flooding and runoff: take care on the road and near watercourses.',
+      roads: 'Roads: SS163 Amalfitana closed at Tordigliano until the alert ends.',
+      source: 'Source: Positanonews — read the news',
+    },
+    es: {
+      badge: 'Alerta amarilla',
+      title: 'Alerta amarilla hasta el martes 22 de diciembre a las 18:00',
+      body: 'Lluvias, también en forma de chubascos, y riesgo hidrogeológico localizado en la península sorrentino-amalfitana. Posibles inundaciones y escorrentías: precaución en carretera y cerca de cursos de agua.',
+      roads: 'Carreteras: SS163 Amalfitana cerrada en Tordigliano hasta el fin de la alerta.',
+      source: 'Fuente: Positanonews — lee la noticia',
+    },
+    pt: {
+      badge: 'Alerta amarelo',
+      title: 'Alerta amarelo até terça-feira, 22 de dezembro, às 18:00',
+      body: 'Chuva, também em aguaceiros, e risco hidrogeológico localizado na península sorrentino-amalfitana. Possíveis inundações e escoamentos: prudência na estrada e perto de cursos de água.',
+      roads: 'Estradas: SS163 Amalfitana encerrada em Tordigliano até ao fim do alerta.',
+      source: 'Fonte: Positanonews — lê a notícia',
+    },
+  },
+} as const
+
+function MeteoAlert() {
+  const { lang } = useLanguage()
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(id)
+  }, [])
+  if (now < Date.parse(METEO_ALERT.startsAt) || now >= Date.parse(METEO_ALERT.endsAt)) return null
+  const t = METEO_ALERT.text[lang]
+  return (
+    <div
+      role="alert"
+      className="mt-3 border-2 border-ink bg-limone/70 p-3.5 shadow-[3px_3px_0_rgba(27,35,64,0.2)] sm:p-4"
+    >
+      <p className="inline-flex items-center gap-1.5 bg-ink px-2 py-0.5 text-[0.68rem] font-black tracking-[0.08em] text-limone uppercase">
+        <AlertTriangle size={12} aria-hidden />
+        {t.badge}
+      </p>
+      <h2 className="mt-2 font-display text-xl leading-tight font-black text-ink sm:text-2xl">
+        {t.title}
+      </h2>
+      <p className="mt-1.5 max-w-3xl text-[0.92rem] leading-snug font-semibold text-ink">
+        {t.body}
+      </p>
+      <p className="mt-1.5 max-w-3xl text-[0.92rem] leading-snug font-extrabold text-ink">
+        {t.roads}
+      </p>
+      <a
+        href={METEO_ALERT.sourceUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="tap mt-2.5 inline-flex items-center gap-1.5 text-[0.85rem] font-extrabold text-vermiglio underline decoration-2 underline-offset-2 hover:text-ink"
+      >
+        {t.source}
+        <ExternalLink size={13} aria-hidden />
+      </a>
+    </div>
+  )
+}
 
 type MeteoZone = 'tutti' | 'penisola' | 'costiera' | 'dintorni'
 
@@ -112,6 +195,8 @@ export function Meteo() {
             </button>
           </div>
         </div>
+
+        <MeteoAlert />
 
         {/* Riepilogo immediato a colpo d'occhio */}
         {summary && (
