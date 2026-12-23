@@ -3048,6 +3048,30 @@
       "town": "Sorrento",
       "keywords": "ristorante bar brunch Villa Comunale",
       "label": "Instagram · Locale"
+    },
+    {
+      "id": "vrasa-sorrento-instagram",
+      "name": "Vrasa",
+      "detail": "@_vrasa",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "_vrasa",
+      "town": "Sorrento",
+      "keywords": "vrasa sorrento ristorante brace cocktail bar degustazioni vino tapas eventi via santa maria della pieta",
+      "label": "Instagram · Locale",
+      "group": "vrasa-sorrento"
+    },
+    {
+      "id": "vrasa-sorrento-sito",
+      "name": "Vrasa",
+      "detail": "vrasa.it",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "https://www.vrasa.it/",
+      "town": "Sorrento",
+      "keywords": "vrasa sorrento ristorante brace cocktail bar degustazioni vino tapas eventi via santa maria della pieta",
+      "label": "Sito · Locale",
+      "group": "vrasa-sorrento"
     }
   ],
   "aliases": [
