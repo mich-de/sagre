@@ -3072,6 +3072,18 @@
       "keywords": "vrasa sorrento ristorante brace cocktail bar degustazioni vino tapas eventi via santa maria della pieta",
       "label": "Sito · Locale",
       "group": "vrasa-sorrento"
+    },
+    {
+      "id": "calcetto-paradiso-meta-instagram",
+      "name": "Calcetto Paradiso",
+      "detail": "@calcettoparadiso",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "calcettoparadiso",
+      "town": "Meta",
+      "keywords": "calcetto paradiso meta campo sportivo calcio a 5 tornei beach volley party eventi via cristoforo colombo",
+      "label": "Instagram · Campo sportivo",
+      "group": "calcetto-paradiso-meta"
     }
   ],
   "aliases": [
