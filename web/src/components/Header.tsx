@@ -34,7 +34,7 @@ const NAV_MAIN = [
   { to: '/meteo', label: 'Meteo', desktopLabel: 'Meteo', icon: CloudSun },
   { to: '/fonti', label: 'Fonti', desktopLabel: 'Fonti', icon: AtSign },
   { to: '/statistiche', label: 'Statistiche', desktopLabel: 'Statistiche', icon: BarChart3 },
-  { to: '/app', label: 'App Android', desktopLabel: 'App Android', icon: Smartphone },
+  { to: '/app', label: 'App Android/iOS', desktopLabel: 'App Android/iOS', icon: Smartphone },
   { to: '/aggiornamenti', label: 'Ultimi aggiornamenti', desktopLabel: 'Novità', icon: History },
   { to: '/cosa-e', label: 'Cos’è', desktopLabel: 'Cos’è', icon: Info },
 ] as const

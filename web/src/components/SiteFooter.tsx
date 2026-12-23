@@ -367,7 +367,7 @@ export function SiteFooter() {
                 className="tap inline-flex items-center justify-center gap-2 rounded-[4px] border-2 border-paper-hi/20 bg-vermiglio px-3.5 py-2 text-[0.84rem] font-black text-white shadow-[3px_3px_0_rgba(0,0,0,0.35)] transition hover:-translate-y-px hover:bg-vermiglio/90"
               >
                 <Smartphone size={15} strokeWidth={2.4} aria-hidden />
-                <span>App Android (APK gratuito)</span>
+                <span>App Android/iOS</span>
               </Link>
               <Link
                 to="/app?sezione=caffe"

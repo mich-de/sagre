@@ -98,7 +98,7 @@ const LANDING_META: Record<string, string> = {
   meteo: 'Meteo',
   statistiche: 'Statistiche',
   'cosa-e': 'Cos’è',
-  app: 'App Android',
+  app: 'App Android/iOS',
   privacy: 'Privacy e Note Legali',
   aggiornamenti: 'Novità',
   altro: 'Altra pagina',

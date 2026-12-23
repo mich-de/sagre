@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import {
   Bell,
   CalendarDays,
+  ChevronRight,
   Coffee,
   Download,
   Heart,
@@ -10,6 +11,7 @@ import {
   Images,
   RefreshCw,
   Settings,
+  Share,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -34,12 +36,17 @@ export function AndroidApp() {
   }, [])
 
   useEffect(() => {
-    if (params.get('sezione') === 'caffe') {
+    const section = params.get('sezione')
+    if (section === 'caffe' || section === 'android' || section === 'iphone') {
       window.requestAnimationFrame(() => {
-        document.getElementById('caffe')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       })
     }
   }, [params])
+
+  const scrollToSection = (id: 'android' | 'iphone' | 'caffe') => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   return (
     <main className="page-x mx-auto max-w-5xl pb-[max(4rem,env(safe-area-inset-bottom))]">
@@ -48,7 +55,7 @@ export function AndroidApp() {
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 border-2 border-ink bg-limone px-2.5 py-1 text-[0.7rem] font-black tracking-[0.12em] text-ink uppercase shadow-[2px_2px_0_#1b2340]">
             <Smartphone size={13} strokeWidth={2.6} aria-hidden />
-            Solo per Android
+            Android · iPhone
           </span>
           <span
             className="border border-ink/35 bg-paper-hi px-2.5 py-1 font-mono text-[0.72rem] font-extrabold text-ink-soft"
@@ -59,7 +66,7 @@ export function AndroidApp() {
         </div>
 
         <h1 className="mt-3 font-display text-[2.4rem] leading-[1.02] font-black tracking-tight text-ink sm:text-[3.6rem]">
-          L’app <span className="italic text-vermiglio">Android</span> per chi va per sagre
+          L’app <span className="italic text-vermiglio">Android</span> e <span className="italic text-vermiglio">iPhone</span> per chi va per sagre
         </h1>
 
         <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft sm:text-[1.06rem]">
@@ -67,7 +74,7 @@ export function AndroidApp() {
           <strong className="text-ink">Penisola Sorrentina</strong> e <strong className="text-ink">Costiera Amalfitana</strong>,
           schermata nativa <strong className="text-ink">Meteo &amp; Satellite EUMETSAT</strong> con animazione nuvole,
           muro delle locandine con zoom, <em className="font-semibold text-ink">Swipe night</em>, preferiti e promemoria.
-          Gratuita, leggera (2,3 MB), senza account e senza pubblicità.
+          Gratuita, senza account e senza pubblicità: APK Android da 2,3 MB, web app iPhone sempre aggiornata.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -80,31 +87,66 @@ export function AndroidApp() {
           </a>
           <button
             type="button"
-            onClick={() => document.getElementById('caffe')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            onClick={() => scrollToSection('caffe')}
             className="stamp-btn tap tap-grow inline-flex items-center gap-2 border-2 border-ink bg-paper-hi px-4 py-3.5 text-[0.88rem] font-extrabold text-ink shadow-[3px_3px_0_#1b2340] transition hover:-translate-y-px hover:bg-limone"
           >
             <Coffee size={17} strokeWidth={2.4} className="text-vermiglio" aria-hidden />
             <span>Offrimi un caffè</span>
           </button>
         </div>
+
+        {/* ------------------------------------------- menu Android / iPhone -- */}
+        <nav aria-label="Scegli la piattaforma" className="mt-7 grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => scrollToSection('android')}
+            className="group flex min-h-16 touch-manipulation items-center gap-3 border-2 border-ink bg-paper-hi p-3 text-left shadow-[3px_3px_0_#1b2340] transition hover:-translate-y-px hover:bg-limone focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-vermiglio text-white">
+              <Smartphone size={19} strokeWidth={2.6} aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-base leading-tight font-black text-ink">Android</span>
+              <span className="mt-0.5 block text-[0.8rem] leading-snug font-semibold text-ink-soft">
+                Scarica l’APK gratuito
+              </span>
+            </span>
+            <ChevronRight size={18} strokeWidth={2.6} className="shrink-0 text-ink" aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection('iphone')}
+            className="group flex min-h-16 touch-manipulation items-center gap-3 border-2 border-ink bg-paper-hi p-3 text-left shadow-[3px_3px_0_#1b2340] transition hover:-translate-y-px hover:bg-limone focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-ink text-limone">
+              <Share size={19} strokeWidth={2.6} aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-base leading-tight font-black text-ink">iPhone</span>
+              <span className="mt-0.5 block text-[0.8rem] leading-snug font-semibold text-ink-soft">
+                Installala da Safari
+              </span>
+            </span>
+            <ChevronRight size={18} strokeWidth={2.6} className="shrink-0 text-ink" aria-hidden />
+          </button>
+        </nav>
       </section>
 
-      {/* ------------------------- solo android / niente play store (budget) -- */}
-      <section className="border-2 border-ink bg-paper-hi p-4 shadow-[4px_4px_0_#1b2340] sm:p-6">
+      {/* ------------------------- Android (APK) / iPhone (web app) -- */}
+      <section id="android" className="scroll-mt-24 border-2 border-ink bg-paper-hi p-4 shadow-[4px_4px_0_#1b2340] sm:p-6">
         <div className="grid gap-4 md:grid-cols-2 md:gap-6">
           <div>
             <p className="text-[0.7rem] font-black tracking-[0.14em] text-vermiglio uppercase">
               Disponibilità
             </p>
             <h2 className="mt-1 font-display text-xl leading-tight font-black text-ink">
-              Solo per Android · fuori dal Play Store per questione di budget
+              Due modi per portarlo via: Android e iPhone
             </h2>
             <p className="mt-2 text-[0.9rem] leading-relaxed text-ink-soft">
-              L’app è realizzata esclusivamente per telefoni e tablet <strong className="text-ink">Android</strong>{' '}
-              (Android 8.0 o successivo) e <strong className="text-ink">non è caricata sul Google Play Store per una
-              semplice questione di budget</strong>: YammIT! è un progetto indipendente, gratuito e senza pubblicità,
-              e pubblicare sugli store ufficiali comporta costi che preferiamo evitare per non riempire il cartellone
-              di banner.
+              Su Android è un’app nativa gratuita (Android 8.0 o successivo), scaricabile come APK direttamente da
+              yammit.app e fuori dal Google Play Store per una semplice questione di budget. Su iPhone è una web app
+              gratuita che si installa da Safari nella schermata Home, con notifiche push. YammIT! è un progetto
+              indipendente, senza pubblicità: gli store ufficiali avrebbero costi che preferiamo evitare.
             </p>
           </div>
           <div className="flex flex-col justify-between gap-3 border-t border-ink/15 pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-6">
@@ -123,7 +165,7 @@ export function AndroidApp() {
               da Safari, con notifiche:{' '}
               <button
                 type="button"
-                onClick={() => document.getElementById('iphone')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                onClick={() => scrollToSection('iphone')}
                 className="font-bold text-vermiglio underline"
               >
                 vedi i 3 passi qui sotto
@@ -344,9 +386,9 @@ export function AndroidApp() {
 
       {/* -------------------------------------------- come si installa -- */}
       <section className="mt-11 border-t-2 border-ink pt-7">
-        <p className="eyebrow">Guida rapida</p>
+        <p className="eyebrow">Guida rapida · Android</p>
         <h2 className="mt-1 font-display text-2xl leading-tight font-black text-ink sm:text-3xl">
-          Come installarla in un minuto
+          Come installare l’APK su Android in un minuto
         </h2>
         <ol className="mt-4 grid gap-3.5 sm:grid-cols-3">
           <li className="border-2 border-ink bg-paper-hi p-4">

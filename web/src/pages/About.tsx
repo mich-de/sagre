@@ -199,27 +199,24 @@ export function About() {
       </Block>
 
       {/* ------------------------------------------------------ app -- */}
-      <Block eyebrow="L’app" title="L’app per Android (e perché non è sul Play Store)">
+      <Block eyebrow="L’app" title="L’app per Android e iPhone (senza Play Store)">
         <p>
-          YammIT! c’è anche come <strong className="font-semibold text-ink">app nativa gratuita
-          esclusivamente per Android</strong>, senza pubblicità e senza account.{' '}
-          <strong className="font-semibold text-ink">Non è caricata sul Google Play Store per una
-          questione di budget</strong>: essendo un progetto locale indipendente e a zero pubblicità,
-          viene distribuita direttamente da qui, con aggiornamenti automatici
-          verificati dentro l’app.
+          YammIT! c’è come app nativa gratuita per Android (APK distribuito da qui, fuori dal Play Store per una
+          questione di budget) e come web app gratuita per iPhone, che si installa da Safari nella schermata Home.
+          Senza pubblicità e senza account.
         </p>
         <p>
           <Link
             to="/app"
             className="stamp-btn tap tap-grow inline-flex items-center gap-2 border-vermiglio bg-vermiglio px-5 py-3 text-[0.9rem] font-bold text-white"
           >
-            📲 Vedi le schermate e scarica l’app Android
+            📲 Vedi le schermate e installa l’app su Android o iPhone
           </Link>
         </p>
         <p>
-          Nella pagina dedicata trovi le <strong className="font-semibold text-ink">schermate
-          dell’app utente</strong> (Cartellone, Muro Locandine, Swipe night, Preferiti e promemoria),
-          il file APK sempre aggiornato e i 3 passaggi per installarla in un minuto.
+          Nella pagina dedicata trovi le schermate dell’app utente (Cartellone, Muro Locandine, Swipe night,
+          Preferiti e promemoria), il file APK sempre aggiornato, i 3 passaggi per installarla su Android e la
+          guida per aggiungerla alla schermata Home su iPhone.
         </p>
         <p>
           <strong className="font-semibold text-ink">Hai un iPhone o non vuoi installare APK?</strong>{' '}

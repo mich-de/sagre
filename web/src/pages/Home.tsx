@@ -794,14 +794,14 @@ export function Home() {
       <section className="no-print mt-6 flex flex-wrap items-center justify-between gap-4 border-2 border-ink bg-paper-hi p-4 shadow-[3px_3px_0_#1b2340] sm:p-5">
         <div className="min-w-0 flex-1">
           <p className="text-[0.68rem] font-black tracking-[0.14em] text-vermiglio uppercase">
-            Solo per Android · gratuita e senza pubblicità
+            Android e iPhone · gratuita e senza pubblicità
           </p>
           <p className="mt-0.5 font-display text-lg leading-snug font-black text-ink sm:text-xl">
-            C’è anche l’app YammIT! per Android
+            C’è anche l’app YammIT! per Android e iPhone
           </p>
           <p className="mt-1 text-[0.84rem] leading-relaxed text-ink-soft">
-            Con schermate, muro locandine, Swipe night e promemoria sagre. Fuori dal Play Store per questione di budget:
-            si scarica gratis da qui.
+            Su Android scarichi l’APK gratis; su iPhone la installi come web app da Safari. Con schermate, muro
+            locandine, Swipe night e promemoria sagre. Fuori dal Play Store per questione di budget.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -810,7 +810,7 @@ export function Home() {
             className="stamp-btn tap inline-flex items-center gap-2 border-2 border-ink bg-vermiglio px-4 py-2.5 text-[0.85rem] font-black text-white shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:bg-ink hover:text-limone"
           >
             <Smartphone size={16} strokeWidth={2.5} aria-hidden />
-            <span>Schermate e download APK</span>
+            <span>Schermate, APK e web app</span>
           </Link>
           <Link
             to="/app?sezione=caffe"
