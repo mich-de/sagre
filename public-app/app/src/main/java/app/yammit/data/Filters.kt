@@ -32,4 +32,8 @@ object BrunchVigilie {
         val current = LocalDate.of(today.year, month, day)
         return if (current.isBefore(today)) current.plusYears(1) else current
     }
+
+    /** Periodo natalizio (1 dicembre - 6 gennaio): fuori da qui i tasti non compaiono. */
+    fun isPeriod(today: LocalDate): Boolean =
+        today.monthValue == 12 || (today.monthValue == 1 && today.dayOfMonth <= 6)
 }

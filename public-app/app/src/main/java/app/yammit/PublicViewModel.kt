@@ -583,9 +583,11 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
         indexedVisible.map { it.event }
     }
 
-    /** Tasti brunch delle vigilie: compaiono solo se quel giorno ha davvero eventi. */
+    /** Tasti brunch delle vigilie: compaiono solo nel periodo natalizio (1 dicembre - 6 gennaio)
+     *  e solo se quel giorno ha davvero eventi. */
     val brunchVigilie: List<BrunchVigiliaShortcut> by derivedStateOf {
         val today = EventDates.todayInRome()
+        if (!BrunchVigilie.isPeriod(today)) return@derivedStateOf emptyList()
         BrunchVigilie.RECURRENCES.mapNotNull { recurrence ->
             val date = BrunchVigilie.nextDate(today, recurrence.month, recurrence.day)
             val count = indexedVisible.count { item ->

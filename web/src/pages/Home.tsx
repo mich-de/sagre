@@ -44,7 +44,7 @@ import {
   type BrunchVigiliaShortcut,
 } from '../lib/filters'
 import { PLACE_AREAS, QUICK_TOWNS, collectPlaces, inPlace, normalizePlace, placeOf } from '../lib/places'
-import { addDays, eventDayCount, eventStart, isOngoing, isOver, isoDay, nextMonthDay, occursOn, parseEventDate, shortDate, shortRange } from '../lib/dates'
+import { addDays, eventDayCount, eventStart, isChristmasPeriod, isOngoing, isOver, isoDay, nextMonthDay, occursOn, parseEventDate, shortDate, shortRange } from '../lib/dates'
 import { resolvePoster } from '../lib/postersPure'
 import { PosterImg } from '../components/PosterImg'
 import { StandardPoster } from '../components/StandardPoster'
@@ -152,10 +152,11 @@ export function Home() {
   const tomorrowDate = useMemo(() => addDays(nowDate, 1), [nowDate])
   const tomorrowIso = useMemo(() => isoDay(tomorrowDate), [tomorrowDate])
 
-  /* Tasti rapidi per i brunch delle due vigilie: compaiono solo se il
-     cartellone ha davvero eventi in quel giorno, così dopo la festa non
-     restano pulsanti che portano a zero risultati. */
+  /* Tasti rapidi per i brunch delle due vigilie: compaiono solo nel periodo
+     natalizio (1 dicembre - 6 gennaio) e solo se quel giorno ha davvero eventi
+     in cartellone, così fuori stagione non restano pulsanti inutili. */
   const brunchVigilie = useMemo<BrunchVigiliaShortcut[]>(() => {
+    if (!isChristmasPeriod(nowDate)) return []
     return BRUNCH_VIGILIE.map((v) => {
       const day = nextMonthDay(v.month, v.day, nowDate)
       const dayDate = parseEventDate(day)

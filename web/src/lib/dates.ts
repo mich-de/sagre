@@ -72,6 +72,13 @@ export function isoDay(d: Date): string {
   return `${d.getFullYear()}-${m}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+/** Vero nel periodo natalizio (1 dicembre - 6 gennaio): i tasti brunch
+ *  delle vigilie compaiono solo in questa finestra. */
+export function isChristmasPeriod(now: Date = new Date()): boolean {
+  const month = now.getMonth() + 1
+  return month === 12 || (month === 1 && now.getDate() <= 6)
+}
+
 /** Prossima ricorrenza (oggi compreso) di un giorno di calendario, come
  *  "AAAA-MM-GG": serve ai tasti rapidi delle vigilie, che non devono fissare
  *  l'anno nel codice. */
