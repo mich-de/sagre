@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { BrandMark, Wordmark } from '../components/BrandMark'
 import { DonateCoffeeCard } from '../components/DonateCoffeeCard'
+import { IphoneApp } from '../components/IphoneApp'
 import { FALLBACK_USER_APP, fetchUserAppRelease, type UserAppRelease } from '../lib/donate'
 
 export function AndroidApp() {
@@ -118,8 +119,16 @@ export function AndroidApp() {
               </p>
             </div>
             <p className="border border-ink/20 bg-paper px-3 py-2 text-[0.8rem] leading-snug text-ink-soft">
-              <strong className="text-ink">Hai un iPhone?</strong> Apri <span data-no-translate>yammit.app</span> in
-              Safari → tocca <em>Condividi</em> → <em>Aggiungi alla schermata Home</em>, oppure{' '}
+              <strong className="text-ink">Hai un iPhone?</strong> YammIT! si installa come web app gratuita
+              da Safari, con notifiche:{' '}
+              <button
+                type="button"
+                onClick={() => document.getElementById('iphone')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="font-bold text-vermiglio underline"
+              >
+                vedi i 3 passi qui sotto
+              </button>
+              , oppure{' '}
               <Link to="/cosa-e" className="font-bold text-vermiglio underline">
                 abbonati al calendario
               </Link>
@@ -378,6 +387,8 @@ export function AndroidApp() {
       </section>
 
       {/* --------------------------------------------- offrimi un caffè -- */}
+      <IphoneApp />
+
       <DonateCoffeeCard id="caffe" className="mt-11 scroll-mt-24" />
     </main>
   )

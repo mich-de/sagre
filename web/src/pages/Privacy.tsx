@@ -142,6 +142,12 @@ export function Privacy() {
           Analytics, Meta Pixel, né reti pubblicitarie).
         </p>
         <p>
+          Notifiche push della web app: solo se le attivi tu dal telefono, conserviamo
+          l’indirizzo tecnico di iscrizione del browser e la lingua scelta, senza nome,
+          email o posizione, per mandarti le notifiche di YammIT!. Disattivandole dalla
+          pagina App o dalle impostazioni del telefono, l’iscrizione viene cancellata.
+        </p>
+        <p>
           Poiché vengono impiegati esclusivamente strumenti tecnici necessari al funzionamento del
           sito e statistiche aggregate di prima parte prive di identificativi, la normativa non
           richiede l’esposizione di un banner di consenso all’ingresso.

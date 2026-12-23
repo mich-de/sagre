@@ -42,3 +42,6 @@ public/app/yammit/*
 
 # Immagini temporanee dello script Instagram locale
 public/posters/ig/
+
+# Generati da scripts/build-events.mjs da icons-src/*.png.b64
+public/icons/*.png

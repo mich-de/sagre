@@ -135,6 +135,20 @@ if (existsSync(postersSrc)) {
 for (const f of readdirSync(postersOut).filter((f) => f.endsWith('.svg'))) rmSync(join(postersOut, f))
 console.log(`locandine WebP: ${posterCount}`)
 
+// Icone PWA PNG (iPhone Home): sorgenti testo icons-src/*.png.b64 decodificate
+// in public/icons/*.png (push GitHub solo UTF-8, come le locandine).
+const iconsSrc = join(root, 'icons-src')
+const iconsOut = join(root, 'public', 'icons')
+mkdirSync(iconsOut, { recursive: true })
+let iconCount = 0
+if (existsSync(iconsSrc)) {
+  for (const f of readdirSync(iconsSrc).filter((f) => f.endsWith('.png.b64'))) {
+    writeFileSync(join(iconsOut, f.slice(0, -4)), Buffer.from(readFileSync(join(iconsSrc, f), 'utf8').trim(), 'base64'))
+    iconCount++
+  }
+}
+console.log(`icone PWA PNG: ${iconCount}`)
+
 // Anteprime social (WhatsApp/Facebook): NON leggono WebP ne' SVG, vogliono
 // JPG/PNG sotto ~300 KB. Da ogni locandina WebP generiamo una JPG in
 // public/og/ (max 800px, qualita' 78) usata solo come og:image; sul sito
