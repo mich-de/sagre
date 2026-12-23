@@ -3084,6 +3084,30 @@
       "keywords": "calcetto paradiso meta campo sportivo calcio a 5 tornei beach volley party eventi via cristoforo colombo",
       "label": "Instagram · Campo sportivo",
       "group": "calcetto-paradiso-meta"
+    },
+    {
+      "id": "crew-bar-meta-instagram",
+      "name": "Crew Bar",
+      "detail": "@crew_bar_meta",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "crew_bar_meta",
+      "town": "Meta",
+      "keywords": "crew bar meta marina spiaggia cocktail bar club brunch dj eventi via dei naviganti metesi",
+      "label": "Instagram · Locale",
+      "group": "crew-bar-meta"
+    },
+    {
+      "id": "crew-bar-meta-sito",
+      "name": "Crew Bar",
+      "detail": "crewbarmeta.it",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "https://crewbarmeta.it/",
+      "town": "Meta",
+      "keywords": "crew bar meta marina spiaggia cocktail bar club brunch dj eventi via dei naviganti metesi",
+      "label": "Sito · Locale",
+      "group": "crew-bar-meta"
     }
   ],
   "aliases": [
