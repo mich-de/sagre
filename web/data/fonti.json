@@ -3108,6 +3108,18 @@
       "keywords": "crew bar meta marina spiaggia cocktail bar club brunch dj eventi via dei naviganti metesi",
       "label": "Sito · Locale",
       "group": "crew-bar-meta"
+    },
+    {
+      "id": "rough-cuts-instagram",
+      "name": "Rough Cuts",
+      "detail": "@roughcuts2025",
+      "category": "organizzatori",
+      "platform": "instagram",
+      "handle": "roughcuts2025",
+      "town": "Meta",
+      "keywords": "rough cuts vinili vinyl only dj francesco romano kobold crew bar meta wave collective",
+      "label": "Instagram · Organizzatore",
+      "group": "rough-cuts"
     }
   ],
   "aliases": [
