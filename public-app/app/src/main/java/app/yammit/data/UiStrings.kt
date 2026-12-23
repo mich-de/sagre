@@ -52,6 +52,8 @@ object UiStrings {
         "weekend_short" to listOf("Weekend", "Weekend", "Finde", "Fim de semana"),
         "range_week" to listOf("Prossimi 7 giorni", "Next 7 days", "Próximos 7 días", "Próximos 7 dias"),
         "range_custom" to listOf("Data o periodo", "Date or period", "Fecha o período", "Data ou período"),
+        "brunch_vigilia_natale" to listOf("Brunch della Vigilia di Natale", "Christmas Eve brunch", "Brunch de Nochebuena", "Brunch de Véspera de Natal"),
+        "brunch_vigilia_capodanno" to listOf("Brunch della Vigilia di Capodanno", "New Year's Eve brunch", "Brunch de Nochevieja", "Brunch de Passagem de Ano"),
         "sort_next" to listOf("Prima i prossimi", "Next first", "Primero los próximos", "Primeiro os próximos"),
         "sort_recent" to listOf("Ultimi aggiunti", "Recently added", "Últimos añadidos", "Últimos adicionados"),
         "sort_alpha" to listOf("Ordine alfabetico", "Alphabetical", "Orden alfabético", "Ordem alfabética"),

@@ -11,6 +11,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.yammit.data.AppPrefs
 import app.yammit.data.AppUpdateInfo
+import app.yammit.data.BrunchVigiliaShortcut
+import app.yammit.data.BrunchVigilie
 import app.yammit.data.Categorize
 import app.yammit.data.ChangelogEntry
 import app.yammit.data.DonateLinks
@@ -521,6 +523,27 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
         page = 0
     }
 
+    fun isBrunchVigiliaActive(date: LocalDate): Boolean =
+        categoryKey == BrunchVigilie.CATEGORY_KEY &&
+            range == TimeRange.CUSTOM &&
+            fromDate == date &&
+            toDate == date
+
+    fun toggleBrunchVigilia(date: LocalDate) {
+        if (isBrunchVigiliaActive(date)) {
+            categoryKey = null
+            range = TimeRange.UPCOMING
+            fromDate = null
+            toDate = null
+        } else {
+            categoryKey = BrunchVigilie.CATEGORY_KEY
+            range = TimeRange.CUSTOM
+            fromDate = date
+            toDate = date
+        }
+        page = 0
+    }
+
     fun updatePlace(value: String) {
         place = value
         page = 0
@@ -558,6 +581,24 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
 
     val visibleEvents: List<Event> by derivedStateOf {
         indexedVisible.map { it.event }
+    }
+
+    /** Tasti brunch delle vigilie: compaiono solo se quel giorno ha davvero eventi. */
+    val brunchVigilie: List<BrunchVigiliaShortcut> by derivedStateOf {
+        val today = EventDates.todayInRome()
+        BrunchVigilie.RECURRENCES.mapNotNull { recurrence ->
+            val date = BrunchVigilie.nextDate(today, recurrence.month, recurrence.day)
+            val count = indexedVisible.count { item ->
+                item.categoryKey == BrunchVigilie.CATEGORY_KEY &&
+                    !item.startDate.isAfter(date) &&
+                    !item.endInclusiveDate.isBefore(date)
+            }
+            if (count > 0) {
+                BrunchVigiliaShortcut(recurrence.key, recurrence.labelKey, date, count)
+            } else {
+                null
+            }
+        }
     }
 
     val activePlaces: List<String> by derivedStateOf {

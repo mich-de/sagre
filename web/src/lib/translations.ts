@@ -21,6 +21,8 @@ export const TRANSLATIONS: Record<string, TranslationEntry> = {
   "Presepe vivente": { en: "Presepe vivente (living nativity scene)", es: "Presepe vivente (belén viviente)", pt: "Presepe vivente (presépio vivo)" },
   "Concerti": { en: "Concerts", es: "Conciertos", pt: "Concertos" },
   "Brunch natalizi": { en: "Christmas brunches", es: "Brunches navideños", pt: "Brunches de Natal" },
+  "Brunch della Vigilia di Natale": { en: "Christmas Eve brunch", es: "Brunch de Nochebuena", pt: "Brunch de Véspera de Natal" },
+  "Brunch della Vigilia di Capodanno": { en: "New Year's Eve brunch", es: "Brunch de Nochevieja", pt: "Brunch de Passagem de Ano" },
   "Cenoni di Capodanno": { en: "New Year's Eve dinners", es: "Cenas de Nochevieja", pt: "Jantares de passagem de ano" },
   "Sagre ed eventi culinari": { en: "Sagre (local food festivals) and food events", es: "Sagre (fiestas gastronómicas locales) y eventos culinarios", pt: "Sagre (festas gastronómicas locais) e eventos gastronómicos" },
   "Musica": { en: "Music", es: "Música", pt: "Música" },

@@ -155,7 +155,7 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
                 }
             }
 
-            // 4 riquadri rapidi + fascia zone: nascosti mentre si cerca testo così
+            // 4 riquadri rapidi + tasti brunch delle vigilie + fascia zone: nascosti mentre si cerca testo così
             // i risultati compaiono subito sotto la barra di ricerca anche con la tastiera aperta.
             if (!vm.loading && vm.events.isNotEmpty() && !isSearching) {
                 item(key = "quick_windows") {
@@ -171,6 +171,12 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
                         },
                         modifier = Modifier.padding(horizontal = 14.dp),
                     )
+                }
+
+                if (vm.brunchVigilie.isNotEmpty()) {
+                    item(key = "brunch_vigilie") {
+                        BrunchVigilieGrid(vm = vm, modifier = Modifier.padding(horizontal = 14.dp))
+                    }
                 }
 
                 // Fascia rapida Zona / paese: Penisola Sorrentina, Costiera Amalfitana e comuni principali
@@ -382,6 +388,24 @@ fun EventsScreen(vm: PublicViewModel, onEnableNotifications: () -> Unit) {
 }
 
 @Composable
+private fun BrunchVigilieGrid(vm: PublicViewModel, modifier: Modifier = Modifier) {
+    val lang = vm.lang
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (shortcut in vm.brunchVigilie) {
+            WindowCounterCard(
+                label = UiStrings.t(lang, shortcut.labelKey),
+                count = shortcut.count,
+                active = vm.isBrunchVigiliaActive(shortcut.date),
+                accentBg = Color(0xFF73480B),
+                accentFg = PaperHi,
+                onClick = { vm.toggleBrunchVigilia(shortcut.date) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
 private fun QuickWindowsGrid(
     lang: String,
     selected: TimeRange,
@@ -567,10 +591,12 @@ private fun ActiveFilterBanner(
     modifier: Modifier = Modifier,
 ) {
     val lang = vm.lang
+    val customDay = vm.fromDate?.takeIf { vm.range == TimeRange.CUSTOM && it == vm.toDate }
+    val activeRangeText = customDay?.let { EventDates.formatDay(it, lang) } ?: rangeLabel(lang, vm.range)
     val parts = buildList {
         vm.categoryKey?.let { add(Categorize.label(lang, it)) }
         if (vm.place.isNotBlank()) add(vm.place)
-        if (vm.range != TimeRange.UPCOMING) add(rangeLabel(lang, vm.range))
+        if (vm.range != TimeRange.UPCOMING) add(activeRangeText)
         if (vm.query.isNotBlank()) add("“${vm.query.trim()}”")
     }
     val shape = RoundedCornerShape(18.dp)
@@ -626,7 +652,7 @@ private fun ActiveFilterBanner(
                 RemovableDarkPill(text = Categorize.label(lang, key), onRemove = { vm.setCategory(null) })
             }
             if (vm.range != TimeRange.UPCOMING) {
-                RemovableDarkPill(text = rangeLabel(lang, vm.range), onRemove = { vm.updateRange(TimeRange.UPCOMING) })
+                RemovableDarkPill(text = activeRangeText, onRemove = { vm.updateRange(TimeRange.UPCOMING) })
             }
             if (vm.query.isNotBlank()) {
                 RemovableDarkPill(text = "“${vm.query.trim()}”", onRemove = { vm.updateQuery("") })
@@ -1435,6 +1461,20 @@ private fun FilterSheetContent(vm: PublicViewModel, onClose: () -> Unit) {
                 onPick = { picking = "to" },
                 onClear = { vm.updateToDate(null) },
             )
+        }
+        val brunchVigilie = vm.brunchVigilie
+        if (brunchVigilie.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (shortcut in brunchVigilie) {
+                    YammChip(
+                        text = UiStrings.t(lang, shortcut.labelKey),
+                        selected = vm.isBrunchVigiliaActive(shortcut.date),
+                        onClick = { vm.toggleBrunchVigilia(shortcut.date) },
+                        dotColor = Color(0xFF73480B),
+                        selectedColor = Limone,
+                    )
+                }
+            }
         }
 
         FieldLabel(UiStrings.t(lang, "category"))

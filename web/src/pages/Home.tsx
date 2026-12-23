@@ -33,9 +33,18 @@ import { downloadIcs, icsFileName } from '../lib/ics'
 import { SubscribeCalendar } from '../components/SubscribeCalendar'
 import { categorize, categoryByKey } from '../lib/categorize'
 import { useSearchStats } from '../lib/searchStats'
-import { LIST_PAGE_SIZE, RANGES, inTimeRange, sortEvents, toggleCategory } from '../lib/filters'
+import {
+  BRUNCH_CATEGORY_KEY,
+  BRUNCH_VIGILIE,
+  LIST_PAGE_SIZE,
+  RANGES,
+  inTimeRange,
+  sortEvents,
+  toggleCategory,
+  type BrunchVigiliaShortcut,
+} from '../lib/filters'
 import { PLACE_AREAS, QUICK_TOWNS, collectPlaces, inPlace, normalizePlace, placeOf } from '../lib/places'
-import { addDays, eventDayCount, eventStart, isOngoing, isOver, isoDay, occursOn, shortRange } from '../lib/dates'
+import { addDays, eventDayCount, eventStart, isOngoing, isOver, isoDay, nextMonthDay, occursOn, parseEventDate, shortDate, shortRange } from '../lib/dates'
 import { resolvePoster } from '../lib/postersPure'
 import { PosterImg } from '../components/PosterImg'
 import { StandardPoster } from '../components/StandardPoster'
@@ -142,6 +151,22 @@ export function Home() {
   const todayIso = useMemo(() => isoDay(nowDate), [nowDate])
   const tomorrowDate = useMemo(() => addDays(nowDate, 1), [nowDate])
   const tomorrowIso = useMemo(() => isoDay(tomorrowDate), [tomorrowDate])
+
+  /* Tasti rapidi per i brunch delle due vigilie: compaiono solo se il
+     cartellone ha davvero eventi in quel giorno, così dopo la festa non
+     restano pulsanti che portano a zero risultati. */
+  const brunchVigilie = useMemo<BrunchVigiliaShortcut[]>(() => {
+    return BRUNCH_VIGILIE.map((v) => {
+      const day = nextMonthDay(v.month, v.day, nowDate)
+      const dayDate = parseEventDate(day)
+      const count = currentEvents.filter((event) => {
+        if (!occursOn(event, dayDate)) return false
+        const extras = extrasOf(event.id)
+        return categorize(event.title, event.description, extras.category).key === BRUNCH_CATEGORY_KEY
+      }).length
+      return { key: v.key, label: v.label, day, count }
+    }).filter((v) => v.count > 0)
+  }, [currentEvents, extrasOf, nowDate])
 
   const today = useMemo(
     () => sortEvents(timeBaseEvents.filter((e) => occursOn(e, nowDate)), 'prossimi'),
@@ -283,8 +308,10 @@ export function Home() {
       ? 'Domani'
       : range === 'intervallo'
         ? from && to && from !== to
-          ? `${from} → ${to}`
-          : from || to || 'Intervallo'
+          ? `${shortDate(from)} → ${shortDate(to)}`
+          : from || to
+            ? shortDate(from || to)
+            : 'Intervallo'
         : range !== 'futuri'
           ? (RANGES.find((r) => r.key === range)?.label ?? range)
           : ''
@@ -630,6 +657,7 @@ export function Home() {
               onChange={set}
               onClear={clear}
               places={places}
+              brunchVigilie={brunchVigilie}
               filtering={filtering}
               shown={filtered.length}
               total={currentEvents.length}

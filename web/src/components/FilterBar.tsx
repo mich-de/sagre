@@ -6,9 +6,11 @@ import { Search, X, LayoutGrid, Rows3, Map as MapIcon, ArrowDownWideNarrow, Slid
 import { ExactDayPicker, PlacePicker } from './FilterControls'
 import { CATEGORIES } from '../lib/categorize'
 import {
+  BRUNCH_CATEGORY_KEY,
   RANGES,
   SORTS,
   toggleCategory,
+  type BrunchVigiliaShortcut,
   type CalendarViewMode,
   type SortKey,
   type TimeRange,
@@ -21,6 +23,8 @@ interface FilterBarProps {
   onClear: () => void
   /** I paesi ricavati dagli eventi, non un elenco scritto a mano. */
   places: string[]
+  /** Tasti brunch delle vigilie: già filtrati a chi ha eventi in cartellone. */
+  brunchVigilie: BrunchVigiliaShortcut[]
   filtering: boolean
   shown: number
   total: number
@@ -37,7 +41,7 @@ const isoDay = (offset: number) => {
  *  mobile — chip rapidi in riga scorrevole e pannello che scorre come un
  *  manifesto: bottom-sheet dal basso sul telefono, drawer da destra su
  *  desktop. I filtri si applicano subito; «Mostra N eventi» chiude. */
-export function FilterBar({ filters, onChange, onClear, places, filtering, shown, total }: FilterBarProps) {
+export function FilterBar({ filters, onChange, onClear, places, brunchVigilie, filtering, shown, total }: FilterBarProps) {
   const { query, categories, range, from, to, place, sort, view, ai } = filters
   const list = view === 'list'
   const todayIso = isoDay(0)
@@ -51,6 +55,7 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
   const isToday = range === 'intervallo' && from === todayIso && to === todayIso
   const isTomorrow = range === 'intervallo' && from === tomorrowIso && to === tomorrowIso
   const exactDay = range === 'intervallo' && from && from === to ? from : ''
+  const brunchColor = CATEGORIES.find((c) => c.key === BRUNCH_CATEGORY_KEY)?.color ?? '#8A5A12'
 
   /* "/" porta il cursore nella ricerca, come su ogni sito che si sfoglia. */
   useEffect(() => {
@@ -90,6 +95,27 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
     day
       ? onChange({ range: 'intervallo', from: day, to: day, view: view === 'grid' ? 'list' : view })
       : onChange({ range: 'futuri', from: '', to: '' })
+
+  const vigiliaActive = (day: string) =>
+    categories.length === 1 &&
+    categories[0] === BRUNCH_CATEGORY_KEY &&
+    range === 'intervallo' &&
+    from === day &&
+    to === day
+
+  const toggleVigilia = (day: string) => {
+    if (vigiliaActive(day)) {
+      onChange({ categories: [], range: 'futuri', from: '', to: '' })
+      return
+    }
+    onChange({
+      categories: [BRUNCH_CATEGORY_KEY],
+      range: 'intervallo',
+      from: day,
+      to: day,
+      view: view === 'grid' ? 'list' : view,
+    })
+  }
 
   const filterButton = (extraClass: string) => (
     <button
@@ -166,6 +192,16 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
             <PlacePicker value={place} places={places} onChange={(value) => onChange({ place: value })} />
           )}
           <span aria-hidden className="mx-0.5 hidden h-6 w-0.5 shrink-0 bg-ink/20 lg:block" />
+          {brunchVigilie.map((v) => (
+            <QuickChip
+              key={`brunch-${v.key}`}
+              active={vigiliaActive(v.day)}
+              color={brunchColor}
+              onClick={() => toggleVigilia(v.day)}
+            >
+              {v.label}
+            </QuickChip>
+          ))}
           {CATEGORIES.slice(0, 6).map((c) => {
             const on = categories.includes(c.key)
             return (
@@ -276,6 +312,15 @@ export function FilterBar({ filters, onChange, onClear, places, filtering, shown
                         <X size={12} /> Date
                       </button>
                     )}
+                  </div>
+                )}
+                {brunchVigilie.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {brunchVigilie.map((v) => (
+                      <PanelChip key={`panel-brunch-${v.key}`} active={vigiliaActive(v.day)} onClick={() => toggleVigilia(v.day)}>
+                        {v.label}
+                      </PanelChip>
+                    ))}
                   </div>
                 )}
               </Section>

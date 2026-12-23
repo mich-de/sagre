@@ -72,6 +72,18 @@ export function isoDay(d: Date): string {
   return `${d.getFullYear()}-${m}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+/** Prossima ricorrenza (oggi compreso) di un giorno di calendario, come
+ *  "AAAA-MM-GG": serve ai tasti rapidi delle vigilie, che non devono fissare
+ *  l'anno nel codice. */
+export function nextMonthDay(month: number, day: number, now: Date = new Date()): string {
+  const today = startOfDay(now)
+  const current = new Date(today.getFullYear(), month - 1, day)
+  const date = current < today
+    ? new Date(today.getFullYear() + 1, month - 1, day)
+    : current
+  return isoDay(date)
+}
+
 /** Il prossimo fine settimana: sabato e domenica imminenti. Se oggi è
  *  sabato o domenica è il resto di quello corrente, non il prossimo. */
 export function weekendWindow(now: Date = new Date()): { from: Date; to: Date } {

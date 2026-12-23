@@ -40,6 +40,21 @@ export const SORTS: Array<{ key: SortKey; label: string }> = [
   { key: 'alfabetico', label: 'Ordine alfabetico' },
 ]
 
+/** Tasti rapidi per i brunch delle due vigilie (richiesta Michele 23/12):
+ *  categoria brunch più il giorno esatto, senza cambiare le categorie del
+ *  cartellone. L'anno si ricava da oggi, così il tasto non scade. */
+export const BRUNCH_CATEGORY_KEY = 'brunch-natalizi'
+export interface BrunchVigiliaShortcut {
+  key: string
+  label: string
+  day: string
+  count: number
+}
+export const BRUNCH_VIGILIE: Array<{ key: string; label: string; month: number; day: number }> = [
+  { key: 'vigilia-natale', label: 'Brunch della Vigilia di Natale', month: 12, day: 24 },
+  { key: 'vigilia-capodanno', label: 'Brunch della Vigilia di Capodanno', month: 12, day: 31 },
+]
+
 /** Finestra temporale dell'elenco. L'intervallo su misura si misura sulla
  *  sovrapposizione, non sull'inizio: una sagra di tre giorni che comincia il
  *  giorno prima del "da" è comunque in cartellone dentro l'intervallo. */
