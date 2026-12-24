@@ -3168,6 +3168,18 @@
       "keywords": "comune ravello natale capodanno eventi programma",
       "label": "Sito web",
       "group": "comune-ravello"
+    },
+    {
+      "id": "presepe-vivente-pimonte-instagram",
+      "name": "Presepe Vivente Pimonte",
+      "detail": "Valle Lavatoio, Pimonte · Solo per Amore",
+      "category": "organizzatori",
+      "platform": "instagram",
+      "handle": "presepevivente_pimonte",
+      "town": "Pimonte",
+      "keywords": "presepe vivente pimonte valle lavatoio solo per amore natale",
+      "label": "Instagram · Organizzatori",
+      "group": "presepe-vivente-pimonte"
     }
   ],
   "aliases": [
