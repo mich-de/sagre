@@ -3303,6 +3303,78 @@
    "keywords": "mamma mia che panino panino brunch villa fondi la serra piano sorrento vespe",
    "label": "Instagram · Panini ed eventi",
    "group": "mamma-mia-che-panino"
+  },
+  {
+   "id": "bistrot-la-piazzetta-instagram",
+   "name": "Bistrot la Piazzetta",
+   "detail": "@bistrotlapiazzetta",
+   "category": "hotel-locali",
+   "platform": "instagram",
+   "handle": "bistrotlapiazzetta",
+   "town": "Vico Equense",
+   "keywords": "bistrot la piazzetta vico equense piazzetta croce brunch mangia bevi drink assaggi auguri",
+   "label": "Instagram · Locale",
+   "group": "bistrot-la-piazzetta"
+  },
+  {
+   "id": "mamma-che-pasta-instagram",
+   "name": "Mamma Che Pasta",
+   "detail": "@mammachepastasorrento",
+   "category": "hotel-locali",
+   "platform": "instagram",
+   "handle": "mammachepastasorrento",
+   "town": "Sorrento",
+   "keywords": "mamma che pasta sorrento via fuorimura pastificio pasta fresca brunch pasta patate struffoli",
+   "label": "Instagram · Pastificio e cucina",
+   "group": "mamma-che-pasta"
+  },
+  {
+   "id": "mamma-che-pasta-sito",
+   "name": "Mamma Che Pasta",
+   "detail": "mammachepasta.it",
+   "category": "hotel-locali",
+   "platform": "web",
+   "url": "https://www.mammachepasta.it",
+   "town": "Sorrento",
+   "keywords": "mamma che pasta sorrento via fuorimura pastificio pasta fresca brunch pasta patate struffoli",
+   "label": "Sito · Locale",
+   "group": "mamma-che-pasta"
+  },
+  {
+   "id": "lieve-sorrento-instagram",
+   "name": "Lieve",
+   "detail": "@impastolieve",
+   "category": "hotel-locali",
+   "platform": "instagram",
+   "handle": "impastolieve",
+   "town": "Sorrento",
+   "keywords": "lieve impasto lieve sorrento via degli aranci pizza cucina brunch fine anno senza glutine",
+   "label": "Instagram · Locale",
+   "group": "lieve-sorrento"
+  },
+  {
+   "id": "lieve-sorrento-sito",
+   "name": "Lieve",
+   "detail": "impastolieve.it",
+   "category": "hotel-locali",
+   "platform": "web",
+   "url": "https://www.impastolieve.it/",
+   "town": "Sorrento",
+   "keywords": "lieve impasto lieve sorrento via degli aranci pizza cucina brunch fine anno senza glutine",
+   "label": "Sito · Locale",
+   "group": "lieve-sorrento"
+  },
+  {
+   "id": "aurora-wine-sorrento-instagram",
+   "name": "Aurora Wine",
+   "detail": "@aurorawinesorrento",
+   "category": "hotel-locali",
+   "platform": "instagram",
+   "handle": "aurorawinesorrento",
+   "town": "Sorrento",
+   "keywords": "aurora wine sorrento piazza tasso wine restaurant brunch cuoppo vino aurora group",
+   "label": "Instagram · Wine restaurant",
+   "group": "aurora-wine-sorrento"
   }
  ],
  "aliases": [
