@@ -3120,6 +3120,30 @@
       "keywords": "rough cuts vinili vinyl only dj francesco romano kobold crew bar meta wave collective",
       "label": "Instagram · Organizzatore",
       "group": "rough-cuts"
+    },
+    {
+      "id": "comune-boscoreale-web",
+      "name": "Comune di Boscoreale",
+      "detail": "comune.boscoreale.na.it",
+      "category": "comuni",
+      "platform": "web",
+      "url": "https://www.comune.boscoreale.na.it/",
+      "town": "Boscoreale",
+      "keywords": "comune boscoreale eventi natale magia presepe vivente marchesa teatro minerva programma",
+      "label": "Sito web",
+      "group": "comune-boscoreale"
+    },
+    {
+      "id": "duel-club-web",
+      "name": "Duel Club",
+      "detail": "duelclub.it",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "https://duelclub.it/",
+      "town": "Pozzuoli",
+      "keywords": "duel club pozzuoli napoli club dj maya elements ayra serate eventi",
+      "label": "Sito web",
+      "group": "duel-club"
     }
   ],
   "aliases": [
