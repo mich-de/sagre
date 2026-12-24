@@ -3182,29 +3182,16 @@
       "group": "presepe-vivente-pimonte"
     },
     {
-      "id": "il-barrio-osteria-web",
-      "name": "Il Barrio Osteria",
-      "detail": "osteriailbarrio.it",
-      "url": "https://www.osteriailbarrio.it/",
-      "platform": "web",
-      "category": "locali",
-      "keywords": "il barrio osteria cocktail bar vico equense corso filangieri aperitivo",
-      "group": "il-barrio-osteria",
-      "town": "Vico Equense",
-      "label": "Sito ufficiale"
-    },
-    {
-      "id": "il-barrio-osteria-instagram",
-      "name": "Il Barrio Osteria",
-      "detail": "@il_barrio_osteria",
-      "url": "https://www.instagram.com/il_barrio_osteria/",
+      "category": "comunita",
+      "detail": "@parrocchiadisantagata",
+      "group": "parrocchia-santagata",
+      "handle": "parrocchiadisantagata",
+      "id": "parrocchia-santagata-instagram",
+      "keywords": "parrocchia sant agata due golfi teatro forever oratorio confraternita rosario eventi",
+      "label": "Instagram · Comunità",
+      "name": "Parrocchia di Sant'Agata sui Due Golfi",
       "platform": "instagram",
-      "category": "locali",
-      "keywords": "il barrio osteria cocktail bar vico equense corso filangieri aperitivo instagram",
-      "group": "il-barrio-osteria",
-      "town": "Vico Equense",
-      "label": "Instagram · Locale",
-      "handle": "il_barrio_osteria"
+      "town": "Sant'Agata sui Due Golfi"
     }
   ],
   "aliases": [
