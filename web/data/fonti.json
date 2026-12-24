@@ -3180,6 +3180,31 @@
       "keywords": "presepe vivente pimonte valle lavatoio solo per amore natale",
       "label": "Instagram · Organizzatori",
       "group": "presepe-vivente-pimonte"
+    },
+    {
+      "id": "il-barrio-osteria-web",
+      "name": "Il Barrio Osteria",
+      "detail": "osteriailbarrio.it",
+      "url": "https://www.osteriailbarrio.it/",
+      "platform": "web",
+      "category": "locali",
+      "keywords": "il barrio osteria cocktail bar vico equense corso filangieri aperitivo",
+      "group": "il-barrio-osteria",
+      "town": "Vico Equense",
+      "label": "Sito ufficiale"
+    },
+    {
+      "id": "il-barrio-osteria-instagram",
+      "name": "Il Barrio Osteria",
+      "detail": "@il_barrio_osteria",
+      "url": "https://www.instagram.com/il_barrio_osteria/",
+      "platform": "instagram",
+      "category": "locali",
+      "keywords": "il barrio osteria cocktail bar vico equense corso filangieri aperitivo instagram",
+      "group": "il-barrio-osteria",
+      "town": "Vico Equense",
+      "label": "Instagram · Locale",
+      "handle": "il_barrio_osteria"
     }
   ],
   "aliases": [
