@@ -558,8 +558,10 @@
    "platform": "instagram",
    "handle": "blossoms.pub",
    "town": "Piano di Sorrento",
-   "keywords": "pub serate",
-   "label": "Instagram · Locale"
+   "keywords": "blossoms pub piano di sorrento via cavone pub pizze panini giochi cucu serate",
+   "label": "Instagram · Locale",
+   "group": "blossoms-pub-piano",
+   "detail": "@blossoms.pub"
   },
   {
    "id": "locale-whitebar-piano",
@@ -3375,6 +3377,18 @@
    "keywords": "aurora wine sorrento piazza tasso wine restaurant brunch cuoppo vino aurora group",
    "label": "Instagram · Wine restaurant",
    "group": "aurora-wine-sorrento"
+  },
+  {
+   "id": "blossoms-pub-sito",
+   "name": "Blossoms Pub",
+   "detail": "blossomspub.it",
+   "category": "hotel-locali",
+   "platform": "web",
+   "url": "https://www.blossomspub.it/",
+   "town": "Piano di Sorrento",
+   "keywords": "blossoms pub piano di sorrento via cavone pub pizze panini giochi cucu serate",
+   "label": "Sito · Locale",
+   "group": "blossoms-pub-piano"
   }
  ],
  "aliases": [
