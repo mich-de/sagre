@@ -176,6 +176,9 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
     setZoomed(false)
     setZoomScale(1); setZoomPan({ x: 0, y: 0 })
     setShared(false)
+    /* Sfogliando Prima/Dopo la nuova scheda riparte dall'alto, locandina
+       in vista: restare a metà scorrimento sembrava la stessa festa. */
+    panelRef.current?.scrollTo({ top: 0 })
   }, [event.id])
 
   /* Il fuoco entra nella scheda quando si apre e torna da dove veniva quando
@@ -218,9 +221,14 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
         }
         return
       }
-      if (!zoomed) return
-      if (e.key === 'ArrowRight') step(1)
-      if (e.key === 'ArrowLeft') step(-1)
+      if (zoomed) {
+        if (e.key === 'ArrowRight') step(1)
+        if (e.key === 'ArrowLeft') step(-1)
+        return
+      }
+      /* Fuori dall'ingrandimento le frecce sfogliano le feste dell'elenco. */
+      if (e.key === 'ArrowRight' && onNext) { e.preventDefault(); onNext() }
+      if (e.key === 'ArrowLeft' && onPrev) { e.preventDefault(); onPrev() }
     }
     window.addEventListener('keydown', onKeyDown)
     const previousOverflow = document.body.style.overflow
@@ -229,15 +237,16 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
       window.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = previousOverflow
     }
-  }, [zoomed, onClose, images.length])
+  }, [zoomed, onClose, images.length, onNext, onPrev])
 
   function step(delta: number) {
     if (images.length < 2) return
     setIndex((i) => (i + delta + images.length) % images.length)
   }
 
-  /* Un dito solo per tutto: di lato scorre le locandine, verso il basso —
-     e solo se la scheda è già in cima — la richiude come un cassetto. */
+  /* Un dito solo per tutto: di lato sfoglia locandine (sulla foto) o
+     feste (sul resto), verso il basso — e solo se la scheda è già in
+     cima — la richiude come un cassetto. */
   function onTouchStart(e: React.TouchEvent) {
     const t = e.touches[0]
     touch.current = { x: t.clientX, y: t.clientY, top: panelRef.current?.scrollTop ?? 0 }
@@ -254,7 +263,14 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
       /* Il tocco finisce comunque in un `click`: senza questa bandierina,
          scorrere le foto aprirebbe anche l'ingrandimento. */
       swiped.current = true
-      step(dx < 0 ? 1 : -1)
+      /* Sulla locandina, se ce n'è più d'una, si sfogliano le locandine;
+         sul resto della scheda (e con una locandina sola) si sfogliano
+         le feste dell'elenco filtrato: sinistra = prossima, destra =
+         precedente, senza chiudere e riaprire. */
+      const onPoster = (e.target as HTMLElement).closest('[data-poster-zone]')
+      if (onPoster && images.length > 1) step(dx < 0 ? 1 : -1)
+      else if (dx < 0) onNext?.()
+      else onPrev?.()
       return
     }
     if (dy > 90 && from.top <= 0 && Math.abs(dy) > Math.abs(dx) * 1.5) {
@@ -407,7 +423,7 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
           </div>
 
           {/* ------------------------------------------------- locandine -- */}
-          <div className="relative flex min-h-64 items-center justify-center bg-[#2b1d12]">
+          <div data-poster-zone className="relative flex min-h-64 items-center justify-center bg-[#2b1d12]">
             {current ? (
               <button
                 type="button"
@@ -713,27 +729,30 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
               </a>
             </div>
 
-            {/* Sfogliare il cartellone senza uscire dalla scheda. Non sulle
-                frecce della tastiera: lì ci scorrono già le locandine. */}
+            {/* Sfogliare il cartellone senza uscire dalla scheda: barra
+                sempre in vista in fondo (prima stava a fine scheda e non
+                si vedeva), più swipe laterale e frecce tastiera. */}
             {position && position.total > 1 && (
-              <div className="mt-1 flex items-stretch overflow-hidden border border-ink/30 bg-paper">
+              <div className="sticky bottom-0 z-20 mt-1 flex items-stretch overflow-hidden border-2 border-ink bg-paper shadow-[0_-4px_14px_rgba(27,35,64,0.25)]">
                 <button
                   type="button"
                   onClick={() => onPrev?.()}
                   disabled={!onPrev}
-                  className="flex flex-1 items-center justify-center gap-2 py-3.5 text-[0.82rem] font-bold text-ink transition hover:bg-paper-2 disabled:text-ink-faint disabled:hover:bg-transparent"
+                  aria-label="Festa precedente dell'elenco"
+                  className="flex min-h-12 flex-1 items-center justify-center gap-2 py-3.5 text-[0.9rem] font-extrabold text-ink transition hover:bg-limone/50 active:bg-limone disabled:text-ink-faint disabled:hover:bg-transparent"
                 >
                   <ArrowLeft size={14} />
                   Prima
                 </button>
                 <span className="flex shrink-0 items-center border-x border-ink/10 px-3 text-[0.72rem] font-bold tracking-[0.04em] uppercase text-ink-soft">
-                  {position.index + 1} di {position.total}
+                  {position.index + 1} di {position.total} · scorri
                 </span>
                 <button
                   type="button"
                   onClick={() => onNext?.()}
                   disabled={!onNext}
-                  className="flex flex-1 items-center justify-center gap-2 py-3.5 text-[0.82rem] font-bold text-ink transition hover:bg-paper-2 disabled:text-ink-faint disabled:hover:bg-transparent"
+                  aria-label="Festa successiva dell'elenco"
+                  className="flex min-h-12 flex-1 items-center justify-center gap-2 py-3.5 text-[0.9rem] font-extrabold text-ink transition hover:bg-limone/50 active:bg-limone disabled:text-ink-faint disabled:hover:bg-transparent"
                 >
                   Dopo
                   <ArrowRight size={14} />
