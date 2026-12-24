@@ -138,6 +138,8 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
         private set
     var selectedKey by mutableStateOf<String?>(null)
         private set
+    /** Elenco da cui è stata aperta la scheda: swipe/Prima/Dopo scorrono questo. */
+    private var detailNavigationKeys by mutableStateOf<List<String>>(emptyList())
     var discoverOpen by mutableStateOf(false)
         private set
     var discoverSeed by mutableStateOf(0)
@@ -848,19 +850,40 @@ class PublicViewModel(application: Application) : AndroidViewModel(application) 
         get() = selectedKey?.let { key -> events.firstOrNull { it.key == key } }
 
     fun openEvent(event: Event) {
+        // Scorri l'elenco filtrato corrente (es. solo brunch); fuori da lì,
+        // preferiti o tutti gli eventi visibili in ordine cronologico.
+        val filtered = filteredEventsList
+        val navigation = when {
+            filtered.any { it.key == event.key } -> filtered
+            favoriteEvents.any { it.key == event.key } -> favoriteEvents
+            else -> indexedVisible.map { it.event }
+        }
+        detailNavigationKeys = navigation.map { it.key }.distinct()
         selectedKey = event.key
+    }
+
+    val detailIndex: Int
+        get() = detailNavigationKeys.indexOf(selectedKey)
+
+    val detailTotal: Int
+        get() = detailNavigationKeys.size
+
+    fun moveDetail(delta: Int) {
+        val next = detailNavigationKeys.getOrNull(detailIndex + delta) ?: return
+        if (events.any { it.key == next }) selectedKey = next
     }
 
     fun openEventByKey(key: String): Boolean {
         val event = events.firstOrNull { it.key == key } ?: return false
         discoverOpen = false
         tab = MainTab.EVENTS
-        selectedKey = event.key
+        openEvent(event)
         return true
     }
 
     fun closeEvent() {
         selectedKey = null
+        detailNavigationKeys = emptyList()
     }
 
     fun openDiscover() {

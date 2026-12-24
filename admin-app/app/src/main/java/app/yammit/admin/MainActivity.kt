@@ -60,6 +60,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.yammit.admin.data.AdminApi
 import app.yammit.admin.data.AdminSession
 import app.yammit.admin.ui.ChangelogScreen
 import app.yammit.admin.ui.EventsScreen
@@ -93,6 +94,7 @@ private enum class AdminTab(val label: String, val icon: ImageVector) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AdminApi.init(applicationContext)
         enableEdgeToEdge()
         setContent {
             YammAdminTheme {

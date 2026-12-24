@@ -1,5 +1,6 @@
 package app.yammit.admin.data
 
+import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
@@ -16,9 +17,9 @@ class AdminApiException(
 ) : Exception(message)
 
 /**
- * Client dell'ufficio YammIT: parla con POST /api/admin-events e tiene il
- * cookie di sessione solo in memoria. Password, codice 2FA e cookie non
- * vengono mai scritti su disco né loggati.
+ * Client dell'ufficio YammIT: parla con POST /api/admin-events. Il cookie di
+ * sessione è salvato cifrato (Keystore, vedi SessionStore) così Michele non
+ * deve rifare login a ogni apertura; password e codice 2FA mai salvati/loggati.
  */
 object AdminApi {
     const val BASE_URL = "https://yammit.app"
@@ -30,8 +31,22 @@ object AdminApi {
     @Volatile
     private var sessionCookie: String? = null
 
+    @Volatile
+    private var appContext: Context? = null
+
+    /** Da chiamare all'avvio: ricarica la sessione cifrata salvata. */
+    fun init(context: Context) {
+        appContext = context.applicationContext
+        if (sessionCookie == null) sessionCookie = SessionStore.load(context.applicationContext)
+    }
+
     fun clearSession() {
         sessionCookie = null
+        appContext?.let { SessionStore.clear(it) }
+    }
+
+    private fun persistSession() {
+        appContext?.let { SessionStore.save(it, sessionCookie) }
     }
 
     suspend fun call(action: String, payload: JSONObject = JSONObject()): JSONObject = withContext(Dispatchers.IO) {
@@ -60,6 +75,7 @@ object AdminApi {
             } catch (_: Exception) {
                 JSONObject()
             }
+            if (code == 401 && action != "login") clearSession()
             if (code !in 200..299) {
                 val message = json.stringOrEmpty("error").ifBlank {
                     if (code == 404) {
@@ -160,6 +176,7 @@ object AdminApi {
                     val cookieValue = pair.substringAfter("yammit_admin=")
                     val expired = value.contains("Max-Age=0", ignoreCase = true)
                     sessionCookie = if (cookieValue.isEmpty() || expired) null else pair
+                    persistSession()
                 }
             }
             i++

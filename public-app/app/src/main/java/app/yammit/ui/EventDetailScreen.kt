@@ -39,6 +39,8 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -135,13 +137,26 @@ fun EventDetailScreen(
     val category = Categorize.of(event.title, event.description)
     val isFavorite = event.key in vm.favorites
     val now = Instant.now()
-    val scroll = rememberScrollState()
+    val scroll = remember(event.key) { ScrollState(0) }
     val posterUrls = remember(event) { EventLinks.posterUrls(event) }
     val parsedDesc = remember(display.description) { EventContacts.parse(display.description) }
     val townWeather = remember(event.location, vm.weatherSpots) {
         WeatherApi.spotForLocation(event.location, vm.weatherSpots)
     }
     var zoomIndex by remember(event.key) { mutableStateOf<Int?>(null) }
+    // Swipe laterale = festa prima/dopo nell'elenco filtrato. Con più locandine
+    // lo swipe sulla foto resta tra locandine: lì il gesto vale solo sul corpo.
+    val swipeModifier = Modifier.pointerInput(event.key, vm.detailIndex, vm.detailTotal) {
+        var totalDrag = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { totalDrag = 0f },
+            onHorizontalDrag = { _, dragAmount -> totalDrag += dragAmount },
+            onDragEnd = {
+                if (totalDrag <= -90f) vm.moveDetail(1)
+                else if (totalDrag >= 90f) vm.moveDetail(-1)
+            },
+        )
+    }
 
     // Icone di stato chiare sul velo scuro della locandina; scure quando la carta
     // scorre sotto la status bar. Al ritorno alla schermata principale tornano chiare.
@@ -159,18 +174,20 @@ fun EventDetailScreen(
         }
     }
 
+    Box(modifier = Modifier.fillMaxSize().background(Paper)) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Paper)
             .verticalScroll(scroll)
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .padding(bottom = 72.dp),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(0.9f)
-                .background(Paper2),
+                .background(Paper2)
+                .then(if (posterUrls.size <= 1) swipeModifier else Modifier),
         ) {
             if (posterUrls.isNotEmpty()) {
                 val pagerState = rememberPagerState(pageCount = { posterUrls.size })
@@ -287,6 +304,7 @@ fun EventDetailScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(swipeModifier)
                 .padding(horizontal = 16.dp)
                 .padding(top = 14.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -666,6 +684,36 @@ fun EventDetailScreen(
                 }
             }
         }
+    }
+
+    if (vm.detailTotal > 1 && vm.detailIndex >= 0) {
+        Surface(
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+            color = PaperHi,
+            border = BorderStroke(1.5.dp, Ink),
+        ) {
+            Row(
+                modifier = Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                TextButton(onClick = { vm.moveDetail(-1) }, enabled = vm.detailIndex > 0) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(UiStrings.t(lang, "detail_prev"), fontWeight = FontWeight.Black)
+                }
+                Text(
+                    text = "${vm.detailIndex + 1} / ${vm.detailTotal} · ${UiStrings.t(lang, "detail_swipe")}",
+                    fontSize = 12.sp, fontWeight = FontWeight.Black, color = InkSoft,
+                )
+                TextButton(onClick = { vm.moveDetail(1) }, enabled = vm.detailIndex < vm.detailTotal - 1) {
+                    Text(UiStrings.t(lang, "detail_next"), fontWeight = FontWeight.Black)
+                    Spacer(Modifier.width(4.dp))
+                    Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+    }
     }
 
     val activeZoom = zoomIndex

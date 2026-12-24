@@ -20,6 +20,7 @@ val yammitAdminSigning: Map<String, String> = run {
     val candidates = listOfNotNull(
         System.getenv("YAMMIT_ADMIN_SIGNING_PROPERTIES")?.let { file(it) },
         file("${System.getProperty("user.home")}/workspace/private/yammit-admin-signing/signing.properties"),
+        file("/home/hatch/workspace/private/yammit-admin-signing/signing.properties"),
     )
     val propsFile = candidates.firstOrNull { it.isFile } ?: return@run emptyMap()
     val props = Properties()
@@ -32,13 +33,14 @@ val yammitAdminKeystore = yammitAdminSigning["YAMMIT_ADMIN_KEYSTORE"]?.let { fil
 android {
     namespace = "app.yammit.admin"
     compileSdk = 36
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "app.yammit.admin"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.2.0"
+        versionCode = 8
+        versionName = "1.3.0"
     }
 
     signingConfigs {

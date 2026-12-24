@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -6,23 +7,58 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Chiave di firma stabile YammIT (fuori dal repo, mai committarla):
+// ~/workspace/private/eventi-sagre-android/signing.properties o env YAMMIT_*.
+// La 1.6.1 era firmata debug: la prima installazione con questa chiave
+// richiede disinstallare la vecchia una volta.
+val yammitSigning: Map<String, String> = run {
+    val fromEnv = listOf(
+        "YAMMIT_KEYSTORE", "YAMMIT_KEYSTORE_PASSWORD",
+        "YAMMIT_KEY_ALIAS", "YAMMIT_KEY_PASSWORD",
+    ).mapNotNull { k -> System.getenv(k)?.takeIf { it.isNotBlank() }?.let { k to it } }.toMap()
+    if (fromEnv.size == 4) return@run fromEnv
+    val candidates = listOfNotNull(
+        System.getenv("YAMMIT_SIGNING_PROPERTIES")?.let { file(it) },
+        file("${System.getProperty("user.home")}/workspace/private/eventi-sagre-android/signing.properties"),
+        file("/home/hatch/workspace/private/eventi-sagre-android/signing.properties"),
+    )
+    val propsFile = candidates.firstOrNull { it.isFile } ?: return@run emptyMap()
+    val props = Properties()
+    propsFile.inputStream().use { props.load(it) }
+    props.stringPropertyNames().associateWith { props.getProperty(it).trim() }
+}
+val yammitKeystore = yammitSigning["YAMMIT_KEYSTORE"]?.let { file(it) }?.takeIf { it.isFile }
+
 android {
     namespace = "app.yammit"
     compileSdk = 36
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "app.yammit"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.6.1"
+        versionCode = 10
+        versionName = "1.7.0"
+    }
+
+    signingConfigs {
+        if (yammitKeystore != null) {
+            create("yammit") {
+                storeFile = yammitKeystore
+                storePassword = yammitSigning["YAMMIT_KEYSTORE_PASSWORD"]
+                keyAlias = yammitSigning["YAMMIT_KEY_ALIAS"] ?: "eventi-sagre"
+                keyPassword = yammitSigning["YAMMIT_KEY_PASSWORD"]
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("yammit")
+                ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
