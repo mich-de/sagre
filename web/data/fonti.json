@@ -3192,6 +3192,31 @@
       "name": "Parrocchia di Sant'Agata sui Due Golfi",
       "platform": "instagram",
       "town": "Sant'Agata sui Due Golfi"
+    },
+    {
+      "id": "il-barrio-osteria-web",
+      "name": "Il Barrio Osteria",
+      "detail": "osteriailbarrio.it",
+      "category": "locali",
+      "platform": "web",
+      "url": "https://www.osteriailbarrio.it/",
+      "town": "Vico Equense",
+      "keywords": "il barrio osteria cocktail bar vico equense corso filangieri aperitivo",
+      "label": "Sito ufficiale",
+      "group": "il-barrio-osteria"
+    },
+    {
+      "id": "il-barrio-osteria-instagram",
+      "name": "Il Barrio Osteria",
+      "detail": "@il_barrio_osteria",
+      "category": "locali",
+      "platform": "instagram",
+      "handle": "il_barrio_osteria",
+      "url": "https://www.instagram.com/il_barrio_osteria/",
+      "town": "Vico Equense",
+      "keywords": "il barrio osteria cocktail bar vico equense corso filangieri aperitivo instagram",
+      "label": "Instagram · Locale",
+      "group": "il-barrio-osteria"
     }
   ],
   "aliases": [
