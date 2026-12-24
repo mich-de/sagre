@@ -3279,6 +3279,18 @@
       "keywords": "costiera amalfitana notizie eventi presepe vivente pagani tradizione",
       "label": "Instagram · TV locale",
       "group": "costa-amalfi-tv"
+    },
+    {
+      "id": "santagnello-1996-instagram",
+      "name": "Sant'Agnello 1996",
+      "detail": "@santagnello_1996",
+      "category": "organizzatori",
+      "platform": "instagram",
+      "handle": "santagnello_1996",
+      "town": "Sant'Agnello",
+      "keywords": "sant'agnello 1996 calcio campo iommella festa natale",
+      "label": "Instagram · Calcio",
+      "group": "santagnello-1996"
     }
   ],
   "aliases": [
