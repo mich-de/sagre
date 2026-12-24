@@ -3144,6 +3144,30 @@
       "keywords": "duel club pozzuoli napoli club dj maya elements ayra serate eventi",
       "label": "Sito web",
       "group": "duel-club"
+    },
+    {
+      "id": "comune-ravello-instagram",
+      "name": "Comune di Ravello",
+      "detail": "@comunediravello",
+      "category": "comuni",
+      "platform": "instagram",
+      "handle": "comunediravello",
+      "town": "Ravello",
+      "keywords": "comune ravello natale capodanno eventi zampognari tombolata cinema niemeyer torello",
+      "label": "Instagram",
+      "group": "comune-ravello"
+    },
+    {
+      "id": "comune-ravello-web",
+      "name": "Comune di Ravello",
+      "detail": "www.comune.ravello.sa.it",
+      "category": "comuni",
+      "platform": "web",
+      "url": "https://www.comune.ravello.sa.it/",
+      "town": "Ravello",
+      "keywords": "comune ravello natale capodanno eventi programma",
+      "label": "Sito web",
+      "group": "comune-ravello"
     }
   ],
   "aliases": [
