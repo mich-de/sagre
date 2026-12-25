@@ -3426,6 +3426,19 @@
       "label": "Sito web · Programma",
       "linkByName": true,
       "group": "comune-scala"
+    },
+    {
+      "id": "paestum-velia-web",
+      "name": "Parchi Archeologici di Paestum e Velia",
+      "detail": "paestuminrete.it",
+      "category": "portali",
+      "platform": "web",
+      "url": "https://paestuminrete.it/",
+      "town": "Capaccio Paestum",
+      "keywords": "paestum velia museo archeologico tombolata reperti eventi natale capaccio",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "paestum-velia"
     }
   ],
   "aliases": [
