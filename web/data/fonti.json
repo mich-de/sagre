@@ -3465,6 +3465,43 @@
       "label": "Associazione · Presepe",
       "linkByName": true,
       "group": "presepe-700-800-morvillo"
+    },
+    {
+      "id": "comune-sorrento-web",
+      "name": "Comune di Sorrento",
+      "detail": "comune.sorrento.na.it",
+      "category": "comuni",
+      "platform": "web",
+      "url": "https://www.comune.sorrento.na.it/",
+      "town": "Sorrento",
+      "keywords": "comune sorrento sindaco eventi natale capodanno ciuccio fuoco programma piazza tasso",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "comune-sorrento"
+    },
+    {
+      "id": "comune-sorrento-instagram",
+      "name": "Comune di Sorrento",
+      "detail": "@comunesorrento",
+      "category": "comuni",
+      "platform": "instagram",
+      "handle": "comunesorrento",
+      "town": "Sorrento",
+      "keywords": "comune sorrento sindaco eventi natale capodanno ciuccio fuoco programma piazza tasso",
+      "label": "Instagram · Comune",
+      "group": "comune-sorrento"
+    },
+    {
+      "id": "sindaco-sorrento-corradofattorusso",
+      "name": "Comune di Sorrento",
+      "detail": "@corradofattorusso · Sindaco",
+      "category": "comuni",
+      "platform": "instagram",
+      "handle": "corradofattorusso",
+      "town": "Sorrento",
+      "keywords": "comune sorrento sindaco corrado fattorusso eventi natale capodanno ciuccio fuoco programma piazza tasso",
+      "label": "Instagram · Sindaco",
+      "group": "comune-sorrento"
     }
   ],
   "aliases": [
