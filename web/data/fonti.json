@@ -3413,6 +3413,19 @@
       "keywords": "ecampania notizie eventi campania napoli teatro",
       "label": "Sito · Media",
       "group": "ecampania"
+    },
+    {
+      "id": "comune-scala-web",
+      "name": "Comune di Scala",
+      "detail": "Cartellone «Natale insieme a Scala» via iqdc.eu",
+      "category": "comuni",
+      "platform": "web",
+      "url": "https://iqdc.eu/scala-accende-il-natale-stasera-sillumina-lalbero-in-piazza-poi-spettacoli-e-tradizioni-per-tutte-le-eta/",
+      "town": "Scala",
+      "keywords": "comune scala pontone natale insieme tombolata befana magi tressette costiera amalfitana eventi programma",
+      "label": "Sito web · Programma",
+      "linkByName": true,
+      "group": "comune-scala"
     }
   ],
   "aliases": [
