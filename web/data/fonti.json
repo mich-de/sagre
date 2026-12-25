@@ -3502,6 +3502,18 @@
       "keywords": "comune sorrento sindaco corrado fattorusso eventi natale capodanno ciuccio fuoco programma piazza tasso",
       "label": "Instagram · Sindaco",
       "group": "comune-sorrento"
+    },
+    {
+      "id": "bar-federica-meta-instagram",
+      "name": "Bar Federica",
+      "detail": "@bar.federica.3 · Corso Italia 166, Meta",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "bar.federica.3",
+      "town": "Meta",
+      "keywords": "bar federica meta covent garden tombolata scostumata el kim brunch aperitivo musica",
+      "label": "Instagram · Bar",
+      "group": "bar-federica-meta"
     }
   ],
   "aliases": [
