@@ -3439,6 +3439,19 @@
       "label": "Sito web",
       "linkByName": true,
       "group": "paestum-velia"
+    },
+    {
+      "id": "natale-in-reggia-portici-web",
+      "name": "Natale in Reggia – Reggia di Portici",
+      "detail": "nataleinreggia.it",
+      "category": "portali",
+      "platform": "web",
+      "url": "https://www.nataleinreggia.it/",
+      "town": "Portici",
+      "keywords": "portici reggia natale in reggia concerto capodanno danza presepe vivente galoppatoio reale",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "natale-in-reggia-portici"
     }
   ],
   "aliases": [
