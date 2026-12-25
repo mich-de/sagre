@@ -3452,6 +3452,19 @@
       "label": "Sito web",
       "linkByName": true,
       "group": "natale-in-reggia-portici"
+    },
+    {
+      "id": "presepe-700-800-morvillo-web",
+      "name": "Associazione Il Presepe 700/800 Napoletano nel Tempo",
+      "detail": "Presepe Antonino Morvillo · Vico Mortora 22, Piano di Sorrento · 334 837 30 80",
+      "category": "comunita",
+      "platform": "web",
+      "url": "https://www.diocesisorrentocmare.it/i-presepi-napoletani-diocesani-tutte-le-informazioni/",
+      "town": "Piano di Sorrento",
+      "keywords": "presepe 700 800 napoletano nel tempo antonino morvillo mortora piano sorrento settecentesco natale",
+      "label": "Associazione · Presepe",
+      "linkByName": true,
+      "group": "presepe-700-800-morvillo"
     }
   ],
   "aliases": [
