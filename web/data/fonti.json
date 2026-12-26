@@ -3539,6 +3539,31 @@
       "keywords": "pizzeria ristorante tombola scostumata",
       "label": "Facebook · Locale",
       "group": "locale-machebontaseiano"
+    },
+    {
+      "id": "the-roof-pompei-web",
+      "name": "The Roof Pompei – Il Localino",
+      "detail": "theroofpompei.com",
+      "category": "hotel-locali",
+      "platform": "web",
+      "url": "https://theroofpompei.com/",
+      "town": "Pompei",
+      "keywords": "the roof pompei il localino habita 79 dj set giovedi cocktail bar terrazza",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "the-roof-pompei"
+    },
+    {
+      "id": "the-roof-pompei-instagram",
+      "name": "The Roof Pompei – Il Localino",
+      "detail": "@theroof.pompei",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "theroof.pompei",
+      "town": "Pompei",
+      "keywords": "the roof pompei il localino habita 79 dj set giovedi cocktail bar terrazza",
+      "label": "Instagram · Locale",
+      "group": "the-roof-pompei"
     }
   ],
   "aliases": [
