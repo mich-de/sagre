@@ -18,6 +18,8 @@ import { resolvePoster } from '../lib/postersPure'
 import { categorize } from '../lib/categorize'
 import { PLACE_AREAS, collectPlaces, inPlace, normalizePlace, placeOf } from '../lib/places'
 import { PosterImg } from '../components/PosterImg'
+import { SegnalaFesta } from '../components/SegnalaFesta'
+import { instagramHandle } from '../lib/social'
 import { StandardPoster } from '../components/StandardPoster'
 import { ListPagination } from '../components/ListPagination'
 import { PlacePicker } from '../components/FilterControls'
@@ -429,6 +431,7 @@ export function Aggiornamenti() {
                   const cat = categorize(item.event.title, item.event.description, extras.category)
                   const town = placeOf(item.event.location)
                   const time = startTime(item.event)
+                  const handle = instagramHandle(item.event.description)
 
                   return (
                     <div
@@ -492,6 +495,11 @@ export function Aggiornamenti() {
                               <span>{shortRange(item.event)}</span>
                               {time && <span className="text-vermiglio tabular-nums">· {time}</span>}
                             </span>
+                            {handle && (
+                              <span className="inline-flex items-center gap-1 font-semibold text-ottanio">
+                                <span aria-hidden>@</span>{handle}
+                              </span>
+                            )}
                             {(town || item.event.location) && (
                               <span className="inline-flex min-w-0 items-center gap-1 font-semibold">
                                 <MapPin size={11} className="shrink-0 text-vermiglio" aria-hidden />
@@ -531,6 +539,9 @@ export function Aggiornamenti() {
           )}
         </div>
       )}
+
+      {/* Restyling Stitch 26/12: invito a segnalare anche da qui. */}
+      <SegnalaFesta />
 
       {!selectedEvent && <BackToTop />}
 

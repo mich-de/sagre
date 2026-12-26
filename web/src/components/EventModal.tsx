@@ -507,7 +507,16 @@ export function EventModal({ event, onClose, onPrev, onNext, position }: EventMo
               <h2 className="font-display text-[1.5rem] leading-[1.08] [overflow-wrap:anywhere] font-black text-ink sm:text-4xl">
                 <span data-no-translate>{displayTitle}</span>
               </h2>
-              <p className="hand mt-1 text-[1.3rem] leading-tight sm:mt-1.5 sm:text-[1.45rem] text-ottanio">{formatDateRange(event)}</p>
+              {/* Restyling Stitch 26/12: meta «Quando» in evidenza, come
+                  «Dove si va» sotto. Data+ora in grassetto, fine solo se
+                  dichiarata (formatDateRange esistente). */}
+              <p className="mt-3 flex items-center gap-2.5 border-2 border-ink bg-limone/35 px-3 py-2 shadow-[3px_3px_0_#1b2340]">
+                <CalendarRange size={19} className="shrink-0 text-vermiglio" aria-hidden />
+                <span className="min-w-0">
+                  <span className="block text-[0.68rem] font-extrabold tracking-[0.14em] text-ottanio uppercase">Quando</span>
+                  <span className="block font-display text-[1.08rem] leading-tight font-black text-ink sm:text-[1.25rem]">{formatDateRange(event)}</span>
+                </span>
+              </p>
               <AiAutoBadge autoAi={event.autoAi} detailed />
 
               {(multiDay || ongoing) && (

@@ -188,9 +188,6 @@ export function FilterBar({ filters, onChange, onClear, places, brunchVigilie, f
             Weekend
           </QuickChip>
           <ExactDayPicker value={exactDay} min={todayIso} onChange={pickExactDay} />
-          {places.length > 0 && (
-            <PlacePicker value={place} places={places} onChange={(value) => onChange({ place: value })} />
-          )}
           <span aria-hidden className="mx-0.5 hidden h-6 w-0.5 shrink-0 bg-ink/20 lg:block" />
           {brunchVigilie.map((v) => (
             <QuickChip
@@ -220,6 +217,14 @@ export function FilterBar({ filters, onChange, onClear, places, brunchVigilie, f
           <ChevronRight size={18} strokeWidth={2.8} />
         </span>
         </div>
+        {/* Restyling Stitch 26/12: Paese fisso fuori dallo scroll dei chip,
+            accanto al conteggio — su mobile Pompei si raggiunge senza
+            scorrere la riga (problema noto). Logo e brand invariati. */}
+        {places.length > 0 && (
+          <span className="ml-1 shrink-0 md:ml-2">
+            <PlacePicker value={place} places={places} onChange={(value) => onChange({ place: value })} />
+          </span>
+        )}
         {/* Conteggio fuori dallo scroll, badge suo separato dai chip. */}
         <span className="ml-1 flex shrink-0 flex-col items-center justify-center self-center border-2 border-ink bg-limone px-2.5 py-1.5 leading-none whitespace-nowrap text-ink shadow-[2px_2px_0_#1b2340] md:ml-2 md:min-w-[5.5rem]" aria-live="polite">
           <span className="font-display text-[1.05rem] font-black">{shown === total ? `${total}` : `${shown}/${total}`}</span>

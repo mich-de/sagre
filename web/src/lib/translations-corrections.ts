@@ -1,6 +1,8 @@
 import type { TranslationEntry } from './translations'
 
 export const TRANSLATIONS_CORRECTIONS: Record<string, TranslationEntry> = {
+  "Quando": { en: "When", es: "Cuándo", pt: "Quando" },
+  "Dove si va": { en: "Where to go", es: "Dónde ir", pt: "Onde ir" },
   "Testo della locandina": { en: "Poster text", es: "Texto del cartel", pt: "Texto do cartaz" },
   "La locandina ufficiale resta nella sua lingua: qui trovi le informazioni essenziali tradotte.": { en: "The official poster stays in its own language: here are its key details, translated.", es: "El cartel oficial se mantiene en su idioma: aquí tienes la información esencial traducida.", pt: "O cartaz oficial fica na sua língua: aqui estão as informações essenciais traduzidas." },
   "Titolo originale:": { en: "Original title:", es: "Título original:", pt: "Título original:" },
