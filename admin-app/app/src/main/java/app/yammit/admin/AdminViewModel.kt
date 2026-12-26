@@ -339,6 +339,7 @@ class AdminViewModel : ViewModel() {
         caption: String,
         mode: String = if (event.posterCount > 1) "carousel" else "card",
         posterOrder: List<Int> = (0 until maxOf(1, event.posterCount)).toList(),
+        forceRepublish: Boolean = false,
     ): Result<InstagramPublishResponse> =
         safe("instagram-publish") {
             InstagramPublishResponse.fromJson(
@@ -350,7 +351,8 @@ class AdminViewModel : ViewModel() {
                         .put("caption", caption)
                         .put("mode", mode)
                         .put("posterOrder", org.json.JSONArray(posterOrder))
-                        .put("confirmed", true),
+                        .put("confirmed", true)
+                        .put("forceRepublish", forceRepublish),
                 ),
             )
         }

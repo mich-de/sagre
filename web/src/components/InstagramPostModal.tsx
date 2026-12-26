@@ -100,7 +100,7 @@ export function InstagramPostModal({
   const [result, setResult] = useState<InstagramPublishResponse | null>(null)
   const [imgFailed, setImgFailed] = useState(false)
   const posterCount = 1 + (event.locandine_extra || '').split('|').filter(Boolean).length
-  const [mode, setMode] = useState<'card' | 'carousel'>(posterCount > 1 ? 'carousel' : 'card')
+  const [mode, setMode] = useState<'card' | 'carousel' | 'story'>(posterCount > 1 ? 'carousel' : 'card')
   const [posterOrder, setPosterOrder] = useState<number[]>(() => Array.from({ length: posterCount }, (_, i) => i))
   const [slide, setSlide] = useState(0)
   const captionEdited = useRef(false)
@@ -163,8 +163,8 @@ export function InstagramPostModal({
   const canPublish =
     hasPoster &&
     configured &&
-    (!existingPostUrl || forceRepublish) &&
-    caption.trim().length > 0 &&
+    (mode === 'story' || !existingPostUrl || forceRepublish) &&
+    (mode === 'story' || caption.trim().length > 0) &&
     caption.length <= INSTAGRAM_CAPTION_MAX &&
     !publishing &&
     !result
@@ -309,9 +309,9 @@ export function InstagramPostModal({
                 )}
               </div>
             </div>
-            {posterCount > 1 && (
+            {true && (
               <div className="flex flex-wrap gap-2" role="group" aria-label="Formato post Instagram">
-                <button
+                {posterCount > 1 && <button
                   type="button"
                   disabled={publishing || Boolean(result)}
                   onClick={() => {
@@ -322,7 +322,7 @@ export function InstagramPostModal({
                   className={`tap inline-flex items-center gap-1.5 border px-3 py-2 text-[0.78rem] font-bold ${mode === 'carousel' ? 'border-ink bg-limone text-ink' : 'border-ink/40 bg-paper-hi text-ink'}`}
                 >
                   <Images size={15} aria-hidden /> Carosello locandine ({posterCount})
-                </button>
+                </button>}
                 <button
                   type="button"
                   disabled={publishing || Boolean(result)}
@@ -334,6 +334,9 @@ export function InstagramPostModal({
                   className={`tap inline-flex items-center gap-1.5 border px-3 py-2 text-[0.78rem] font-bold ${mode === 'card' ? 'border-ink bg-limone text-ink' : 'border-ink/40 bg-paper-hi text-ink'}`}
                 >
                   <Camera size={15} aria-hidden /> Card singola
+                </button>
+                <button type="button" disabled={publishing || Boolean(result)} onClick={() => { setMode('story'); setSlide(0); setConfirming(false) }} className={`tap inline-flex items-center gap-1.5 border px-3 py-2 text-[0.78rem] font-bold ${mode === 'story' ? 'border-ink bg-limone text-ink' : 'border-ink/40 bg-paper-hi text-ink'}`}>
+                  <Camera size={15} aria-hidden /> Storia 9:16
                 </button>
               </div>
             )}

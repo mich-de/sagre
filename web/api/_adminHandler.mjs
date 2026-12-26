@@ -472,7 +472,7 @@ export function createAdminHandler({
                 force: true,
               })
             : { checked: false, checkedCount: 0, duplicateUrl: found.existingPostUrl || '', reason: '' }
-          if (dup.duplicateUrl && body.forceRepublish !== true) {
+          if (body.mode !== 'story' && dup.duplicateUrl && body.forceRepublish !== true) {
             return send(res, 409, {
               error: `Post già presente sul tuo Instagram @yammit.app: ${dup.duplicateUrl}`,
               existingPostUrl: dup.duplicateUrl,

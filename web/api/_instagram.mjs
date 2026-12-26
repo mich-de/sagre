@@ -5,7 +5,7 @@
 
 import { AdminError } from './_adminCore.mjs'
 import { validatePosterBase64 } from './_poster.mjs'
-import { composeInstagramCard, CARD_HEIGHT, CARD_WIDTH } from './_instagramCard.mjs'
+import { composeInstagramCard, composeInstagramStory, CARD_HEIGHT, CARD_WIDTH } from './_instagramCard.mjs'
 
 const ACCOUNT_USERNAME = 'yammit.app'
 const DEFAULT_VERSION = 'v27.0'
@@ -190,7 +190,7 @@ export function eventPosters(event) {
 function resolveMode(event, mode, posterOrder) {
   const posters = eventPosters(event)
   if (!posters.length) throw new AdminError('Evento senza locandina: caricane una prima di creare il post Instagram.', 400)
-  const wanted = mode === 'carousel' || (mode == null && posters.length > 1) ? 'carousel' : 'card'
+  const wanted = mode === 'story' ? 'story' : mode === 'carousel' || (mode == null && posters.length > 1) ? 'carousel' : 'card'
   if (wanted === 'carousel' && posters.length < 2) {
     throw new AdminError('Carosello non disponibile: serve almeno una locandina extra.', 400)
   }
@@ -210,9 +210,9 @@ function resolveMode(event, mode, posterOrder) {
 async function renderSlides(event, readTextFile, fetchImpl, mode, posterOrder) {
   if (typeof readTextFile !== 'function') throw new AdminError('Archivio eventi non disponibile.', 503)
   const resolved = resolveMode(event, mode, posterOrder)
-  if (resolved.mode === 'card') {
+  if (resolved.mode === 'card' || resolved.mode === 'story') {
     const posterBuffer = await loadPosterBuffer(event, readTextFile, fetchImpl, resolved.posters[0])
-    const card = await composeInstagramCard(posterBuffer, event)
+    const card = resolved.mode === 'story' ? await composeInstagramStory(posterBuffer, event) : await composeInstagramCard(posterBuffer, event)
     return { ...resolved, slides: [card], card }
   }
   /* Anche nei caroselli ogni slide mantiene la cornice Banditore YammIT!
@@ -441,7 +441,7 @@ export function createInstagramService({
       const eventId = String(event?.id || '').trim()
       if (!eventId) throw new AdminError('Evento mancante per il post Instagram.', 400)
       const cleanCaption = String(caption ?? '').replace(/\r\n/g, '\n').trim()
-      if (!cleanCaption) throw new AdminError('Didascalia mancante.', 400)
+      if (!cleanCaption && mode !== 'story') throw new AdminError('Didascalia mancante.', 400)
       if (cleanCaption.length > POST_MAX) {
         throw new AdminError(`Didascalia troppo lunga: ${cleanCaption.length} caratteri (massimo ${POST_MAX}).`, 400)
       }
@@ -495,6 +495,10 @@ export function createInstagramService({
         })
         if (!created?.id) throw new AdminError('Instagram non ha creato il contenitore del carosello.', 502)
         containerId = created.id
+      } else if (rendered.mode === 'story') {
+        const created = await graph(`/${version}/${encodeURIComponent(userIdClean)}/media`, {method:'POST',form:{media_type:'STORIES',image_url:imageUrls[0]}})
+        if (!created?.id) throw new AdminError('Instagram non ha creato il contenitore della storia.',502)
+        containerId = created.id
       } else {
         const form = { image_url: imageUrls[0], caption: cleanCaption }
         if (altText) form.alt_text = altText
@@ -534,7 +538,7 @@ export function createInstagramService({
         mode: rendered.mode,
         posterCount: rendered.slides.length,
         publishedAt: new Date().toISOString(),
-        card: { width: CARD_WIDTH, height: CARD_HEIGHT, kicker: card?.kicker || '', banner: card?.banner || '' },
+        card: { width: card?.width || CARD_WIDTH, height: card?.height || CARD_HEIGHT, kicker: card?.kicker || '', banner: card?.banner || '' },
       }
     },
   }

@@ -12,6 +12,8 @@ import { AdminError } from './_adminCore.mjs'
 
 export const CARD_WIDTH = 1080
 export const CARD_HEIGHT = 1350
+export const STORY_WIDTH = 1080
+export const STORY_HEIGHT = 1920
 
 const COLORS = {
   paper: '#FFF3DC',
@@ -376,4 +378,13 @@ export async function composeInstagramPosterSlide(posterBuffer) {
       400,
     )
   }
+}
+
+/** Storia 9:16: card Banditore intera centrata su fondo carta, logo originale intatto. */
+export async function composeInstagramStory(posterBuffer, event) {
+  const card = await composeInstagramCard(posterBuffer, event)
+  const top = Math.round((STORY_HEIGHT - CARD_HEIGHT) / 2)
+  const buffer = await sharp({create:{width:STORY_WIDTH,height:STORY_HEIGHT,channels:3,background:COLORS.paper}})
+    .composite([{input:card.buffer,left:0,top}]).jpeg({quality:90,mozjpeg:true}).toBuffer()
+  return {...card,buffer,width:STORY_WIDTH,height:STORY_HEIGHT}
 }

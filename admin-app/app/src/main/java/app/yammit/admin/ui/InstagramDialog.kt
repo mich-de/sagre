@@ -68,12 +68,13 @@ fun InstagramDialog(event: CsvEvent, vm: AdminViewModel, onClose: () -> Unit) {
     var mode by remember(event.id, event.inizio) { mutableStateOf(if (posterCount > 1) "carousel" else "card") }
     var posterOrder by remember(event.id, event.inizio) { mutableStateOf((0 until posterCount).toList()) }
     var slide by remember(event.id, event.inizio) { mutableStateOf(0) }
+    var forceRepublish by remember(event.id, event.inizio) { mutableStateOf(false) }
     var captionEdited by remember(event.id, event.inizio) { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         vm.instagramStatus()
             .onSuccess { status = it }
-            .onFailure { statusError = it.message ?: "Stato Instagram non disponibile." }
+            .onFailure { statusError = (it.message ?: "Stato Instagram non disponibile.") + if ((it.message ?: "").contains("Sessione")) " Chiudi e rifai login admin." else "" }
     }
 
     LaunchedEffect(event.id, event.inizio, mode, posterOrder) {
@@ -99,7 +100,7 @@ fun InstagramDialog(event: CsvEvent, vm: AdminViewModel, onClose: () -> Unit) {
     val whenLabel = RomeTime.formatEventWhenIt(event.inizio, event.fine, allDay)
     val canonicalUrl = eventCanonicalUrl(event.id, event.titolo, event.luogo)
     val existingPostUrl = preview?.existingPostUrl.orEmpty()
-    val canPublish = hasPoster && configured && existingPostUrl.isBlank() && caption.trim().isNotEmpty() &&
+    val canPublish = hasPoster && configured && (mode == "story" || existingPostUrl.isBlank() || forceRepublish) && (mode == "story" || caption.trim().isNotEmpty()) &&
         caption.length <= INSTAGRAM_CAPTION_MAX && !publishing && result == null
 
     fun publish() {
@@ -107,7 +108,7 @@ fun InstagramDialog(event: CsvEvent, vm: AdminViewModel, onClose: () -> Unit) {
         publishing = true
         error = null
         scope.launch {
-            vm.instagramPublish(event, caption, mode, posterOrder)
+            vm.instagramPublish(event, caption, mode, posterOrder, forceRepublish)
                 .onSuccess {
                     result = it
                     confirming = false
@@ -123,18 +124,23 @@ fun InstagramDialog(event: CsvEvent, vm: AdminViewModel, onClose: () -> Unit) {
         wide = true,
         dismissEnabled = !publishing,
     ) {
-        if (posterCount > 1) {
+        if (true) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                ChoiceChip("Carosello locandine ($posterCount)", mode == "carousel", onClick = {
+                if (posterCount > 1) ChoiceChip("Carosello locandine ($posterCount)", mode == "carousel", onClick = {
                     mode = "carousel"
                     slide = 0
                     confirming = false
                 })
                 ChoiceChip("Card singola", mode == "card", onClick = {
                     mode = "card"
+                    slide = 0
+                    confirming = false
+                })
+                ChoiceChip("Storia 9:16", mode == "story", onClick = {
+                    mode = "story"
                     slide = 0
                     confirming = false
                 })
@@ -205,8 +211,9 @@ fun InstagramDialog(event: CsvEvent, vm: AdminViewModel, onClose: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text(
                 when {
-                    previewLoading -> "Anteprima post 1080×1350…"
+                    previewLoading -> if (mode == "story") "Anteprima storia 1080×1920…" else "Anteprima post 1080×1350…"
                     mode == "carousel" -> "Carosello con $posterCount locandine intere, senza tagli."
+                    mode == "story" -> "Anteprima storia 1080×1920 in formato Banditore."
                     else -> "Anteprima post 1080×1350 in formato Banditore, con indirizzo e fonte Instagram."
                 },
                 fontSize = 11.sp,
@@ -239,6 +246,10 @@ fun InstagramDialog(event: CsvEvent, vm: AdminViewModel, onClose: () -> Unit) {
                 Text("Apri il post già pubblicato", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Vermiglio)
                 Spacer(Modifier.width(4.dp))
                 Icon(Icons.Outlined.OpenInNew, contentDescription = null, tint = Vermiglio, modifier = Modifier.size(14.dp))
+            }
+            Spacer(Modifier.height(6.dp))
+            OutlinedButton(onClick = { forceRepublish = !forceRepublish }, shape = RoundedCornerShape(4.dp)) {
+                Text(if (forceRepublish) "✓ Pubblica comunque attivo" else "Pubblica comunque (ignora doppione)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
 
