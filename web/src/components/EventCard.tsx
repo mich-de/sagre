@@ -111,7 +111,7 @@ export function EventCard({ event, extras, onSelect, hideDate, weather }: EventC
 
         <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.88rem] text-ink-soft sm:text-[0.92rem]">
           {time ? (
-            <span className="inline-flex items-center whitespace-nowrap border border-ink/25 bg-paper-hi px-2 py-0.5 font-display text-[0.95rem] font-black text-vermiglio tabular-nums">
+            <span className="inline-flex items-center whitespace-nowrap rounded-full bg-limone/45 px-2.5 py-0.5 font-display text-[0.95rem] font-black text-vermiglio tabular-nums">
               {time}
             </span>
           ) : (

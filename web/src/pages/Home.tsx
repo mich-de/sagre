@@ -867,7 +867,7 @@ function QuickWindowCard({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`tap group flex items-center justify-between gap-2 border-2 border-ink px-2.5 py-2 text-left transition ${
+      className={`quick-window tap group flex items-center justify-between gap-2 border-2 border-ink px-3.5 py-3 text-left transition ${
         active
           ? `${accent} shadow-[3px_3px_0_#1b2340]`
           : 'bg-paper-hi text-ink shadow-[2px_2px_0_rgba(27,35,64,0.16)] hover:-translate-y-0.5 hover:bg-limone/35 hover:shadow-[3px_3px_0_#1b2340]'

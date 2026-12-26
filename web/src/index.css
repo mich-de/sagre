@@ -996,3 +996,93 @@ button:not(:disabled) {
   .event-row .poster-pin,.event-row:hover .poster-pin { transform:none; transition:none; }
   .festa-poster img { transition:none; }
 }
+
+/* =========================================================================
+   RESTYLING STITCH COMPLETO — 26/12/2026 (restyling-stitch-completo)
+   Direzione approvata da Michele in Google Stitch (progetto YammIT Sorrento
+   Event App), integrata nel sito vero: superfici da app moderna, card
+   morbide, chip a pillola, nav flottante. Logo originale Banditore e
+   palette storica intatti: rosso #D93A2B, inchiostro #1B2340,
+   carta #FFF3DC, limone #F2C230. Dati/SEO/i18n/admin/PWA invariati.
+   ========================================================================= */
+body{
+  background-color:#fff8ea;
+  background-image:
+    radial-gradient(720px 360px at 85% -80px, rgba(242,194,48,.28), transparent 65%),
+    radial-gradient(640px 340px at -10% 0, rgba(217,58,43,.10), transparent 60%),
+    radial-gradient(rgba(27,35,64,.05) 1px, transparent 1.4px);
+  background-size:auto,auto,24px 24px;
+}
+header{
+  border-bottom:3px solid var(--color-ink);
+  border-radius:0 0 26px 26px;
+  box-shadow:0 18px 36px -22px rgba(27,35,64,.65) !important;
+}
+main h1,main h2{letter-spacing:-.02em}
+.eyebrow{color:var(--color-vermiglio);letter-spacing:.16em}
+.ink-box,.ink-box-sm{
+  border:1px solid rgba(27,35,64,.14) !important;
+  border-radius:22px !important;
+  background:rgba(255,250,240,.96);
+  box-shadow:0 16px 36px -24px rgba(27,35,64,.45) !important;
+}
+.stamp-btn,.tile-chip{
+  border-radius:999px !important;
+  border-width:1.5px !important;
+  box-shadow:0 8px 20px -12px rgba(27,35,64,.55) !important;
+}
+.stamp-btn:active:not(:disabled){transform:scale(.98)}
+input:not([type="checkbox"]):not([type="radio"]),select,textarea{
+  border-radius:16px !important;
+  min-height:44px;
+  background-color:#fffdf7;
+}
+main button:not(.event-row){border-radius:999px}
+main button:not(.event-row):focus-visible{outline:3px solid var(--color-limone);outline-offset:2px}
+/* Card evento: da riga di cartellone a card app, compatta e leggibile */
+.event-row{
+  background:rgba(255,250,240,.97) !important;
+  border:1px solid rgba(27,35,64,.14) !important;
+  border-radius:22px !important;
+  box-shadow:0 14px 32px -26px rgba(27,35,64,.55);
+  padding:.85rem .9rem !important;
+  margin-bottom:.65rem;
+  transition:transform 160ms ease,box-shadow 160ms ease,border-color 160ms ease;
+}
+.event-row:hover{transform:translateY(-2px);border-color:rgba(217,58,43,.45) !important;box-shadow:0 20px 38px -26px rgba(27,35,64,.6)}
+.event-row:active{transform:scale(.995)}
+.poster-pin{
+  border-radius:16px !important;
+  overflow:hidden;
+  border:1px solid rgba(27,35,64,.16);
+  box-shadow:0 12px 24px -18px rgba(27,35,64,.65) !important;
+  background:#fff;
+}
+.poster-wall>.poster-cell:nth-child(odd) .poster-pin,
+.poster-wall>.poster-cell:nth-child(even) .poster-pin{transform:none}
+.stamp-label{border-radius:999px !important;transform:none !important}
+.ribbon{border-radius:999px}
+.filter-panel{border-radius:28px 28px 0 0 !important;border-top:0 !important}
+@media(min-width:768px){.filter-panel{border-radius:28px 0 0 28px !important}}
+.drawer-panel{border-radius:28px 0 0 28px}
+.fc .fc-scrollgrid{border-radius:20px;overflow:hidden}
+.leaflet-container{border-radius:22px}
+@media(prefers-reduced-motion:reduce){
+  .event-row,.stamp-btn{transition:none}
+  .event-row:hover{transform:none}
+}
+@media print{
+  body{background:#fff}
+  header{border-radius:0;box-shadow:none !important}
+  .event-row{box-shadow:none;border-radius:0 !important;margin-bottom:0}
+}
+main .quick-window{border-radius:20px !important;border-width:1px !important;border-color:rgba(27,35,64,.16) !important;box-shadow:0 14px 30px -24px rgba(27,35,64,.6) !important;min-height:64px}
+main .quick-window>span:last-child{border-radius:999px;border-width:0 !important;min-width:2.25rem;height:2.25rem}
+main div[class*="border-2"][class*="bg-paper-hi"],
+main section[class*="border-2"][class*="bg-paper-hi"]{
+  border-radius:22px;border-width:1px;border-color:rgba(27,35,64,.14);
+  box-shadow:0 16px 36px -28px rgba(27,35,64,.55);
+}
+[role="dialog"]{border-radius:28px 28px 0 0}
+@media(min-width:768px){[role="dialog"]{border-radius:28px}}
+footer{border-radius:28px 28px 0 0}

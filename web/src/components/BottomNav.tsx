@@ -16,7 +16,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Sezioni del cartellone"
-      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-paper-hi/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_24px_-18px_rgba(27,35,64,0.55)] backdrop-blur md:hidden"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 overflow-hidden rounded-[26px] border border-ink/15 bg-paper-hi/95 shadow-[0_20px_44px_-20px_rgba(27,35,64,0.65)] backdrop-blur md:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-5">
         {ITEMS.map(({ to, label, icon: Icon, ...rest }) => {
@@ -28,7 +28,7 @@ export function BottomNav() {
               to={to}
               aria-label={label}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex min-h-[4.5rem] min-w-0 flex-col items-center justify-center gap-1 px-0.5 py-2.5 text-[0.64rem] font-extrabold tracking-[0.04em] uppercase transition focus-visible:outline-3 focus-visible:outline-vermiglio ${
+              className={`relative flex min-h-[4.25rem] min-w-0 flex-col items-center justify-center gap-1 px-0.5 py-2.5 text-[0.64rem] font-extrabold tracking-[0.04em] uppercase transition focus-visible:outline-3 focus-visible:outline-vermiglio ${
                 active ? '' : 'hover:bg-paper-2/50'
               }`}
             >
