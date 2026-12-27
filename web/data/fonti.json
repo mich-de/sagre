@@ -3576,6 +3576,42 @@
       "keywords": "capri spettacoli capodanno piazzetta piazza umberto eventi dj rudeejay",
       "label": "Instagram · Organizzatore eventi",
       "group": "capri-spettacoli"
+    },
+    {
+      "id": "comunita-sanvito-positano-instagram",
+      "name": "ASD San Vito Positano",
+      "detail": "@sanvito_positano",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "sanvito_positano",
+      "town": "Positano",
+      "keywords": "asd san vito positano sagra zeppola spiaggia grande beach soccer natale",
+      "label": "Instagram · ASD",
+      "group": "san-vito-positano"
+    },
+    {
+      "id": "comunita-festa-zeppola-web",
+      "name": "ASD San Vito Positano",
+      "detail": "festadellazeppola.com",
+      "category": "comunita",
+      "platform": "web",
+      "url": "https://festadellazeppola.com/#programma",
+      "town": "Positano",
+      "keywords": "festa sagra zeppola positano programma spiaggia grande san vito",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "san-vito-positano"
+    },
+    {
+      "id": "comunita-forumdeigiovanipositano",
+      "name": "Forum dei Giovani Positano",
+      "detail": "@forumdeigiovanipositano",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "forumdeigiovanipositano",
+      "town": "Positano",
+      "keywords": "forum giovani positano sagra zeppola giochi gonfiabili natale eventi",
+      "label": "Instagram · Forum Giovani"
     }
   ],
   "aliases": [
