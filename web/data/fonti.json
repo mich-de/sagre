@@ -3612,6 +3612,31 @@
       "town": "Positano",
       "keywords": "forum giovani positano sagra zeppola giochi gonfiabili natale eventi",
       "label": "Instagram · Forum Giovani"
+    },
+    {
+      "id": "organizzatore-tracce-festival-sentieri-instagram",
+      "name": "TRACCE – Festival dei Sentieri",
+      "detail": "@tracce.festivaldeisentieri",
+      "category": "organizzatori",
+      "platform": "instagram",
+      "handle": "tracce.festivaldeisentieri",
+      "town": "Costiera Amalfitana",
+      "keywords": "tracce festival sentieri costiera amalfitana amalfi positano praiano agerola trekking musica benessere tradizioni montepertuso",
+      "label": "Instagram · Festival",
+      "group": "tracce-festival-sentieri"
+    },
+    {
+      "id": "organizzatore-tracce-festival-sentieri-web",
+      "name": "TRACCE – Festival dei Sentieri",
+      "detail": "regione.campania.it · scheda ufficiale",
+      "category": "organizzatori",
+      "platform": "web",
+      "url": "https://www.regione.campania.it/regione-informa/eventi/tracce-festival-sentieri-costiera-amalfitana",
+      "town": "Costiera Amalfitana",
+      "keywords": "tracce festival sentieri costiera amalfitana amalfi positano praiano agerola trekking musica benessere tradizioni montepertuso regione campania stagioni",
+      "label": "Scheda ufficiale Regione",
+      "linkByName": true,
+      "group": "tracce-festival-sentieri"
     }
   ],
   "aliases": [
