@@ -1,5 +1,6 @@
 // Composizione della card Instagram in formato Banditore (1080x1350):
-// fondo carta YammIT!, marchio + «IL BANDITORE DICE: …», locandina
+// cornice YammIT! tutt'attorno (banda vermiglia, filo inchiostro, accento
+// limone), fondo carta, marchio + «IL BANDITORE DICE: …», locandina
 // incorniciata e banner vermiglio con data/luogo e yammit.app.
 // I testi sono convertiti in tracciati vettoriali con i font del repo:
 // niente dipendenze da font di sistema nella funzione Vercel.
@@ -192,6 +193,29 @@ function brandMarkSvg() {
   </g>`
 }
 
+
+/** Cornice YammIT! tutt'attorno: banda vermiglia, filo inchiostro, angoli limone. */
+function outerFrameSvg(width, height) {
+  const band = 22
+  const line = 6
+  const inset = band + line
+  const corner = 54
+  return `
+    <rect x="0" y="0" width="${width}" height="${band}" fill="${COLORS.vermiglio}"/>
+    <rect x="0" y="${height - band}" width="${width}" height="${band}" fill="${COLORS.vermiglio}"/>
+    <rect x="0" y="0" width="${band}" height="${height}" fill="${COLORS.vermiglio}"/>
+    <rect x="${width - band}" y="0" width="${band}" height="${height}" fill="${COLORS.vermiglio}"/>
+    <rect x="${band}" y="${band}" width="${width - band * 2}" height="${line}" fill="${COLORS.ink}"/>
+    <rect x="${band}" y="${height - inset}" width="${width - band * 2}" height="${line}" fill="${COLORS.ink}"/>
+    <rect x="${band}" y="${band}" width="${line}" height="${height - band * 2}" fill="${COLORS.ink}"/>
+    <rect x="${width - inset}" y="${band}" width="${line}" height="${height - band * 2}" fill="${COLORS.ink}"/>
+    <rect x="0" y="0" width="${corner}" height="${band}" fill="${COLORS.limone}"/>
+    <rect x="${width - corner}" y="0" width="${corner}" height="${band}" fill="${COLORS.limone}"/>
+    <rect x="0" y="${height - band}" width="${corner}" height="${band}" fill="${COLORS.limone}"/>
+    <rect x="${width - corner}" y="${height - band}" width="${corner}" height="${band}" fill="${COLORS.limone}"/>
+  `
+}
+
 function headerSvg(copy) {
   const black = fontBlack()
   const bold = fontBold()
@@ -333,6 +357,7 @@ export async function composeInstagramCard(posterBuffer, event) {
     <rect x="${left + renderW}" y="${frameY}" width="${border}" height="${renderH + border}" fill="${COLORS.ink}"/>
     ${barHeight > 0 && barW > 0 ? `<rect x="${barX}" y="${barTop}" width="${barW}" height="${barHeight}" fill="${COLORS.ink}"/>` : ''}
     ${bannerSvg(copy)}
+    ${outerFrameSvg(CARD_WIDTH, CARD_HEIGHT)}
   </svg>`
 
   try {
@@ -368,7 +393,18 @@ export async function composeInstagramPosterSlide(posterBuffer) {
     const buffer = await sharp(posterBuffer)
       .rotate()
       .flatten({ background: COLORS.paper })
-      .resize(CARD_WIDTH, CARD_HEIGHT, { fit: 'contain', background: COLORS.paper })
+      .resize(CARD_WIDTH - 56, CARD_HEIGHT - 56, { fit: 'contain', background: COLORS.paper })
+      .extend({ top: 28, bottom: 28, left: 28, right: 28, background: COLORS.paper })
+      .composite([
+        {
+          input: Buffer.from(
+            `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD_WIDTH}" height="${CARD_HEIGHT}" viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}">${outerFrameSvg(CARD_WIDTH, CARD_HEIGHT)}</svg>`,
+            'utf8',
+          ),
+          left: 0,
+          top: 0,
+        },
+      ])
       .jpeg({ quality: 92, mozjpeg: true })
       .toBuffer()
     return { buffer, width: CARD_WIDTH, height: CARD_HEIGHT }
@@ -384,7 +420,11 @@ export async function composeInstagramPosterSlide(posterBuffer) {
 export async function composeInstagramStory(posterBuffer, event) {
   const card = await composeInstagramCard(posterBuffer, event)
   const top = Math.round((STORY_HEIGHT - CARD_HEIGHT) / 2)
+  const frame = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${STORY_WIDTH}" height="${STORY_HEIGHT}" viewBox="0 0 ${STORY_WIDTH} ${STORY_HEIGHT}">${outerFrameSvg(STORY_WIDTH, STORY_HEIGHT)}</svg>`,
+    'utf8',
+  )
   const buffer = await sharp({create:{width:STORY_WIDTH,height:STORY_HEIGHT,channels:3,background:COLORS.paper}})
-    .composite([{input:card.buffer,left:0,top}]).jpeg({quality:90,mozjpeg:true}).toBuffer()
+    .composite([{input:card.buffer,left:0,top},{input:frame,left:0,top:0}]).jpeg({quality:90,mozjpeg:true}).toBuffer()
   return {...card,buffer,width:STORY_WIDTH,height:STORY_HEIGHT}
 }
