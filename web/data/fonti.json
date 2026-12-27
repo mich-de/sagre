@@ -3637,6 +3637,20 @@
       "label": "Scheda ufficiale Regione",
       "linkByName": true,
       "group": "tracce-festival-sentieri"
+    },
+    {
+      "id": "comunita-eventi-a-sorrento-instagram",
+      "name": "Eventi a Sorrento",
+      "detail": "@eventi_a_sorrento",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "eventi_a_sorrento",
+      "url": "https://www.instagram.com/eventi_a_sorrento/",
+      "town": "Sorrento",
+      "keywords": "eventi sorrento capodanno piazza tasso concerti feste",
+      "label": "Instagram",
+      "linkByName": true,
+      "group": "eventi-a-sorrento"
     }
   ],
   "aliases": [
