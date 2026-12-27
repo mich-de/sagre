@@ -3564,6 +3564,18 @@
       "keywords": "the roof pompei il localino habita 79 dj set giovedi cocktail bar terrazza",
       "label": "Instagram · Locale",
       "group": "the-roof-pompei"
+    },
+    {
+      "id": "capri-spettacoli-instagram",
+      "name": "Capri Spettacoli",
+      "detail": "@caprispettacoli",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "caprispettacoli",
+      "town": "Capri",
+      "keywords": "capri spettacoli capodanno piazzetta piazza umberto eventi dj rudeejay",
+      "label": "Instagram · Organizzatore eventi",
+      "group": "capri-spettacoli"
     }
   ],
   "aliases": [
