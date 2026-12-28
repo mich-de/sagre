@@ -1,11 +1,14 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Megaphone } from 'lucide-react'
+import { ArrowRight, Megaphone, MessageCircle } from 'lucide-react'
+import { useLanguage } from '../hooks/useLanguage'
+import { openWhatsAppPanel } from '../lib/contacts'
+import { WHATSAPP_COPY } from '../lib/whatsappCopy'
 
 /** Invito a chi organizza: la festa si affigge mandando la locandina a chi
- *  tiene il cartellone. Nessun recapito scritto qui: nel sito non ce n'è uno
- *  pubblicato, e inventarlo manderebbe la gente a bussare alla porta sbagliata.
- *  Il dettaglio di cosa serve sta nella pagina Cos'è. */
+ *  tiene il cartellone. Il pulsante apre il pannello con i canali ufficiali
+ *  (community WhatsApp e Instagram); il dettaglio di cosa serve sta in Cos'è. */
 export function SegnalaFesta() {
+  const { lang } = useLanguage()
   return (
     <section className="no-print mt-12 border-y-2 border-ink py-7">
       <div className="grid items-start gap-5 sm:grid-cols-[1fr_auto] sm:gap-8">
@@ -32,13 +35,24 @@ export function SegnalaFesta() {
             la locandina vera, mi raccomando — niente foto di repertorio
           </p>
         </div>
-        <Link
-          to="/cosa-e"
-          className="stamp-btn tap tap-grow inline-flex shrink-0 items-center gap-2 bg-ink px-5 py-3 text-[0.9rem] font-bold text-paper-hi"
-        >
-          Cosa serve per affiggerla
-          <ArrowRight size={14} />
-        </Link>
+        <div className="flex shrink-0 flex-col items-stretch gap-2.5 sm:items-start">
+          <button
+            type="button"
+            onClick={openWhatsAppPanel}
+            aria-haspopup="dialog"
+            className="stamp-btn tap tap-grow inline-flex items-center justify-center gap-2 border-2 border-ink bg-vermiglio px-5 py-3 text-[0.9rem] font-black text-white shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:bg-ink hover:text-limone"
+          >
+            <MessageCircle size={16} strokeWidth={2.5} aria-hidden />
+            <span data-no-translate>{WHATSAPP_COPY[lang].ctaReport}</span>
+          </button>
+          <Link
+            to="/cosa-e"
+            className="stamp-btn tap tap-grow inline-flex items-center justify-center gap-2 bg-ink px-5 py-3 text-[0.9rem] font-bold text-paper-hi"
+          >
+            Cosa serve per affiggerla
+            <ArrowRight size={14} />
+          </Link>
+        </div>
       </div>
     </section>
   )

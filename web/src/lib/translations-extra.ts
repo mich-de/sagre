@@ -9,7 +9,6 @@ export const TRANSLATIONS_EXTRA: Record<string, TranslationEntry> = {
   "Tocca fuori dalla scheda per chiuderla": { en: "Tap outside the card to close it", es: "Toca fuera de la ficha para cerrarla", pt: "Toque fora da ficha para a fechar" },
   "Chiudi la scheda": { en: "Close the card", es: "Cerrar la ficha", pt: "Fechar a ficha" },
   "Ingrandisci la locandina": { en: "Enlarge the poster", es: "Ampliar el cartel", pt: "Ampliar o cartaz" },
-  "Dove si va": { en: "Where to go", es: "Dónde es", pt: "Onde é" },
   "Indicazioni": { en: "Directions", es: "Cómo llegar", pt: "Como chegar" },
   "Apri la mappa": { en: "Open the map", es: "Abrir el mapa", pt: "Abrir o mapa" },
   "Fonte e contatti": { en: "Source and contacts", es: "Fuente y contactos", pt: "Fonte e contactos" },

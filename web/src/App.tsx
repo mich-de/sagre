@@ -16,6 +16,7 @@ const AndroidApp = lazy(() => import('./pages/AndroidApp').then(m => ({ default:
 const Privacy = lazy(() => import('./pages/Privacy').then(m => ({ default: m.Privacy })))
 const AdminCsv = lazy(() => import('./pages/AdminCsv').then(m => ({ default: m.AdminCsv })))
 import { InstallApp } from './components/InstallApp'
+import { WhatsAppPopup } from './components/WhatsAppPopup'
 import { OggiBot } from './components/OggiBot'
 import { statsApiUrl } from './lib/statsApi'
 import { LanguageProvider } from './components/LanguageProvider'
@@ -48,6 +49,7 @@ function App() {
         </div>
         <SiteFooter />
         <InstallApp />
+        <WhatsAppPopup />
         <OggiBot />
         <BottomNav />
       </div>

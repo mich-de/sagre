@@ -19,7 +19,8 @@ export function isStandalone(): boolean {
 }
 
 export function isIos(): boolean {
-  return /iphone|ipad|ipod/i.test(navigator.userAgent)
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent)) return true
+  return /Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1
 }
 
 function pushSupported(): boolean {

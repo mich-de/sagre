@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import {
   Bell,
   CalendarDays,
@@ -17,11 +17,15 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { BrandMark, Wordmark } from '../components/BrandMark'
+import { BrowserApp } from '../components/BrowserApp'
 import { DonateCoffeeCard } from '../components/DonateCoffeeCard'
-import { IphoneApp } from '../components/IphoneApp'
+import { useLanguage } from '../hooks/useLanguage'
 import { FALLBACK_USER_APP, fetchUserAppRelease, type UserAppRelease } from '../lib/donate'
+import { INSTALL_COPY } from '../lib/installCopy'
 
 export function AndroidApp() {
+  const { lang } = useLanguage()
+  const copy = INSTALL_COPY[lang]
   const [release, setRelease] = useState<UserAppRelease>(FALLBACK_USER_APP)
   const [params] = useSearchParams()
 
@@ -44,7 +48,7 @@ export function AndroidApp() {
     }
   }, [params])
 
-  const scrollToSection = (id: 'android' | 'iphone' | 'caffe') => {
+  const scrollToSection = (id: 'android' | 'android-guida' | 'iphone' | 'caffe') => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
@@ -53,9 +57,12 @@ export function AndroidApp() {
       {/* ---------------------------------------------------------- hero -- */}
       <section className="animate-ink-rise pt-8 pb-7 sm:pt-12">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 border-2 border-ink bg-limone px-2.5 py-1 text-[0.7rem] font-black tracking-[0.12em] text-ink uppercase shadow-[2px_2px_0_#1b2340]">
+          <span
+            data-no-translate
+            className="inline-flex items-center gap-1.5 border-2 border-ink bg-limone px-2.5 py-1 text-[0.7rem] font-black tracking-[0.12em] text-ink uppercase shadow-[2px_2px_0_#1b2340]"
+          >
             <Smartphone size={13} strokeWidth={2.6} aria-hidden />
-            Android · iPhone
+            {copy.badge}
           </span>
           <span
             className="border border-ink/35 bg-paper-hi px-2.5 py-1 font-mono text-[0.72rem] font-extrabold text-ink-soft"
@@ -69,12 +76,8 @@ export function AndroidApp() {
           L’app <span className="italic text-vermiglio">Android</span> e <span className="italic text-vermiglio">iPhone</span> per chi va per sagre
         </h1>
 
-        <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft sm:text-[1.06rem]">
-          Tutto il cartellone di <strong className="font-bold text-ink">YammIT!</strong> in tasca: filtri rapidi{' '}
-          <strong className="text-ink">Penisola Sorrentina</strong> e <strong className="text-ink">Costiera Amalfitana</strong>,
-          schermata nativa <strong className="text-ink">Meteo &amp; Satellite EUMETSAT</strong> con animazione nuvole,
-          muro delle locandine con zoom, <em className="font-semibold text-ink">Swipe night</em>, preferiti e promemoria.
-          Gratuita, senza account e senza pubblicità: APK Android da 2,3 MB, web app iPhone sempre aggiornata.
+        <p data-no-translate className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft sm:text-[1.06rem]">
+          {copy.heroBody}
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -95,20 +98,20 @@ export function AndroidApp() {
           </button>
         </div>
 
-        {/* ------------------------------------------- menu Android / iPhone -- */}
-        <nav aria-label="Scegli la piattaforma" className="mt-7 grid gap-3 sm:grid-cols-2">
+        {/* --------------------------- menu Android (APK) / web app browser -- */}
+        <nav data-no-translate aria-label={copy.devicesTitle} className="mt-7 grid gap-3 sm:grid-cols-2">
           <button
             type="button"
-            onClick={() => scrollToSection('android')}
+            onClick={() => scrollToSection('android-guida')}
             className="group flex min-h-16 touch-manipulation items-center gap-3 border-2 border-ink bg-paper-hi p-3 text-left shadow-[3px_3px_0_#1b2340] transition hover:-translate-y-px hover:bg-limone focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-vermiglio text-white">
               <Smartphone size={19} strokeWidth={2.6} aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-display text-base leading-tight font-black text-ink">Android</span>
+              <span className="block font-display text-base leading-tight font-black text-ink">{copy.navAndroid}</span>
               <span className="mt-0.5 block text-[0.8rem] leading-snug font-semibold text-ink-soft">
-                Scarica l’APK gratuito
+                {copy.navAndroidSub}
               </span>
             </span>
             <ChevronRight size={18} strokeWidth={2.6} className="shrink-0 text-ink" aria-hidden />
@@ -122,9 +125,9 @@ export function AndroidApp() {
               <Share size={19} strokeWidth={2.6} aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-display text-base leading-tight font-black text-ink">iPhone</span>
+              <span className="block font-display text-base leading-tight font-black text-ink">{copy.navBrowser}</span>
               <span className="mt-0.5 block text-[0.8rem] leading-snug font-semibold text-ink-soft">
-                Installala da Safari
+                {copy.navBrowserSub}
               </span>
             </span>
             <ChevronRight size={18} strokeWidth={2.6} className="shrink-0 text-ink" aria-hidden />
@@ -132,51 +135,63 @@ export function AndroidApp() {
         </nav>
       </section>
 
-      {/* ------------------------- Android (APK) / iPhone (web app) -- */}
-      <section id="android" className="scroll-mt-24 border-2 border-ink bg-paper-hi p-4 shadow-[4px_4px_0_#1b2340] sm:p-6">
+      {/* --------------------- Android (APK) / web app del browser -- */}
+      <section
+        id="android"
+        data-no-translate
+        className="scroll-mt-24 border-2 border-ink bg-paper-hi p-4 shadow-[4px_4px_0_#1b2340] sm:p-6"
+      >
         <div className="grid gap-4 md:grid-cols-2 md:gap-6">
           <div>
             <p className="text-[0.7rem] font-black tracking-[0.14em] text-vermiglio uppercase">
-              Disponibilità
+              {copy.guideEyebrow}
             </p>
             <h2 className="mt-1 font-display text-xl leading-tight font-black text-ink">
-              Due modi per portarlo via: Android e iPhone
+              {copy.methodsTitle}
             </h2>
-            <p className="mt-2 text-[0.9rem] leading-relaxed text-ink-soft">
-              Su Android è un’app nativa gratuita (Android 8.0 o successivo), scaricabile come APK direttamente da
-              yammit.app e fuori dal Google Play Store per una semplice questione di budget. Su iPhone è una web app
-              gratuita che si installa da Safari nella schermata Home, con notifiche push. YammIT! è un progetto
-              indipendente, senza pubblicità: gli store ufficiali avrebbero costi che preferiamo evitare.
-            </p>
+            <p className="mt-2 text-[0.9rem] leading-relaxed text-ink-soft">{copy.heroSummary}</p>
+            <p className="mt-2 text-[0.86rem] leading-relaxed text-ink-soft">{copy.devicesIntro}</p>
           </div>
           <div className="flex flex-col justify-between gap-3 border-t border-ink/15 pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-6">
-            <div>
-              <p className="flex items-center gap-1.5 text-[0.82rem] font-extrabold text-ink">
-                <ShieldCheck size={16} className="text-foglia" aria-hidden />
-                Sicura, open source e sempre aggiornata
-              </p>
-              <p className="mt-1 text-[0.85rem] leading-relaxed text-ink-soft">
-                L’APK si scarica direttamente da yammit.app, il codice è pubblico e l’app controlla da sola
-                quando esce una versione nuova verificando l’impronta crittografica SHA-256 prima di aggiornarsi.
-              </p>
+            <div className="space-y-3">
+              <div>
+                <p className="flex items-center gap-1.5 text-[0.82rem] font-extrabold text-ink">
+                  <Download size={16} className="text-foglia" aria-hidden />
+                  {copy.apk.title}
+                </p>
+                <p className="mt-1 text-[0.84rem] leading-relaxed text-ink-soft">{copy.apk.security}</p>
+              </div>
+              <div>
+                <p className="flex items-center gap-1.5 text-[0.82rem] font-extrabold text-ink">
+                  <ShieldCheck size={16} className="text-vermiglio" aria-hidden />
+                  {copy.browser.title}
+                </p>
+                <p className="mt-1 text-[0.84rem] leading-relaxed text-ink-soft">{copy.browser.security}</p>
+              </div>
             </div>
-            <p className="border border-ink/20 bg-paper px-3 py-2 text-[0.8rem] leading-snug text-ink-soft">
-              <strong className="text-ink">Hai un iPhone?</strong> YammIT! si installa come web app gratuita
-              da Safari, con notifiche:{' '}
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={release.apkUrl}
+                className="stamp-btn tap inline-flex items-center gap-1.5 border-2 border-ink bg-vermiglio px-3 py-2 text-[0.78rem] font-extrabold text-white shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:bg-ink hover:text-limone"
+              >
+                <Download size={15} strokeWidth={2.5} aria-hidden />
+                {copy.apk.cta}
+              </a>
               <button
                 type="button"
                 onClick={() => scrollToSection('iphone')}
-                className="font-bold text-vermiglio underline"
+                className="stamp-btn tap inline-flex items-center gap-1.5 border-2 border-ink bg-paper-hi px-3 py-2 text-[0.78rem] font-extrabold text-ink shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:bg-limone"
               >
-                vedi i 3 passi qui sotto
+                {copy.navBrowser}
               </button>
-              , oppure{' '}
-              <Link to="/cosa-e" className="font-bold text-vermiglio underline">
-                abbonati al calendario
-              </Link>
-              .
-            </p>
+            </div>
           </div>
+        </div>
+        <div className="mt-4 flex flex-col gap-2 border border-ink/20 bg-paper px-3 py-3 sm:flex-row sm:items-start">
+          <Bell size={17} className="mt-0.5 shrink-0 text-vermiglio" aria-hidden />
+          <p className="text-[0.82rem] leading-relaxed text-ink-soft">
+            <strong className="text-ink">{copy.notificationsTitle}.</strong> {copy.notificationsText}
+          </p>
         </div>
       </section>
 
@@ -385,11 +400,21 @@ export function AndroidApp() {
       </section>
 
       {/* -------------------------------------------- come si installa -- */}
-      <section className="mt-11 border-t-2 border-ink pt-7">
+      <section id="android-guida" className="mt-11 scroll-mt-24 border-t-2 border-ink pt-7">
         <p className="eyebrow">Guida rapida · Android</p>
-        <h2 className="mt-1 font-display text-2xl leading-tight font-black text-ink sm:text-3xl">
-          Come installare l’APK su Android in un minuto
-        </h2>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-2xl leading-tight font-black text-ink sm:text-3xl">
+            Come installare l’APK su Android in un minuto
+          </h2>
+          <a
+            data-no-translate
+            href={release.apkUrl}
+            className="stamp-btn tap inline-flex items-center gap-2 border-2 border-ink bg-vermiglio px-4 py-2.5 text-[0.86rem] font-black text-white shadow-[2px_2px_0_#1b2340] transition hover:-translate-y-px hover:bg-ink hover:text-limone"
+          >
+            <Download size={16} strokeWidth={2.6} aria-hidden />
+            {copy.apk.cta}
+          </a>
+        </div>
         <ol className="mt-4 grid gap-3.5 sm:grid-cols-3">
           <li className="border-2 border-ink bg-paper-hi p-4">
             <span className="inline-flex h-7 w-7 items-center justify-center border border-ink bg-vermiglio font-display text-sm font-black text-white">
@@ -428,8 +453,8 @@ export function AndroidApp() {
         </ol>
       </section>
 
-      {/* --------------------------------------------- offrimi un caffè -- */}
-      <IphoneApp />
+      {/* ------------------------------- web app del browser e notifiche -- */}
+      <BrowserApp />
 
       <DonateCoffeeCard id="caffe" className="mt-11 scroll-mt-24" />
     </main>

@@ -18,10 +18,12 @@ import {
   Menu,
   Globe,
   History,
+  MessageCircle,
   Plus,
   Smartphone,
   X,
 } from 'lucide-react'
+import { openWhatsAppPanel } from '../lib/contacts'
 import { SITE_PAYOFF, SITE_WHERE_SHORT, SITE_WHERE_REST } from '../lib/site'
 import { isChristmasHeaderActive } from '../lib/season'
 import { BrandMark, Wordmark } from './BrandMark'
@@ -590,15 +592,15 @@ export function Header() {
               <span>Ufficio</span>
               <span aria-hidden className={`absolute inset-x-0 bottom-0 h-[3px] bg-limone transition-opacity ${pathname.startsWith('/admin') ? 'opacity-100' : 'opacity-0'}`} />
             </Link>
-            <a
-              href="https://chat.whatsapp.com/KBwseFF1v2m9xERd8jd3Z8?s=cl&p=a&iam=2"
-              target="_blank"
-              rel="noreferrer"
+            <button
+              type="button"
+              onClick={openWhatsAppPanel}
+              aria-haspopup="dialog"
               className="flex min-h-8.5 items-center gap-1 bg-limone px-2.5 text-[0.8rem] font-black whitespace-nowrap text-ink shadow-[2px_2px_0_#d93a2b] transition hover:-translate-y-px hover:bg-paper-hi focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-limone active:translate-x-px active:translate-y-px active:shadow-none lg:px-3 lg:text-[0.84rem]"
             >
               <Plus size={15} strokeWidth={3} aria-hidden />
               <span>Segnala una festa</span>
-            </a>
+            </button>
           </div>
       </div>
     </div>
@@ -706,6 +708,20 @@ export function Header() {
                     )
                   })}
                 </ul>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMenu()
+                    window.setTimeout(openWhatsAppPanel, 220)
+                  }}
+                  aria-haspopup="dialog"
+                  className="stamp-btn tap mt-5 flex min-h-12 w-full items-center gap-2.5 border-2 border-ink bg-vermiglio px-3 py-2.5 text-left text-[0.92rem] font-black text-white shadow-[3px_3px_0_#1b2340]"
+                >
+                  <MessageCircle size={18} strokeWidth={2.5} className="text-limone" aria-hidden />
+                  <span className="min-w-0 flex-1">Segnala una festa</span>
+                  <ChevronRight size={16} strokeWidth={2.6} aria-hidden />
+                </button>
 
                 <div className="mt-5 border-t-2 border-ink/10 pt-4">
                   <p className="eyebrow px-2 pb-2">Lingua</p>
