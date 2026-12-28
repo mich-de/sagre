@@ -304,7 +304,7 @@ export function SiteFooter() {
       {/* Sfondo illustrato e animato (natalizio fino al 6 gennaio, poi Banditore) */}
       {christmas ? <ChristmasFooterScene /> : <RegularFooterScene />}
 
-      <div className="page-x relative z-10 mx-auto max-w-6xl pt-10 pb-[calc(8.5rem+env(safe-area-inset-bottom))] sm:pt-12 md:pb-20">
+      <div className="page-x relative z-10 mx-auto max-w-6xl pt-10 pb-[calc(13rem+env(safe-area-inset-bottom))] sm:pt-12 md:pb-20">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:gap-8">
           {/* --------------------------------------- Colonna 1: Brand -- */}
           <div className="md:col-span-5">

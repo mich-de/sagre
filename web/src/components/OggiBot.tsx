@@ -147,7 +147,7 @@ export function OggiBot() {
       {onHome && (
         <div
           aria-hidden
-          className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 h-14 border-t-2 border-ink bg-paper-hi/95 shadow-[0_-10px_24px_-18px_rgba(27,35,64,0.55)] backdrop-blur md:hidden"
+          className="fixed inset-x-0 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 h-16 border-t-2 border-ink bg-paper-hi/95 shadow-[0_-10px_24px_-18px_rgba(27,35,64,0.55)] backdrop-blur md:hidden"
         />
       )}
       {!open && (
@@ -157,7 +157,7 @@ export function OggiBot() {
           aria-haspopup="dialog"
           aria-expanded={false}
           aria-label={`Apri il Banditore: cosa c’è oggi${count != null ? `, ${count} appuntamenti` : ''}`}
-          className="stamp-btn fixed bottom-[calc(4.875rem+env(safe-area-inset-bottom))] left-3 md:bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex h-11 items-center justify-center gap-2 rounded-full bg-vermiglio px-3.5 text-white"
+          className="stamp-btn fixed bottom-[calc(6.25rem+env(safe-area-inset-bottom))] left-3 md:bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex h-11 items-center justify-center gap-2 rounded-full bg-vermiglio px-3.5 text-white"
         >
           <Megaphone size={20} aria-hidden />
           <span className="text-[0.88rem] font-extrabold">Oggi</span>

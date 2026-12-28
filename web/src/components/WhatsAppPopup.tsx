@@ -29,6 +29,7 @@ export function WhatsAppPopup() {
   const close = useCallback(() => setOpen(false), [])
 
   if (pathname.startsWith('/admin')) return null
+  const onHome = pathname === '/' || pathname.startsWith('/evento')
 
   return (
     <>
@@ -38,7 +39,7 @@ export function WhatsAppPopup() {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-label={t.title}
-        className="no-print stamp-btn fixed right-3 bottom-[calc(4.875rem+env(safe-area-inset-bottom))] z-40 inline-flex h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-3.5 text-paper-hi shadow-[3px_3px_0_#f2c230] transition hover:-translate-y-px focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio md:right-4 md:bottom-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className={`no-print stamp-btn fixed right-3 z-40 inline-flex h-11 items-center gap-2 rounded-full border-2 border-ink bg-ink px-3.5 text-paper-hi shadow-[3px_3px_0_#f2c230] transition hover:-translate-y-px focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-vermiglio md:right-4 md:bottom-[max(0.75rem,env(safe-area-inset-bottom))] ${onHome ? 'bottom-[calc(9.625rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(6.25rem+env(safe-area-inset-bottom))]'}`}
       >
         <MessageCircle size={18} strokeWidth={2.5} className="text-limone" aria-hidden />
         <span className="text-[0.82rem] font-extrabold">{t.fab}</span>

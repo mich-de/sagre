@@ -105,7 +105,7 @@ export function InstallApp() {
       {showPill && (
         <div
           data-no-translate
-          className="no-print fixed right-3 bottom-[calc(8.125rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-1 rounded-full border-2 border-ink bg-limone py-1 pr-1 pl-3 text-ink shadow-[3px_3px_0_#1b2340] md:right-4 md:bottom-[calc(4.25rem+env(safe-area-inset-bottom))]"
+          className="no-print fixed bottom-[calc(9.625rem+env(safe-area-inset-bottom))] left-3 z-40 flex items-center gap-1 rounded-full border-2 border-ink bg-limone py-1 pr-1 pl-3 text-ink shadow-[3px_3px_0_#1b2340] md:right-4 md:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] md:left-auto"
         >
           <button
             type="button"

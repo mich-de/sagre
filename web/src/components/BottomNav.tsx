@@ -28,7 +28,7 @@ export function BottomNav() {
               to={to}
               aria-label={label}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex min-h-[4.25rem] min-w-0 flex-col items-center justify-center gap-1 px-0.5 py-2.5 text-[0.64rem] font-extrabold tracking-[0.04em] uppercase transition focus-visible:outline-3 focus-visible:outline-vermiglio ${
+              className={`relative flex h-[4.75rem] min-w-0 flex-col items-center justify-center gap-1 px-0 py-2 text-[0.58rem] font-extrabold tracking-[0.01em] uppercase transition focus-visible:outline-3 focus-visible:outline-vermiglio ${
                 active ? '' : 'hover:bg-paper-2/50'
               }`}
             >
@@ -47,7 +47,7 @@ export function BottomNav() {
               >
                 <Icon size={20} strokeWidth={2.4} aria-hidden />
               </span>
-              <span className={`block max-w-full truncate ${active ? 'text-vermiglio' : 'text-ink-soft'}`}>{short}</span>
+              <span className={`block max-w-full whitespace-nowrap ${active ? 'text-vermiglio' : 'text-ink-soft'}`}>{short}</span>
             </Link>
           )
         })}
