@@ -3687,6 +3687,31 @@
       "keywords": "comune positano whatsapp canale ufficiale avvisi eventi programma",
       "label": "WhatsApp · Canale ufficiale",
       "group": "comune-positano"
+    },
+    {
+      "id": "maiori-news-web",
+      "name": "Maiori News",
+      "detail": "amaiori.it",
+      "category": "media",
+      "platform": "web",
+      "url": "https://www.amaiori.it/",
+      "town": "Maiori",
+      "keywords": "maiori news maiorinews giornale eventi cultura teatro costiera amalfitana maiori tramonti minori",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "maiori-news"
+    },
+    {
+      "id": "maiori-news-instagram",
+      "name": "Maiori News",
+      "detail": "@maiorinews",
+      "category": "media",
+      "platform": "instagram",
+      "handle": "maiorinews",
+      "town": "Maiori",
+      "keywords": "maiori news maiorinews giornale eventi cultura teatro costiera amalfitana maiori tramonti minori",
+      "label": "Instagram · Giornale",
+      "group": "maiori-news"
     }
   ],
   "aliases": [
