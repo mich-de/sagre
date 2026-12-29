@@ -7,7 +7,7 @@
  * mostrare nella scheda, e la riga Fonte grezza sparisce dal testo: sul
  * cartellone un profilo si guarda in faccia, non si legge in mezzo al menù. */
 
-export type ContactKind = 'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'web' | 'phone' | 'email'
+export type ContactKind = 'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'whatsapp' | 'web' | 'phone' | 'email'
 
 export interface EventContact {
   kind: ContactKind
@@ -52,6 +52,7 @@ function kindOfUrl(url: string): ContactKind {
   if (/(^|\.)(facebook\.com|fb\.me|fb\.com)$/i.test(host)) return 'facebook'
   if (/(^|\.)tiktok\.com$/i.test(host)) return 'tiktok'
   if (/(^|\.)(youtube\.com|youtu\.be)$/i.test(host)) return 'youtube'
+  if (/(^|\.)(whatsapp\.com|wa\.me)$/i.test(host)) return 'whatsapp'
   return 'web'
 }
 
@@ -60,6 +61,7 @@ const KIND_LABEL: Record<ContactKind, string> = {
   facebook: 'Facebook',
   tiktok: 'TikTok',
   youtube: 'YouTube',
+  whatsapp: 'WhatsApp',
   web: 'Sito web',
   phone: 'Telefono',
   email: 'Email',
@@ -163,7 +165,11 @@ export function extractContacts(description: string): {
       label: inSource(url) ? `Fonte · ${KIND_LABEL[kind]}` : KIND_LABEL[kind],
       isSource: inSource(url),
       detail:
-        kind === 'web'
+        kind === 'whatsapp'
+          ? /\/channel\//i.test(url)
+            ? 'Canale WhatsApp'
+            : 'WhatsApp'
+          : kind === 'web'
           ? hostOf(url)
           : page && !/^(watch|shorts|videos|profile\.php)$/i.test(page)
             ? `@${page.replace(/^@/, '')}`
@@ -236,7 +242,7 @@ export function extractContacts(description: string): {
 
   /* Ordine da cartellone: prima i social dell'evento, poi il sito, poi i
      contatti diretti per prenotare. */
-  const order: ContactKind[] = ['instagram', 'facebook', 'tiktok', 'youtube', 'web', 'phone', 'email']
+  const order: ContactKind[] = ['instagram', 'facebook', 'tiktok', 'youtube', 'whatsapp', 'web', 'phone', 'email']
   contacts.sort((a, b) => Number(b.isSource ?? false) - Number(a.isSource ?? false) || order.indexOf(a.kind) - order.indexOf(b.kind))
 
   /* Il testo mostrato: via la riga Fonte (ora è nella sezione profili) e le

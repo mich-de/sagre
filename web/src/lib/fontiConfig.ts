@@ -12,7 +12,7 @@ export type FontiCategory =
   | 'siti'
   | 'profili'
 
-export type FontiPlatform = 'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'web'
+export type FontiPlatform = 'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'whatsapp' | 'web'
 
 export const FONTI_CATEGORIES: FontiCategory[] = [
   'comuni',
@@ -34,7 +34,7 @@ export const FONTI_CATEGORY_LABELS: Record<FontiCategory, string> = {
   profili: 'Altri profili social',
 }
 
-export const FONTI_PLATFORMS: FontiPlatform[] = ['instagram', 'facebook', 'tiktok', 'youtube', 'web']
+export const FONTI_PLATFORMS: FontiPlatform[] = ['instagram', 'facebook', 'tiktok', 'youtube', 'whatsapp', 'web']
 
 export interface FontiSourceConfig {
   id: string
@@ -115,6 +115,8 @@ export function platformProfileUrl(platform: FontiPlatform, handle: string): str
       return `https://www.youtube.com/@${clean}`
     case 'instagram':
       return `https://www.instagram.com/${clean}/`
+    case 'whatsapp':
+      return `https://www.whatsapp.com/channel/${clean}`
     default:
       return clean
   }

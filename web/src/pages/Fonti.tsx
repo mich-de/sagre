@@ -13,6 +13,7 @@ import {
   Hotel,
   Play,
   Landmark,
+  MessageCircle,
   Music2,
   MapPin,
   Newspaper,
@@ -138,6 +139,7 @@ const PLATFORMS: Array<{ key: 'all' | SourceKind; label: string }> = [
   { key: 'facebook', label: 'Facebook' },
   { key: 'tiktok', label: 'TikTok' },
   { key: 'youtube', label: 'YouTube' },
+  { key: 'whatsapp', label: 'WhatsApp' },
   { key: 'web', label: 'Siti web' },
 ]
 
@@ -176,6 +178,7 @@ function platformIcon(kind: SourceKind) {
   if (kind === 'facebook') return <ThumbsUp size={16} />
   if (kind === 'youtube') return <Play size={16} />
   if (kind === 'tiktok') return <Music2 size={16} />
+  if (kind === 'whatsapp') return <MessageCircle size={16} />
   return <Globe2 size={16} />
 }
 
@@ -234,7 +237,7 @@ const CATEGORY_PRIORITY: Record<CategoryKey, number> = {
   organizzatori: 4, siti: 5, profili: 6,
 }
 const CHANNEL_ORDER: Record<SourceKind, number> = {
-  web: 0, instagram: 1, facebook: 2, tiktok: 3, youtube: 4,
+  web: 0, instagram: 1, facebook: 2, tiktok: 3, youtube: 4, whatsapp: 5,
 }
 
 function groupSources(rawSources: RawSource[], aliases: FontiAliasConfig[]): SourceProfile[] {
@@ -412,6 +415,7 @@ export function Fonti() {
       facebook: 'Facebook',
       tiktok: 'TikTok',
       youtube: 'YouTube',
+      whatsapp: 'WhatsApp',
       web: 'Sito web',
     }
 
@@ -425,21 +429,21 @@ export function Fonti() {
       const label = (cs.label || '').trim() || platformLabel[platform]
       const words = normalizePlace(`${name} ${town} ${keywords} ${label}`)
 
-      if (platform === 'web') {
+      if (platform === 'web' || platform === 'whatsapp') {
         const url = (cs.url || '').trim()
         const detail = (cs.detail || '').trim() || name
         let existing = [...byKey.values()].find(
           (s) =>
-            s.kind === 'web' &&
+            s.kind === platform &&
             ((url && s.href === url) ||
               normalizePlace(s.detail) === normalizePlace(detail) ||
               normalizePlace(s.detail) === normalizePlace(name))
         )
         if (!existing) {
-          const key = `web:${normalizePlace(detail)}`
+          const key = `${platform}:${normalizePlace(detail)}`
           existing = {
             key,
-            kind: 'web',
+            kind: platform,
             label,
             detail,
             href: url,

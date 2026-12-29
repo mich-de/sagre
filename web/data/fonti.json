@@ -3651,6 +3651,42 @@
       "label": "Instagram",
       "linkByName": true,
       "group": "eventi-a-sorrento"
+    },
+    {
+      "id": "comune-piano-sorrento-whatsapp",
+      "name": "Città di Piano di Sorrento",
+      "detail": "Canale WhatsApp · Città di Piano di Sorrento",
+      "category": "comuni",
+      "platform": "whatsapp",
+      "url": "https://www.whatsapp.com/channel/0029Va8O14Y0LKZ7Fge3ZS0l",
+      "town": "Piano di Sorrento",
+      "keywords": "comune citta piano sorrento whatsapp canale ufficiale avvisi eventi programma",
+      "label": "WhatsApp · Canale ufficiale",
+      "group": "comune-piano-sorrento"
+    },
+    {
+      "id": "comune-santagnello-whatsapp",
+      "name": "Comune di Sant'Agnello",
+      "detail": "Canale WhatsApp · Comune di Sant'Agnello",
+      "category": "comuni",
+      "platform": "whatsapp",
+      "url": "https://www.whatsapp.com/channel/0029VaFw44G2kNFk2OnnEF27",
+      "town": "Sant'Agnello",
+      "keywords": "comune sant agnello whatsapp canale ufficiale avvisi eventi programma",
+      "label": "WhatsApp · Canale ufficiale",
+      "group": "comune-santagnello"
+    },
+    {
+      "id": "comune-positano-whatsapp",
+      "name": "Comune di Positano",
+      "detail": "Canale WhatsApp · Comune di Positano",
+      "category": "comuni",
+      "platform": "whatsapp",
+      "url": "https://whatsapp.com/channel/0029VataN0q0QeagGEDQOm0j",
+      "town": "Positano",
+      "keywords": "comune positano whatsapp canale ufficiale avvisi eventi programma",
+      "label": "WhatsApp · Canale ufficiale",
+      "group": "comune-positano"
     }
   ],
   "aliases": [
