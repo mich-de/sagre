@@ -3712,6 +3712,18 @@
       "keywords": "maiori news maiorinews giornale eventi cultura teatro costiera amalfitana maiori tramonti minori",
       "label": "Instagram · Giornale",
       "group": "maiori-news"
+    },
+    {
+      "id": "dal-gigante-street-food-instagram",
+      "name": "Dal Gigante Street Food",
+      "detail": "@dal_gigante_streetfood",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "dal_gigante_streetfood",
+      "town": "Sorrento",
+      "keywords": "dal gigante street food truck azzurro panino vintage sorrento penisola sorrentina via degli aranci",
+      "label": "Instagram · Street food",
+      "group": "dal-gigante-street-food"
     }
   ],
   "aliases": [
