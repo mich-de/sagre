@@ -4,7 +4,7 @@ import { useLanguage } from '../hooks/useLanguage'
 
 /* Scherzo di Capodanno chiesto da Michele il 31/12/2026: la «scommessa»
    sul meteo di mezzanotte a Sorrento, solo in applausi, con le probabilità
-   del controllo Weather.com delle 15:00. Sparisce da sola alle 03:00
+   del controllo Weather.com delle 19:00. Sparisce da sola alle 03:00
    dell'1/1/2027 (Europe/Rome), senza bisogno di un nuovo deploy. */
 const STARTS_AT = Date.parse('2026-12-31T00:00:00+01:00')
 const ENDS_AT = Date.parse('2027-01-01T03:00:00+01:00')
@@ -18,15 +18,15 @@ const TEXT = {
     midnight: 'Mezzanotte, il brindisi',
     rain: 'Piove',
     dry: 'Non piove',
-    midnightNote: 'Pioggia leggera, circa 0,7 mm',
+    midnightNote: 'Quasi asciutto, circa 0,05 mm',
     fireworks: 'Fuochi Marina Piccola, ore 01:00',
     fireworksDry: 'Asciutto',
-    fireworksNote: 'Il cielo si apre per i fuochi',
+    fireworksNote: 'Pioggia possibile, circa 1,4 mm',
     odds: 'Quote in applausi',
-    massa: 'Massa Lubrense: mezzanotte pioggia 88%, all’una 23%.',
-    wind: 'Raffiche 42–46 km/h: impermeabile con cappuccio, ombrello inutile.',
+    massa: 'Massa Lubrense: pioggia 40% a mezzanotte e all’una.',
+    wind: 'Raffiche 40–45 km/h: impermeabile con cappuccio, ombrello inutile.',
     programme: 'Programma confermato: Piazza Tasso dalle 23:00, fuochi all’una.',
-    source: 'Fonte Weather.com, controllo 15:00 — le previsioni possono cambiare.',
+    source: 'Fonte Weather.com, controllo 19:00 — le previsioni possono cambiare.',
     close: 'Chiudi la scommessa di mezzanotte',
   },
   en: {
@@ -36,15 +36,15 @@ const TEXT = {
     midnight: 'Midnight, the toast',
     rain: 'Rain',
     dry: 'No rain',
-    midnightNote: 'Light rain, about 0.7 mm',
+    midnightNote: 'Nearly dry, about 0.05 mm',
     fireworks: 'Marina Piccola fireworks, 1:00 am',
     fireworksDry: 'Dry',
-    fireworksNote: 'Skies clear for the fireworks',
+    fireworksNote: 'Rain possible, about 1.4 mm',
     odds: 'Odds in applause',
-    massa: 'Massa Lubrense: rain 88% at midnight, 23% at 1:00 am.',
-    wind: 'Gusts 42–46 km/h: hooded raincoat, umbrella useless.',
+    massa: 'Massa Lubrense: rain 40% at midnight and 1:00 am.',
+    wind: 'Gusts 40–45 km/h: hooded raincoat, umbrella useless.',
     programme: 'Programme confirmed: Piazza Tasso from 11:00 pm, fireworks at 1:00 am.',
-    source: 'Source Weather.com, checked 3:00 pm — forecasts can change.',
+    source: 'Source Weather.com, checked 7:00 pm — forecasts can change.',
     close: 'Close the midnight bet',
   },
   es: {
@@ -54,15 +54,15 @@ const TEXT = {
     midnight: 'Medianoche, el brindis',
     rain: 'Llueve',
     dry: 'No llueve',
-    midnightNote: 'Lluvia ligera, unos 0,7 mm',
+    midnightNote: 'Casi seco, unos 0,05 mm',
     fireworks: 'Fuegos Marina Piccola, 01:00',
     fireworksDry: 'Seco',
-    fireworksNote: 'El cielo se abre para los fuegos',
+    fireworksNote: 'Lluvia posible, unos 1,4 mm',
     odds: 'Cuotas en aplausos',
-    massa: 'Massa Lubrense: lluvia 88% a medianoche, 23% a la una.',
-    wind: 'Rachas de 42–46 km/h: impermeable con capucha, paraguas inútil.',
+    massa: 'Massa Lubrense: lluvia 40% a medianoche y a la una.',
+    wind: 'Rachas de 40–45 km/h: impermeable con capucha, paraguas inútil.',
     programme: 'Programa confirmado: Piazza Tasso desde las 23:00, fuegos a la una.',
-    source: 'Fuente Weather.com, control 15:00 — el pronóstico puede cambiar.',
+    source: 'Fuente Weather.com, control 19:00 — el pronóstico puede cambiar.',
     close: 'Cerrar la apuesta de medianoche',
   },
   pt: {
@@ -72,15 +72,15 @@ const TEXT = {
     midnight: 'Meia-noite, o brinde',
     rain: 'Chove',
     dry: 'Não chove',
-    midnightNote: 'Chuva leve, cerca de 0,7 mm',
+    midnightNote: 'Quase seco, cerca de 0,05 mm',
     fireworks: 'Fogo de artifício Marina Piccola, 01:00',
     fireworksDry: 'Seco',
-    fireworksNote: 'O céu abre para o fogo de artifício',
+    fireworksNote: 'Chuva possível, cerca de 1,4 mm',
     odds: 'Cotas em aplausos',
-    massa: 'Massa Lubrense: chuva 88% à meia-noite, 23% à uma.',
-    wind: 'Rajadas de 42–46 km/h: impermeável com capuz, guarda-chuva inútil.',
+    massa: 'Massa Lubrense: chuva 40% à meia-noite e à uma.',
+    wind: 'Rajadas de 40–45 km/h: impermeável com capuz, guarda-chuva inútil.',
     programme: 'Programa confirmado: Piazza Tasso a partir das 23:00, fogo à uma.',
-    source: 'Fonte Weather.com, controlo 15:00 — a previsão pode mudar.',
+    source: 'Fonte Weather.com, controlo 19:00 — a previsão pode mudar.',
     close: 'Fechar a aposta da meia-noite',
   },
 } as const
@@ -175,11 +175,11 @@ export function MidnightBetCard() {
               {t.midnight}
             </p>
             <div className="mt-2 grid gap-2">
-              <ProbabilityBar label={t.rain} percent={77} barClass="bg-vermiglio" />
-              <ProbabilityBar label={t.dry} percent={23} barClass="bg-limone" />
+              <ProbabilityBar label={t.rain} percent={40} barClass="bg-vermiglio" />
+              <ProbabilityBar label={t.dry} percent={60} barClass="bg-limone" />
             </div>
             <p className="mt-2 text-[0.8rem] font-semibold text-ink-soft">
-              {t.midnightNote} · {t.odds}: {t.rain} 1,30 · {t.dry} 4,35
+              {t.midnightNote} · {t.odds}: {t.rain} 2,50 · {t.dry} 1,67
             </p>
           </div>
 
@@ -189,10 +189,12 @@ export function MidnightBetCard() {
               {t.fireworks}
             </p>
             <div className="mt-2 grid gap-2 [&_span]:text-paper-hi">
-              <ProbabilityBar label={t.fireworksDry} percent={84} barClass="bg-limone" />
-              <ProbabilityBar label={t.rain} percent={16} barClass="bg-vermiglio" />
+              <ProbabilityBar label={t.fireworksDry} percent={60} barClass="bg-limone" />
+              <ProbabilityBar label={t.rain} percent={40} barClass="bg-vermiglio" />
             </div>
-            <p className="mt-2 text-[0.8rem] font-semibold text-paper-hi/85">{t.fireworksNote}</p>
+            <p className="mt-2 text-[0.8rem] font-semibold text-paper-hi/85">
+              {t.fireworksNote} · {t.odds}: {t.fireworksDry} 1,67 · {t.rain} 2,50
+            </p>
           </div>
         </div>
 
