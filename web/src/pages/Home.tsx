@@ -21,6 +21,7 @@ import { AgendaList } from '../components/AgendaList'
 import { ChronoSections } from '../components/ChronoSections'
 import { SegnalaFesta } from '../components/SegnalaFesta'
 import { CreatorCredit } from '../components/CreatorCredit'
+import { MidnightBetCard } from '../components/MidnightBetCard'
 import { SITE_PAYOFF, SITE_TITLE, SITE_WHERE } from '../lib/site'
 import { EventModal } from '../components/EventModal'
 import { NotFound } from './NotFound'
@@ -379,6 +380,10 @@ export function Home() {
             </button>
           </div>
         </div>
+
+        {/* Scherzo Capodanno 31/12/2026: scommessa in applausi sul meteo
+            di mezzanotte, sparisce da sola alle 03:00 dell'1/1. */}
+        <MidnightBetCard />
 
         {/* 4 riquadri immediati: cosa c'è oggi, stasera, domani e nel weekend */}
         <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
