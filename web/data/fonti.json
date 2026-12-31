@@ -3749,6 +3749,18 @@
       "label": "Sito web",
       "linkByName": true,
       "group": "ministero-cultura"
+    },
+    {
+      "id": "sorrento-film-food-festival-web",
+      "name": "Sorrento Film & Food Festival",
+      "detail": "sorrentofff.com",
+      "category": "eventi",
+      "platform": "web",
+      "url": "https://sorrentofff.com",
+      "town": "Sorrento",
+      "keywords": "sorrento film food festival cinema teatro tasso lucio dalla",
+      "label": "Sito · Festival",
+      "group": "sorrento-film-food-festival"
     }
   ],
   "aliases": [
