@@ -3517,6 +3517,18 @@
       "group": "bar-federica-meta"
     },
     {
+      "id": "bar-federica-meta-instagram-2",
+      "name": "Bar Federica",
+      "detail": "@bar_federica · Corso Italia 166, Meta",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "bar_federica",
+      "town": "Meta",
+      "keywords": "bar federica meta covent garden tombolata scostumata el kim brunch aperitivo musica",
+      "label": "Instagram · Bar",
+      "group": "bar-federica-meta"
+    },
+    {
       "id": "fanmedia-instagram",
       "name": "FANmedia",
       "detail": "@fanmedia_page · eventi e contenuti",
