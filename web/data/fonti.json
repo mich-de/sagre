@@ -3736,6 +3736,19 @@
       "keywords": "dal gigante street food truck azzurro panino vintage sorrento penisola sorrentina via degli aranci",
       "label": "Instagram · Street food",
       "group": "dal-gigante-street-food"
+    },
+    {
+      "id": "ministero-cultura-domenica-museo",
+      "name": "Ministero della Cultura – Domenica al Museo",
+      "detail": "cultura.gov.it/domenicalmuseo",
+      "category": "portali",
+      "platform": "web",
+      "url": "https://cultura.gov.it/domenicalmuseo",
+      "town": "Campania",
+      "keywords": "ministero cultura musei gratis domenica al museo campania pompei ercolano capodimonte reggia caserta paestum",
+      "label": "Sito web",
+      "linkByName": true,
+      "group": "ministero-cultura"
     }
   ],
   "aliases": [

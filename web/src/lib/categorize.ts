@@ -10,6 +10,7 @@ export const CATEGORIES: EventCategory[] = [
   { key: 'tombolata', label: 'Tombole e tombolate', color: '#7A1F5C' },
   { key: 'presepe-vivente', label: 'Presepe vivente', color: '#6B4423' },
   { key: 'concerti', label: 'Concerti', color: '#3E3A8C' },
+  { key: 'musei-gratis', label: 'Musei gratis', color: '#315C4D' },
   { key: 'brunch-natalizi', label: 'Brunch natalizi', color: '#8A5A12' },
   { key: 'cenoni-capodanno', label: 'Cenoni di Capodanno', color: '#7A4A12' },
   { key: 'sagra', label: 'Sagre ed eventi culinari', color: '#B83A1E' },
@@ -28,6 +29,7 @@ const DEFAULT_CATEGORY = BY_KEY.get('evento') as EventCategory
    il titolo, così una sagra che in descrizione cita un concerto non
    cambia sezione. */
 const RULES: Array<{ match: RegExp; key: string; titleOnly?: boolean }> = [
+  { match: /musei gratis|domenica al museo/i, key: 'musei-gratis', titleOnly: true },
   /* Il titolo esplicito vince sulla descrizione: «Babbo Natale a
      colazione» è un brunch natalizio, anche se il programma generale
      citato in descrizione parla di una tombolata. */
