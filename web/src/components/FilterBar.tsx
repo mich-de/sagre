@@ -56,6 +56,10 @@ export function FilterBar({ filters, onChange, onClear, places, brunchVigilie, f
   const isTomorrow = range === 'intervallo' && from === tomorrowIso && to === tomorrowIso
   const exactDay = range === 'intervallo' && from && from === to ? from : ''
   const brunchColor = CATEGORIES.find((c) => c.key === BRUNCH_CATEGORY_KEY)?.color ?? '#8A5A12'
+  /* Musei gratis in testa alla riga rapida (segnalazione Michele 31/12:
+     in fondo allo scroll orizzontale, dopo giorni e brunch, sul telefono
+     non si vedeva). Primo chip = sempre visibile senza scorrere. */
+  const museiCategory = CATEGORIES.find((c) => c.key === 'musei-gratis')
 
   /* "/" porta il cursore nella ricerca, come su ogni sito che si sfoglia. */
   useEffect(() => {
@@ -177,6 +181,15 @@ export function FilterBar({ filters, onChange, onClear, places, brunchVigilie, f
             con sfumatura e freccia a destra, così si capisce che continua. */}
         <div className="relative min-w-0 flex-1">
         <nav aria-label="Scelte rapide" className="no-scrollbar -my-1 flex items-center gap-1.5 overflow-x-auto py-1 pr-9 md:my-0 md:flex-wrap md:overflow-visible md:py-0 md:pr-0">
+          {museiCategory && (
+            <QuickChip
+              active={categories.includes(museiCategory.key)}
+              color={museiCategory.color}
+              onClick={() => onChange({ categories: toggleCategory(categories, museiCategory.key) })}
+            >
+              {museiCategory.label}
+            </QuickChip>
+          )}
           <QuickChip active={isToday} onClick={() => quickDay(todayIso, isToday)}>Oggi</QuickChip>
           <QuickChip active={range === 'stasera'} onClick={() => onChange({ range: range === 'stasera' ? 'futuri' : 'stasera', view: view === 'grid' ? 'list' : view })}>Stasera</QuickChip>
           <QuickChip active={isTomorrow} onClick={() => quickDay(tomorrowIso, isTomorrow)}>Domani</QuickChip>
@@ -199,7 +212,7 @@ export function FilterBar({ filters, onChange, onClear, places, brunchVigilie, f
               {v.label}
             </QuickChip>
           ))}
-          {CATEGORIES.slice(0, 6).map((c) => {
+          {CATEGORIES.filter((c) => c.key !== 'musei-gratis').slice(0, 5).map((c) => {
             const on = categories.includes(c.key)
             return (
               <QuickChip
