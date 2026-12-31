@@ -188,9 +188,15 @@ export function WeatherSatelliteMap({
         zIndex: 100,
         attribution: '© OpenStreetMap',
       }).addTo(map)
+      /* RainViewer serve tile radar veri solo fino a zoom 7: oltre risponde
+       * con l'immagine «Zoom Level Not Supported». maxNativeZoom fa scalare
+       * le tile di zoom 7 quando l'utente ingrandisce la mappa fino a 11,
+       * così il radar resta visibile senza overlay di errore. */
       const rainLayer = L.tileLayer(activeFrame.value, {
         opacity: 0.72,
         zIndex: 250,
+        maxZoom: 11,
+        maxNativeZoom: 7,
         attribution: 'Radar © RainViewer',
       }).addTo(map)
       baseLayerRef.current = osmBase
