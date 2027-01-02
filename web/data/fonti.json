@@ -3832,6 +3832,18 @@
       "label": "Comunicati ufficiali",
       "linkByName": true,
       "group": "protezione-civile-campania"
+    },
+    {
+      "id": "nino-aversa-hiking-guide-instagram",
+      "name": "Nino Aversa – Guida Ambientale",
+      "detail": "@nino.aversa_hiking_guide",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "nino.aversa_hiking_guide",
+      "town": "Sant'Agnello",
+      "keywords": "nino aversa hiking guide guida ambientale trekking urbano penisola sorrentina presepe magi farmacia san sergio sant agnello",
+      "label": "Instagram · Trekking guidato",
+      "group": "nino-aversa-hiking-guide"
     }
   ],
   "aliases": [
