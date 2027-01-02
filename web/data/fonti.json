@@ -3806,6 +3806,32 @@
       "town": "Massa Lubrense",
       "keywords": "torca natale presepe vivente tombola scostumata amici torca massa lubrense",
       "label": "Instagram · Comunità"
+    },
+    {
+      "id": "organizzatore-anas-web",
+      "name": "ANAS",
+      "detail": "stradeanas.it",
+      "category": "organizzatori",
+      "platform": "web",
+      "url": "https://www.stradeanas.it/",
+      "town": "Costiera Amalfitana",
+      "keywords": "anas viabilita ss163 amalfitana tordigliano chiusura ordinanza avvisi strada statale",
+      "label": "Sito web · Viabilità",
+      "linkByName": true,
+      "group": "anas"
+    },
+    {
+      "id": "organizzatore-protezione-civile-campania-web",
+      "name": "Protezione Civile Campania",
+      "detail": "regione.campania.it · comunicati",
+      "category": "organizzatori",
+      "platform": "web",
+      "url": "https://www.regione.campania.it/comunicazione/area-stampa/comunicati/21122026-comunicato-n-815-protezione-civile-campania-prorogata-l-allerta-meteo-gialla-fino-alle-18-domani",
+      "town": "Campania",
+      "keywords": "protezione civile campania allerta meteo arancione gialla zona 3 penisola sorrentino amalfitana avvisi",
+      "label": "Comunicati ufficiali",
+      "linkByName": true,
+      "group": "protezione-civile-campania"
     }
   ],
   "aliases": [
