@@ -3771,6 +3771,30 @@
       "town": "Piano di Sorrento",
       "keywords": "animatori scarsi acg parrocchia san michele arcangelo caccia befana piano capitale",
       "label": "Instagram · AnimatoriScarsi"
+    },
+    {
+      "id": "locale-taverna-49-pompei-instagram",
+      "name": "Taverna 49 – Brace e Cucina",
+      "detail": "@taverna49pompei · Via Lepanto 238, Pompei",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "taverna49pompei",
+      "town": "Pompei",
+      "keywords": "taverna 49 pompei brace cucina tombolate scostumate lastqueen goldqueen drag cena",
+      "label": "Instagram · Locale",
+      "group": "locale-taverna-49-pompei"
+    },
+    {
+      "id": "locale-taverna-49-pompei-facebook",
+      "name": "Taverna 49 – Brace e Cucina",
+      "detail": "Via Lepanto 238, Pompei",
+      "category": "hotel-locali",
+      "platform": "facebook",
+      "handle": "taverna49pompei",
+      "town": "Pompei",
+      "keywords": "taverna 49 pompei brace cucina tombolate scostumate lastqueen goldqueen drag cena",
+      "label": "Facebook · Locale",
+      "group": "locale-taverna-49-pompei"
     }
   ],
   "aliases": [
