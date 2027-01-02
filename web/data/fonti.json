@@ -3795,6 +3795,18 @@
       "keywords": "taverna 49 pompei brace cucina tombolate scostumate lastqueen goldqueen drag cena",
       "label": "Facebook · Locale",
       "group": "locale-taverna-49-pompei"
+    },
+    {
+      "id": "locale-la-pergola-sorrento-instagram",
+      "name": "La Pergola – Bar à Champagne",
+      "detail": "@lapergolasorrento · Piazza Tasso 32, Sorrento",
+      "category": "hotel-locali",
+      "platform": "instagram",
+      "handle": "lapergolasorrento",
+      "town": "Sorrento",
+      "keywords": "la pergola sorrento bar champagne dj excelsior vittoria piazza tasso",
+      "label": "Instagram · Locale",
+      "group": "locale-la-pergola-sorrento"
     }
   ],
   "aliases": [
