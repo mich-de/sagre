@@ -3797,16 +3797,15 @@
       "group": "locale-taverna-49-pompei"
     },
     {
-      "id": "locale-la-pergola-sorrento-instagram",
-      "name": "La Pergola – Bar à Champagne",
-      "detail": "@lapergolasorrento · Piazza Tasso 32, Sorrento",
-      "category": "hotel-locali",
+      "id": "comunita-amiciditorca-2026",
+      "name": "Gli amici del presepe vivente di Torca",
+      "detail": "@amiciditorca.2026 · Natale a Torca, Massa Lubrense",
+      "category": "comunita",
       "platform": "instagram",
-      "handle": "lapergolasorrento",
-      "town": "Sorrento",
-      "keywords": "la pergola sorrento bar champagne dj excelsior vittoria piazza tasso",
-      "label": "Instagram · Locale",
-      "group": "locale-la-pergola-sorrento"
+      "handle": "amiciditorca.2026",
+      "town": "Massa Lubrense",
+      "keywords": "torca natale presepe vivente tombola scostumata amici torca massa lubrense",
+      "label": "Instagram · Comunità"
     }
   ],
   "aliases": [
