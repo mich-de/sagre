@@ -3761,6 +3761,16 @@
       "keywords": "sorrento film food festival cinema teatro tasso lucio dalla",
       "label": "Sito · Festival",
       "group": "sorrento-film-food-festival"
+    },
+    {
+      "id": "comunita-animatoriscarsi",
+      "name": "AnimatoriScarsi – Parrocchia San Michele Arcangelo",
+      "category": "comunita",
+      "platform": "instagram",
+      "handle": "animatoriscarsi",
+      "town": "Piano di Sorrento",
+      "keywords": "animatori scarsi acg parrocchia san michele arcangelo caccia befana piano capitale",
+      "label": "Instagram · AnimatoriScarsi"
     }
   ],
   "aliases": [
